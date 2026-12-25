@@ -17,6 +17,7 @@
   h1 { font-size: clamp(40px, 11vw, 64px); line-height: 1.02; letter-spacing: -.03em; margin: 14px 0 12px; }
   .lede { font-size: 21px; line-height: 1.45; margin: 0 0 22px; }
   h2 { font-size: 21px; margin: 44px 0 10px; }
+  h3 { font-size: 17px; margin: 24px 0 4px; }
   p { margin: 0 0 14px; }
   a { color: var(--blue); text-underline-offset: 3px; }
   a:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
@@ -38,14 +39,23 @@
   <h2>Connect your agent</h2>
   <p>Add this address to your AI app as a custom connector. It’s free and needs no account.</p>
 <pre><code>https://nocap-sports.vercel.app/mcp</code></pre>
-  <p>Then ask, “How likely are the Dodgers to beat the Giants on May 6, 2027?”</p>
+  <p>Then ask, “How likely is Duke to win at North Carolina, and how sure are you?”</p>
   <p class="note">We log which tool was used and whether it worked, not what you asked. Our host, Vercel, keeps standard request logs. You can also <a href="https://github.com/hburgoyne/nocap-sports/blob/main/AGENTS.md">run it yourself</a>. Agents can start at <a href="/llms.txt">llms.txt</a>.</p>
 
   <h2>Every answer says how sure it is</h2>
-  <p>You get a probability and a range, such as 65%, likely between 56% and 73%. The range shows how well we know the probability, not how the game will go. <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/uncertainty.md">How to read it</a>.</p>
+  <p>You get a probability and a range, such as 65%, likely between 56% and 73%. The range shows how well we know the probability, not how the game will go. In college basketball it depends on the matchup: league rivals in February are easier to compare than strangers in November. <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/uncertainty.md">How to read it</a>.</p>
 
   <h2>The receipts</h2>
-  <p>The first models estimate who wins a Major League Baseball game. We tested them on 27,621 games from 2015 to 2026, using only earlier seasons.</p>
+  <p>Each model estimates who wins a game. We tested them on past seasons, using only what was known before each game.</p>
+  <h3>Men’s college basketball, 59,836 games</h3>
+  <table>
+    <thead><tr><th scope="col">Model</th><th scope="col">Log loss</th></tr></thead>
+    <tbody>
+      <tr><td>Team ratings, updated daily</td><td>0.5280</td></tr>
+      <tr><td>Home team rate (baseline)</td><td>0.6547</td></tr>
+    </tbody>
+  </table>
+  <h3>Major League Baseball, 27,621 games</h3>
   <table>
     <thead><tr><th scope="col">Model</th><th scope="col">Log loss</th></tr></thead>
     <tbody>
@@ -55,14 +65,15 @@
       <tr><td>Home team rate (baseline)</td><td>0.6910</td></tr>
     </tbody>
   </table>
-  <p class="note">Lower is better. The test used the pitchers who actually started, and announced starters sometimes change. See <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/mlb-results.json">every season</a> and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/evaluation.md">how we test</a>.</p>
+  <p class="note">Lower is better, within a sport. The baseball test used the pitchers who actually started, and announced starters sometimes change. See every season for <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/cbb-results.json">basketball</a> and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/mlb-results.json">baseball</a>, and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/evaluation.md">how we test</a>.</p>
 
   <h2>What it can’t do yet</h2>
-  <p>Ratings stop at the end of the 2026 season. The models don’t know about injuries, lineups, or bullpen use, and they cover one sport.</p>
+  <p>The models don’t know about injuries or lineups. Baseball ratings stop at the end of the 2026 season. There are no other sports or player stats yet.</p>
 
   <footer>
     <p><a href="https://github.com/hburgoyne/nocap-sports">Code on GitHub</a>, MIT licensed. Predictions are estimates for research and information, with no guarantee of accuracy.</p>
-    <p>The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at <a href="https://www.retrosheet.org">www.retrosheet.org</a>.</p>
+    <p>College basketball data provided by <a href="https://collegebasketballdata.com">CollegeBasketballData.com</a>.</p>
+    <p>Baseball: The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at <a href="https://www.retrosheet.org">www.retrosheet.org</a>.</p>
   </footer>
 </main>
 </body>

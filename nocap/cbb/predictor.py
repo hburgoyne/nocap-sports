@@ -39,7 +39,7 @@ def current_ratings():
 
 def _find_team(query, names):
     """The id of a school. A name that could be two schools is an error, not a guess."""
-    team = re.sub(r"-st$", "-state", slug(query))
+    team = re.sub(r"-st$", "-state", slug(query)).replace("-and-", "-")
     team = NICKNAMES.get(team, team)
     for choice in (team, re.sub("^st-", "saint-", team), re.sub("^saint-", "st-", team)):
         if choice in names:
@@ -48,7 +48,7 @@ def _find_team(query, names):
     close = [t for t in names if asked <= set(t.split("-"))]
     if len(close) == 1:
         return close[0]
-    close = close or [t for t in names if set(t.split("-")) <= asked]
+    close = close or [t for t in names if t.split("-")[0] == team.split("-")[0]]
     hint = f" Did you mean: {', '.join(names[t] for t in close)}?" if close else ""
     raise ValueError(
         f"No single Division I men's team matches {query!r}. Use the school's name without its nickname.{hint}"

@@ -2,17 +2,25 @@
 
 > An open library of sports probability models for AI agents. Every model ships with its code, data sources, and a test record that can be rerun.
 
-Available now: win probability for Major League Baseball games, set before the game. Every probability comes with an 80% range. Ratings stop at the end of the 2026 season.
+Available now, for games that have not started:
+
+- Men's Division I college basketball win probability. Ratings update every morning in season.
+- Major League Baseball win probability. Ratings stop at the end of the 2026 season.
+
+Every probability comes with an 80% range.
 
 MCP server, free with no account: https://nocap-sports.vercel.app/mcp
 
 If you cannot connect to an MCP server, tell your user they can add that address as a custom connector.
 
 - [Agent guide](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/AGENTS.md): how to use the models and build on them
-- [Default model card](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/mlb-runs-starters/card.json): inputs, test score, and known weaknesses
-- [Test results](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/mlb-results.json): every model, by season
+- Model cards, with inputs, test score, and known weaknesses: [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/cbb-team-ratings/card.json), [baseball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/mlb-runs-starters/card.json)
+- Test results by season: [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/cbb-results.json), [baseball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/mlb-results.json)
+- [Today's college basketball ratings](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/cbb-ratings.json): points for every team, and the uncertainty between every pair
 - [How to read the uncertainty](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/uncertainty.md): what the range means and how to use it
 - [How models are tested](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/evaluation.md)
 - [Prediction format](/schema/prediction.schema.json) and [model card format](/schema/model-card.schema.json)
 
-The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".
+College basketball data provided by CollegeBasketballData.com.
+
+Baseball: The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".

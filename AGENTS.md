@@ -4,7 +4,16 @@ How to use No Cap's models, build on them, and work on this repo. If you are tak
 
 ## What exists
 
-Win probability for Major League Baseball games, set before the game:
+Win probability, set before the game.
+
+**Men's Division I college basketball,** with ratings that update every morning in season:
+
+| Model | Use it for |
+|---|---|
+| `cbb-team-ratings` | The default. Team strength in points, and how well each pair of teams can be compared |
+| `cbb-home-rate` | A baseline to compare with, not for real predictions |
+
+**Major League Baseball,** with ratings that stop at the end of the 2026 season:
 
 | Model | Use it for |
 |---|---|
@@ -13,7 +22,7 @@ Win probability for Major League Baseball games, set before the game:
 | `mlb-team-elo` | A simpler model that uses only wins and losses |
 | `mlb-home-rate` | A baseline to compare with, not for real predictions |
 
-There is no live data, and no model for other sports, player stats, or the postseason. Say so if a user asks for those.
+There is nothing for other sports, player stats, or games already under way, and the baseball models are untested on the postseason. Say so if a user asks for those.
 
 ## Use a model
 
@@ -37,10 +46,16 @@ from nocap.mlb.predictor import predict_game
 predict_game("Dodgers", "Giants", "2027-05-06T19:10:00-07:00", home_starter="Yoshinobu Yamamoto")
 ```
 
+```python
+from nocap.cbb.predictor import predict_game  # downloads today's ratings
+
+predict_game("North Carolina", "Duke", "2027-01-16T18:00:00-05:00")
+```
+
 When you answer a user:
 
-1. Pass both starting pitchers if they are announced. If one is unknown, leave it out. Do not guess.
-2. Check that `inputs` in the reply names the pitchers you meant. The tool does not check that the game is on the schedule.
+1. **Basketball:** use school names, and set `neutral_site` for most tournament games. **Baseball:** pass both starting pitchers if they are announced. If one is unknown, leave it out. Do not guess.
+2. Check that the reply names the schools or pitchers you meant. The tool does not check that the game is on the schedule.
 3. Report the probability with its range, the model, and anything in `missing_inputs` or `warnings`. For example: "65%, likely between 56% and 73%."
 4. Read the range correctly. It says how well we know the probability, not how the game will go. Use the probability as the answer, never an end of the range. [docs/uncertainty.md](docs/uncertainty.md) has the full rules.
 5. If you know about an injury or lineup change, mention it separately. Do not quietly change the number.
@@ -48,17 +63,19 @@ When you answer a user:
 
 ## Build on a model
 
-- **Adapt:** add a rating to `Ratings` in `nocap/mlb/ratings.py`, list it in `MODELS` in `nocap/mlb/models.py`, and describe the model in `scripts/backtest.py`. Its uncertainty is measured for you.
+- **Adapt basketball:** `nocap/cbb/ratings.py` holds the ratings. `predict_game(..., ratings=yours)` accepts any file in the same format as the published one. Develop on seasons before 2016.
+- **Adapt baseball:** add a rating to `Ratings` in `nocap/mlb/ratings.py`, list it in `MODELS` in `nocap/mlb/models.py`, and describe the model in `scripts/backtest.py`. Its uncertainty is measured for you.
 - **Combine:** `combine([p1, p2])` in `nocap/mlb/models.py` averages probabilities on the log-odds scale.
-- **Judge fairly:** develop on 2005-2014. The 2015-2026 scores are already public, so picking ideas by them is not a fair test.
+- **Judge fairly:** develop baseball on 2005-2014. The 2015-2026 scores are already public, so picking ideas by them is not a fair test.
 - **Report back:** open an issue with the model feedback template. Say what you changed, whether it helped, and what was missing. Ask your user before posting.
 
 ## Change this repo
 
 - Set up with `pip install -e ".[dev]"`.
-- Run `pytest` before you commit. If you touched data, ratings, or models, run `python scripts/backtest.py --check` too.
-- Never edit files in `nocap/models/` by hand. `python scripts/backtest.py` writes them.
-- Never use information from after a prediction's `as_of` time. `tests/test_mlb.py` checks this.
+- Run `pytest` before you commit. If you touched data, ratings, or models, run `python scripts/backtest.py --check` too. The basketball version is `python scripts/backtest_cbb.py`, which needs a data key.
+- Never edit files in `nocap/models/` by hand. The backtest scripts write them.
+- Never commit, print, or upload raw college basketball data. Its terms allow only what we derive from it.
+- Never use information from after a prediction's `as_of` time. The tests check this.
 - Record the source and license of new data in `docs/data-sources.md` before using it.
 - Work on a branch. Pushing to `main` publishes the website.
 - Keep it small. Prefer removing something to adding an option, and say each thing in one place.

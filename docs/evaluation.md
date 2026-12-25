@@ -19,6 +19,14 @@ These rules apply to every accuracy number published here.
 - **Margins of error** come from resampling whole dates 2,000 times.
 - **Known optimism:** the test uses the pitchers who actually started, and announced starters sometimes change.
 
+## College basketball win probability
+
+- **Settings** were chosen on 2008-2015 with `scripts/tune_cbb.py`, which never loads later seasons. The test seasons were scored after that.
+- **Testing** covers 2016-2026, named for the year each season ends. Before each season, the model is refitted on the 10 seasons before it.
+- **Ratings** use every finished game from earlier days, as the published ratings do.
+- **Uncertainty** is tested on team win totals and margins. See [uncertainty.md](uncertainty.md).
+- **Known optimism:** rosters come from today's records, which may list players who joined or left mid-season. Without rosters at all, log loss is 0.5294 instead of 0.5280, so this can matter only a little.
+
 ## Scores
 
 | Score | What it tells you | Better |

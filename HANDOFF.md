@@ -6,9 +6,9 @@ Where the project stands and why, for whoever picks it up next. [AGENTS.md](AGEN
 
 ## Where things stand
 
-**Works today:** four MLB win probability models, a tested range around every probability, a reproducible test, an MCP server that runs hosted or locally, and a static website in `public/`.
+**Works today:** win probability for college basketball and MLB, a tested range around every probability, college ratings that update each morning in season, reproducible tests, an MCP server that runs hosted or locally, and a static website in `public/`.
 
-**Not built:** ratings that update during a season (they stop at 2026-09-27), accounts, and a database. Nothing stores usage: tool calls go to the host's logs, which are kept for about an hour on the current plan.
+**Not built:** MLB ratings that update during a season (they stop at 2026-09-27), accounts, and a database. Nothing stores usage: tool calls go to the host's logs, which are kept for about an hour on the current plan.
 
 ## How the code fits together
 
@@ -26,10 +26,14 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 | `nocap/mlb/backtest.py` | Tests and scores them |
 | `nocap/mlb/uncertainty.py` | Measures and tests the range around each probability |
 | `nocap/mlb/predictor.py` | Predicts one game from saved files |
-| `nocap/server.py` | MCP tools, a thin layer over `predictor.py`. Used locally and hosted |
+| `nocap/cbb/` | The same jobs for college basketball. `ratings.py` also does the uncertainty |
+| `nocap/stats.py`, `scoring.py`, `catalog.py` | Shared by both sports: probability math, test scores, and model files |
+| `.github/workflows/college.yml` | Each morning in season, rebuilds the college ratings and replaces the `ratings` branch |
+| `nocap/server.py` | MCP tools, a thin layer over each `predictor.py`. Used locally and hosted |
 | `api/index.py`, `vercel.json` | Serve those tools at `/mcp` |
 | `scripts/tune.py` | Chooses rating settings on 2005-2014 only |
 | `scripts/backtest.py` | Runs the test and writes `nocap/models/` |
+| `scripts/tune_cbb.py`, `scripts/backtest_cbb.py` | The same for college basketball |
 
 ## Decisions and why
 
@@ -44,8 +48,18 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 - **The hosted server keeps no state and logs no questions.** It records only the tool name and whether it worked.
 - **Every franchise keeps one id.** Oakland's history is under `ATH`, for example.
 
+### College basketball
+
+- **Settings were chosen on 2008-2015, before 2016-2026 was scored.** Those later seasons are no longer unseen.
+- **Ratings live on their own branch.** A push to `main` redeploys the site, and daily commits would bury the history. The server downloads the file and keeps it for an hour.
+- **The model stores uncertainty for every pair of teams,** not one number per team. This fit past margins better, and it is what makes the range depend on the matchup.
+- **Rosters move ratings, not ranges.** A team that kept everyone rates 9 points above one that kept nobody. Extra uncertainty for high turnover did not help on 2008-2015.
+- **A daily run rebuilds everything from 2005.** It takes a few minutes, and a missed or corrected day fixes itself.
+
 ## Traps
 
+- **Raw college data must not leave the job.** Others can read the logs, caches, and artifacts of a public repo, so the job prints only totals and encrypts its cache.
+- **GitHub pauses scheduled jobs after 60 days without repo activity.** Check the college job each November, and run it by hand once.
 - **The 2027 MLB season may start late.** Owners locked out the players on 2026-12-02. Opening Day was set for late March. Check before planning around it.
 - **The 2015-2026 seasons are no longer unseen.** Choosing new ideas by those scores will make results look better than they are. 2027 is the next clean test.
 - **`--check` allows a difference of 0.0002,** because math libraries differ slightly between machines.
@@ -55,12 +69,13 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 ## Next steps, in order
 
 1. **Agent test.** On 2026-12-25, 10 agents that had been told about the tool each answered one question. All 10 gave the right numbers with a range, and none misread the range. Still untested: whether agents that have never heard of No Cap choose it, and whether they do better than agents without it.
-2. **Ratings that update during the season,** before Opening Day 2027. This needs daily results under a license that allows it, which Retrosheet does not provide.
-3. **A forward record.** Save each prediction before its game, score it after, and never delete one.
-4. **Uncertainty that differs by team.** Already tried, using ratings frozen before each season:
+2. **NBA win probability,** using the same rating method. The data source still has to be settled.
+3. **MLB ratings that update during the season,** once the lockout ends. This needs daily results under a license that allows it, which Retrosheet does not provide.
+4. **A forward record.** Save each prediction before its game, score it after, and never delete one.
+5. **MLB uncertainty that differs by team.** Already tried, using ratings frozen before each season:
    - *Pitchers with short track records:* no harder to pin down than veterans.
    - *Star pitchers:* they looked twice as uncertain, but it was a bias. The ratings pull them too far toward average.
    - *Roster turnover:* teams with many new regulars looked harder to predict, by an amount that could still be chance. It would move a range by about one point, and we have no source for new rosters.
-   - *Fresher ratings:* the biggest effect. Ratings updated within the month have about half the error, so step 2 will help most.
-5. **Better starter ratings.** Retrosheet play-by-play files would separate starters from the bullpen. Also, in 2005-2014, pitchers with no earlier starts did worse than the model's average, by about 3 points of win probability.
-6. **A second question type,** such as runs scored, to try the `count` format on a real model.
+   - *Fresher ratings:* the biggest effect. Ratings updated within the month have about half the error, so step 3 will help most.
+6. **Better starter ratings.** Retrosheet play-by-play files would separate starters from the bullpen. Also, in 2005-2014, pitchers with no earlier starts did worse than the model's average, by about 3 points of win probability.
+7. **A second question type,** such as runs scored, to try the `count` format on a real model.
