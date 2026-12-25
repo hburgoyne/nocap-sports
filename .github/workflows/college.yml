@@ -1,0 +1,37 @@
+name: College basketball
+
+on:
+  push:
+    branches: [college-basketball]
+
+permissions:
+  contents: read
+
+concurrency: college
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CBBD_API_KEY: ${{ secrets.CBBD_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      # The saved copy is encrypted because other people's workflows can read caches.
+      - uses: actions/cache/restore@v4
+        with:
+          path: cbb.enc
+          key: cbb-v1
+      - run: |
+          if [ -f cbb.enc ]; then openssl enc -d -aes-256-cbc -pbkdf2 -pass env:CBBD_API_KEY -in cbb.enc | tar xz; fi
+      - run: python scripts/cbb_look.py
+      - run: |
+          if [ ! -f cbb.enc ]; then tar cz data/raw/cbb | openssl enc -aes-256-cbc -pbkdf2 -pass env:CBBD_API_KEY -out cbb.enc; fi
+      - uses: actions/cache/save@v4
+        with:
+          path: cbb.enc
+          key: cbb-v1
