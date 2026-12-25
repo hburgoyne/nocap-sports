@@ -6,9 +6,9 @@ Where the project stands and why, for whoever picks it up next. [AGENTS.md](AGEN
 
 ## Where things stand
 
-**Works today:** four MLB win probability models, a reproducible test, an installable package with a local MCP server, and a static website in `public/`.
+**Works today:** four MLB win probability models, a reproducible test, an MCP server that runs hosted or locally, and a static website in `public/`.
 
-**Not built:** ratings that update during a season (they stop at 2026-09-27), a hosted API, accounts, and a database.
+**Not built:** ratings that update during a season (they stop at 2026-09-27), accounts, and a database. Nothing stores usage: tool calls go to the host's logs, which are kept for about an hour on the current plan.
 
 ## How the code fits together
 
@@ -25,7 +25,8 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 | `nocap/mlb/models.py` | Lists the models and fits them |
 | `nocap/mlb/backtest.py` | Tests and scores them |
 | `nocap/mlb/predictor.py` | Predicts one game from saved files |
-| `nocap/server.py` | MCP tools, a thin layer over `predictor.py` |
+| `nocap/server.py` | MCP tools, a thin layer over `predictor.py`. Used locally and hosted |
+| `api/index.py`, `vercel.json` | Serve those tools at `/mcp` |
 | `scripts/tune.py` | Chooses rating settings on 2005-2014 only |
 | `scripts/backtest.py` | Runs the test and writes `nocap/models/` |
 
@@ -36,12 +37,14 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 - **Results are held until the date has passed.** Both games of a doubleheader see the same ratings, and a suspended game counts only from the day after it finishes.
 - **Doubtful requests are refused or flagged.** A name that fits two pitchers is an error, not a guess. Games more than one season past the ratings are refused.
 - **Weights are plain JSON,** so loading a model cannot run hidden code.
+- **The hosted server keeps no state and logs no questions.** It records only the tool name and whether it worked.
 - **Every franchise keeps one id.** Oakland's history is under `ATH`, for example.
 
 ## Traps
 
 - **The 2015-2026 seasons are no longer unseen.** Choosing new ideas by those scores will make results look better than they are. 2027 is the next clean test.
 - **`--check` allows a difference of 0.0002,** because math libraries differ slightly between machines.
+- **Claude's apps share addresses.** Hosted calls from many people can come from the same IP address, so a tight per-address limit would block everyone.
 - **Predictions stop working for 2028 games** until the ratings include 2027.
 
 ## Next steps, in order

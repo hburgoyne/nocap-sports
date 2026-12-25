@@ -15,6 +15,7 @@ from nocap.mlb import predictor
 
 server = MCPServer(
     "nocap-sports",
+    log_level="WARNING",  # at INFO, the library logs error messages that repeat the request
     instructions=(
         "Open sports probability models with published test results. "
         "Covers pre-game win probability for Major League Baseball. "
