@@ -8,13 +8,16 @@ import argparse
 import json
 import sys
 
-from nocap.mlb import backtest, data, models
+from nocap.mlb import backtest, data, models, uncertainty
 from nocap.mlb.predictor import MODELS_DIR, RATINGS, RESULTS
+from nocap.mlb.ratings import run_margin
 
 TEST_SEASONS = range(2015, 2027)
-VERSION = "0.1.0"
+FIRST_MEASURED = min(TEST_SEASONS) - models.FIT_SEASONS
+VERSION = "0.2.0"
 TOLERANCE = 0.0002
 
+USES_STARTERS = ("mlb-runs-starters", "mlb-ensemble")
 SUMMARIES = {
     "mlb-home-rate": "Gives every home team the recent league-wide home win rate. The baseline the others must beat.",
     "mlb-team-elo": "Rates teams on wins and losses alone, using an Elo rating.",
@@ -35,7 +38,7 @@ STARTERS = [
 ]
 COMMON_WEAKNESSES = [
     "Does not know about injuries, trades, lineups, bullpen fatigue, or weather.",
-    "Slow to react when a roster changes a lot, especially early in a season.",
+    "Uses ratings from the end of last season, so it misses everything since.",
     "Gives the usual home advantage at neutral sites.",
     "Tested on the regular season only, not the postseason.",
 ]
@@ -55,9 +58,9 @@ def iso(date):
     return f"{date // 10000}-{date // 100 % 100:02d}-{date % 100:02d}"
 
 
-def card(name, games, tested, summary):
+def card(name, games, tested, summary, spread):
     fit_games = games[games["season"] > games["season"].max() - models.FIT_SEASONS]
-    uses_starters = name in ("mlb-runs-starters", "mlb-ensemble")
+    uses_starters = name in USES_STARTERS
     weaknesses = COMMON_WEAKNESSES + (STARTER_WEAKNESSES if uses_starters else [])
     if name == "mlb-home-rate":
         weaknesses = ["Ignores which teams are playing. Use it only as a comparison."]
@@ -95,6 +98,10 @@ def card(name, games, tested, summary):
             "reproduce": "python scripts/backtest.py --check",
             "details": "nocap/models/mlb-results.json",
         },
+        "uncertainty": {
+            "scale": "variance on the log-odds scale, for each team and each starter in a game",
+            **{k: round(v, 5) for k, v in spread.items()},
+        },
         "known_weaknesses": weaknesses,
         "license": "MIT",
     }
@@ -109,12 +116,36 @@ def main():
     args = parser.parse_args()
 
     games = data.load_games()
-    features, state = backtest.build_features(games)
-    tested = backtest.walk_forward(games, features, TEST_SEASONS)
-    summary = backtest.summarize(tested)
+    daily, state = backtest.build_features(games)
+    stale, _ = backtest.build_features(games, daily=False)
+
+    # The published ratings stop when a season ends, so that is what we test.
+    seasons = range(FIRST_MEASURED, max(TEST_SEASONS) + 1)
+    results = backtest.walk_forward(games, daily, seasons, used=stale)
+    unnamed = backtest.walk_forward(games, daily, seasons, used=stale.assign(starter_diff=0.0))
+    tested = results[results["season"].isin(TEST_SEASONS)]
+    updated = backtest.walk_forward(games, daily, TEST_SEASONS)
+
+    margins = games.loc[results.index].apply(run_margin, axis=1)
+    runs = uncertainty.shared_misses(results, margins - stale.loc[results.index, "run_diff"])
+
+    def spread(predicted, name, before):
+        wins = uncertainty.shared_misses(predicted, uncertainty.win_misses(predicted, name))
+        return {s: uncertainty.variances(wins, runs, range(s - models.FIT_SEASONS, s)) for s in before}
+
+    summary, spreads = backtest.summarize(tested), {}
+    upcoming = max(TEST_SEASONS) + 1  # the season after the data ends
+    for name, entry in summary.items():
+        entry["if_updated_daily"] = backtest.score(updated[name], updated["home_win"])
+        found = spread(results, name, [*TEST_SEASONS, upcoming])
+        entry["uncertainty_test"] = uncertainty.coverage(tested, name, found)
+        spreads[name] = found[upcoming]
+        if name in USES_STARTERS:
+            hidden = spread(unnamed, name, [upcoming])[upcoming]["starter"]
+            spreads[name]["starter_unnamed"] = max(hidden, spreads[name]["starter"])
 
     for name, entry in summary.items():
-        print(f"{name:20}", entry["overall"])
+        print(f"{name:20}", entry["overall"], entry["uncertainty_test"])
 
     if args.check:
         published = json.loads(RESULTS.read_text())["models"]
@@ -122,11 +153,16 @@ def main():
             gap = abs(entry["overall"]["log_loss"] - published[name]["overall"]["log_loss"])
             if gap > TOLERANCE:
                 sys.exit(f"{name} is off by {gap:.5f} from the published log loss.")
+            key = "inside_80_with_uncertainty"
+            gap = abs(entry["uncertainty_test"][key] - published[name]["uncertainty_test"][key])
+            if gap > 0.005:
+                sys.exit(f"{name} is off by {gap:.4f} from the published uncertainty test.")
         print("Matches the published results.")
         return
 
     write(RESULTS, {
         "question": "Which team wins? Probability for the home team, set before the game.",
+        "ratings": "From the end of the previous season, as published. if_updated_daily shows the score with ratings kept current.",
         "test_seasons": [min(TEST_SEASONS), max(TEST_SEASONS)],
         "games": len(tested),
         "data_commit": data.COMMIT,
@@ -136,13 +172,13 @@ def main():
     # Weights for the season after the data ends.
     recent = games["season"] > games["season"].max() - models.FIT_SEASONS
     for name, columns in models.MODELS.items():
-        weights = models.fit(features.loc[recent, columns], games.loc[recent, "home_win"])
+        weights = models.fit(daily.loc[recent, columns], games.loc[recent, "home_win"])
         write(MODELS_DIR / name / "weights.json", {
             "intercept": round(float(weights[0]), 6),
             "coefficients": {c: round(float(w), 6) for c, w in zip(columns, weights[1:])},
         })
     for name in summary:
-        write(MODELS_DIR / name / "card.json", card(name, games, tested, summary))
+        write(MODELS_DIR / name / "card.json", card(name, games, tested, summary, spreads[name]))
 
     saved = state.to_dict()
     names = {}

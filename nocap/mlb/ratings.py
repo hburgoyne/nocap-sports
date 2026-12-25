@@ -37,6 +37,12 @@ def expected_runs(row, side):
     )
 
 
+def run_margin(row):
+    """How much better the home team played, in runs, beyond home advantage."""
+    margin = expected_runs(row, "home") - expected_runs(row, "away")
+    return max(-8, min(8, margin)) - RUNS_HOME
+
+
 def fielding_independent(row, batting, pitching):
     """Home runs, walks, and strikeouts allowed, per nine innings. Lower is better."""
     outs = max(row[f"{pitching}_outs"], 1)
@@ -99,8 +105,7 @@ class Ratings:
         self.elo[home] += s.elo_k * surprise
         self.elo[away] -= s.elo_k * surprise
 
-        margin = expected_runs(row, "home") - expected_runs(row, "away")
-        surprise = max(-8, min(8, margin)) - (self.runs[home] - self.runs[away] + RUNS_HOME)
+        surprise = run_margin(row) - (self.runs[home] - self.runs[away])
         self.runs[home] += s.run_rate * surprise
         self.runs[away] -= s.run_rate * surprise
 

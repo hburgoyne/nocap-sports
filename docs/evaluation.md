@@ -14,7 +14,8 @@ These rules apply to every accuracy number published here.
 
 - **Settings** were chosen on 2005-2014 with `scripts/tune.py`, which never loads later seasons.
 - **Testing** covers 2015-2026. Before each season, every model is refitted on the 10 seasons before it.
-- **Ratings** move forward day by day during a season, using only games finished before that date.
+- **Ratings** come from the end of the season before, as in the published models. `if_updated_daily` in the results shows the score when ratings also use each finished game of the season.
+- **Uncertainty** is tested on team win totals. See [uncertainty.md](uncertainty.md).
 - **Margins of error** come from resampling whole dates 2,000 times.
 - **Known optimism:** the test uses the pitchers who actually started, and announced starters sometimes change.
 

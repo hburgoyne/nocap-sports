@@ -64,10 +64,17 @@
       "items": {
         "type": "object",
         "additionalProperties": false,
-        "required": ["outcome", "probability"],
+        "required": ["outcome", "probability", "range_80"],
         "properties": {
           "outcome": { "type": "string", "description": "A participant id, a count such as \"4\" or \"9+\", \"yes\" or \"no\", or a position." },
-          "probability": { "type": "number", "minimum": 0, "maximum": 1 }
+          "probability": { "type": "number", "minimum": 0, "maximum": 1, "description": "The best single estimate." },
+          "range_80": {
+            "type": "array",
+            "description": "Low and high ends of an 80% range for the true probability. It describes how well we know the probability, not how the event will turn out. See docs/uncertainty.md.",
+            "minItems": 2,
+            "maxItems": 2,
+            "items": { "type": "number", "minimum": 0, "maximum": 1 }
+          }
         }
       }
     },

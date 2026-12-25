@@ -17,9 +17,9 @@
     "subject_id": "herons"
   },
   "outcomes": [
-    { "outcome": "0-2", "probability": 0.3 },
-    { "outcome": "3-5", "probability": 0.4 },
-    { "outcome": "6+", "probability": 0.3 }
+    { "outcome": "0-2", "probability": 0.3, "range_80": [0.24, 0.37] },
+    { "outcome": "3-5", "probability": 0.4, "range_80": [0.36, 0.44] },
+    { "outcome": "6+", "probability": 0.3, "range_80": [0.24, 0.37] }
   ],
   "as_of": "2027-04-01T18:00:00Z",
   "model": { "id": "example-model", "version": "0.0.0" },

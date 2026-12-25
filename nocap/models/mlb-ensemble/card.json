@@ -1,7 +1,7 @@
 {
   "schema_version": "0.1",
   "id": "mlb-ensemble",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "summary": "Averages mlb-team-elo and mlb-runs-starters on the log-odds scale.",
   "sport": "baseball",
   "league": "MLB",
@@ -49,7 +49,7 @@
     },
     "sample_size": 27621,
     "metric": "log_loss",
-    "score": 0.6771,
+    "score": 0.68172,
     "baseline": {
       "name": "mlb-home-rate",
       "score": 0.691
@@ -57,9 +57,16 @@
     "reproduce": "python scripts/backtest.py --check",
     "details": "nocap/models/mlb-results.json"
   },
+  "uncertainty": {
+    "scale": "variance on the log-odds scale, for each team and each starter in a game",
+    "team_through_july": 0.02741,
+    "team_from_august": 0.05801,
+    "starter": 0.01593,
+    "starter_unnamed": 0.01782
+  },
   "known_weaknesses": [
     "Does not know about injuries, trades, lineups, bullpen fatigue, or weather.",
-    "Slow to react when a roster changes a lot, especially early in a season.",
+    "Uses ratings from the end of last season, so it misses everything since.",
     "Gives the usual home advantage at neutral sites.",
     "Tested on the regular season only, not the postseason.",
     "Treats a pitcher with no major league starts as average.",
@@ -68,7 +75,7 @@
   ],
   "license": "MIT",
   "built_from": [
-    "mlb-team-elo@0.1.0",
-    "mlb-runs-starters@0.1.0"
+    "mlb-team-elo@0.2.0",
+    "mlb-runs-starters@0.2.0"
   ]
 }

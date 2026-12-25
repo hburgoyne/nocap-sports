@@ -41,13 +41,14 @@ When you answer a user:
 
 1. Pass both starting pitchers if they are announced. If one is unknown, leave it out. Do not guess.
 2. Check that `inputs` in the reply names the pitchers you meant.
-3. Report the probability, the model, and anything in `missing_inputs` or `warnings`.
-4. If you know about an injury or lineup change, mention it separately. Do not quietly change the number.
-5. Quote accuracy only from a model card or test results, with the baseline's score beside it.
+3. Report the probability with its range, the model, and anything in `missing_inputs` or `warnings`. For example: "65%, likely between 56% and 73%."
+4. Read the range correctly. It says how well we know the probability, not how the game will go. Use the probability as the answer, never an end of the range. [docs/uncertainty.md](docs/uncertainty.md) has the full rules.
+5. If you know about an injury or lineup change, mention it separately. Do not quietly change the number.
+6. Quote accuracy only from a model card or test results, with the baseline's score beside it.
 
 ## Build on a model
 
-- **Adapt:** add a rating to `Ratings` in `nocap/mlb/ratings.py`, list it in `MODELS` in `nocap/mlb/models.py`, and describe the model in `scripts/backtest.py`.
+- **Adapt:** add a rating to `Ratings` in `nocap/mlb/ratings.py`, list it in `MODELS` in `nocap/mlb/models.py`, and describe the model in `scripts/backtest.py`. Its uncertainty is measured for you.
 - **Combine:** `combine([p1, p2])` in `nocap/mlb/models.py` averages probabilities on the log-odds scale.
 - **Judge fairly:** develop on 2005-2014. The 2015-2026 scores are already public, so picking ideas by them is not a fair test.
 - **Report back:** open an issue with the model feedback template. Say what you changed, whether it helped, and what was missing. Ask your user before posting.

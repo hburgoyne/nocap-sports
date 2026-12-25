@@ -8,6 +8,7 @@ from pathlib import Path
 
 from nocap.mlb import models
 from nocap.mlb.ratings import Ratings
+from nocap.mlb.uncertainty import is_late, range80
 
 MODELS_DIR = Path(__file__).resolve().parents[1] / "models"
 RATINGS = MODELS_DIR / "mlb-ratings.json"
@@ -139,7 +140,14 @@ def predict_game(
         warnings.append("Tested on regular-season games only, not spring training or the postseason.")
 
     features = ratings.features(home, away, starters.get("home"), starters.get("away"))
-    p = round(float(_probability(model, features)), 4)
+    p = float(_probability(model, features))
+    spread = card["uncertainty"]
+    team = spread["team_from_august" if is_late(start.month) else "team_through_july"]
+    variance = 2 * team + sum(
+        spread["starter"] if side in starters else spread.get("starter_unnamed", spread["starter"])
+        for side in given
+    )
+    low, high = (float(x) for x in range80(p, variance))
     return {
         "schema_version": "0.1",
         "event": {
@@ -154,8 +162,12 @@ def predict_game(
         },
         "question": {"type": "winner", "text": "Who wins the game?"},
         "outcomes": [
-            {"outcome": home, "probability": p},
-            {"outcome": away, "probability": round(1 - p, 4)},
+            {"outcome": home, "probability": round(p, 3), "range_80": [round(low, 3), round(high, 3)]},
+            {
+                "outcome": away,
+                "probability": round(1 - p, 3),
+                "range_80": [round(1 - high, 3), round(1 - low, 3)],
+            },
         ],
         "as_of": now.isoformat(timespec="seconds"),
         "model": {"id": model, "version": card["version"]},

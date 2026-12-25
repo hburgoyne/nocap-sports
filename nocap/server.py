@@ -19,7 +19,8 @@ server = MCPServer(
     instructions=(
         "Open sports probability models with published test results. "
         "Covers pre-game win probability for Major League Baseball. "
-        "Pass on a prediction's missing_inputs and warnings to the user."
+        "Always give the probability with its range_80, which says how well the probability "
+        "is known, not how the game will go. Pass on missing_inputs and warnings too."
     ),
 )
 
@@ -91,6 +92,14 @@ def predict_mlb_game(
     Pass both starting pitchers when they are announced. Without them, the
     estimate is less accurate. Check that `inputs` in the reply names the
     pitchers you meant.
+
+    Each outcome has a probability, which is the best single answer, and a
+    range_80: about an 80% chance that the true probability is inside it. Report
+    both, as in "65%, likely between 56% and 73%". Another forecast inside the
+    range does not clearly disagree. A narrow range does not make a win more
+    certain. The range depends on the date and on
+    whether starters are named, not on which teams play. It leaves out one-game
+    news such as a late injury.
     """
     return predictor.predict_game(home, away, starts_at, home_starter, away_starter, model)
 

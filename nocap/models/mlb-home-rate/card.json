@@ -1,7 +1,7 @@
 {
   "schema_version": "0.1",
   "id": "mlb-home-rate",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "summary": "Gives every home team the recent league-wide home win rate. The baseline the others must beat.",
   "sport": "baseball",
   "league": "MLB",
@@ -46,6 +46,12 @@
     },
     "reproduce": "python scripts/backtest.py --check",
     "details": "nocap/models/mlb-results.json"
+  },
+  "uncertainty": {
+    "scale": "variance on the log-odds scale, for each team and each starter in a game",
+    "team_through_july": 0.05599,
+    "team_from_august": 0.1185,
+    "starter": 0.01512
   },
   "known_weaknesses": [
     "Ignores which teams are playing. Use it only as a comparison."

@@ -1,7 +1,7 @@
 {
   "schema_version": "0.1",
   "id": "mlb-team-elo",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "summary": "Rates teams on wins and losses alone, using an Elo rating.",
   "sport": "baseball",
   "league": "MLB",
@@ -39,7 +39,7 @@
     },
     "sample_size": 27621,
     "metric": "log_loss",
-    "score": 0.6793,
+    "score": 0.68338,
     "baseline": {
       "name": "mlb-home-rate",
       "score": 0.691
@@ -47,9 +47,15 @@
     "reproduce": "python scripts/backtest.py --check",
     "details": "nocap/models/mlb-results.json"
   },
+  "uncertainty": {
+    "scale": "variance on the log-odds scale, for each team and each starter in a game",
+    "team_through_july": 0.03021,
+    "team_from_august": 0.06393,
+    "starter": 0.01824
+  },
   "known_weaknesses": [
     "Does not know about injuries, trades, lineups, bullpen fatigue, or weather.",
-    "Slow to react when a roster changes a lot, especially early in a season.",
+    "Uses ratings from the end of last season, so it misses everything since.",
     "Gives the usual home advantage at neutral sites.",
     "Tested on the regular season only, not the postseason."
   ],

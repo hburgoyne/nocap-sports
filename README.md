@@ -20,16 +20,18 @@ The server logs which tool was used and whether it worked, not what you asked. O
 
 ## Results
 
-Tested on 27,621 regular-season games from 2015 to 2026. Before each season, the models were refitted on earlier seasons only.
+Tested on 27,621 regular-season games from 2015 to 2026. Before each season, the models were refitted on earlier seasons only. Ratings came from the end of the season before, because that is how the published models work today.
 
-| Model | Log loss (lower is better) | Picked the winner |
+| Model | Log loss (lower is better) | If ratings were updated daily |
 |---|---|---|
-| `mlb-runs-starters` (default) | **0.6769** | 57.3% |
-| `mlb-ensemble` | 0.6771 | 57.4% |
-| `mlb-team-elo` | 0.6793 | 56.7% |
-| `mlb-home-rate` (baseline) | 0.6910 | 53.3% |
+| `mlb-runs-starters` (default) | **0.6812** | 0.6769 |
+| `mlb-ensemble` | 0.6817 | 0.6771 |
+| `mlb-team-elo` | 0.6834 | 0.6793 |
+| `mlb-home-rate` (baseline) | 0.6910 | 0.6910 |
 
 Baseball is hard to predict, so good models beat the baseline by small amounts. The default did so in all 12 seasons, and its probabilities hold up: teams given about a 57% chance won about 57% of the time.
+
+**Every probability comes with a range,** such as 65%, likely between 56% and 73%. The range says how well we know the probability, not how the game will go. [How to read it](docs/uncertainty.md).
 
 **Limits:** ratings stop at the end of the 2026 season and do not update daily yet. The models do not know about injuries, lineups, or bullpen use. The test used the pitchers who actually started, and announced starters sometimes change.
 
@@ -44,6 +46,7 @@ python scripts/backtest.py --check
 
 - [AGENTS.md](AGENTS.md): use a model, build on one, or change this repo
 - [HANDOFF.md](HANDOFF.md): current state, past decisions, and what comes next
+- [How to read the uncertainty](docs/uncertainty.md)
 - [How models are tested](docs/evaluation.md)
 - [Data sources](docs/data-sources.md)
 - Formats shared by every sport: [predictions](public/schema/prediction.schema.json) and [model cards](public/schema/model-card.schema.json)
