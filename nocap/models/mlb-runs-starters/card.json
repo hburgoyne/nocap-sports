@@ -59,9 +59,10 @@
   },
   "uncertainty": {
     "scale": "variance on the log-odds scale, for each team and each starter in a game",
-    "team": 0.04036,
-    "starter": 0.01994,
-    "starter_unnamed": 0.02224
+    "team_through_july": 0.02633,
+    "team_from_august": 0.05573,
+    "starter": 0.01615,
+    "starter_unnamed": 0.01745
   },
   "known_weaknesses": [
     "Does not know about injuries, trades, lineups, bullpen fatigue, or weather.",

@@ -8,7 +8,7 @@ from pathlib import Path
 
 from nocap.mlb import models
 from nocap.mlb.ratings import Ratings
-from nocap.mlb.uncertainty import range80
+from nocap.mlb.uncertainty import is_late, range80
 
 MODELS_DIR = Path(__file__).resolve().parents[1] / "models"
 RATINGS = MODELS_DIR / "mlb-ratings.json"
@@ -142,7 +142,8 @@ def predict_game(
     features = ratings.features(home, away, starters.get("home"), starters.get("away"))
     p = float(_probability(model, features))
     spread = card["uncertainty"]
-    variance = 2 * spread["team"] + sum(
+    team = spread["team_from_august" if is_late(start.month) else "team_through_july"]
+    variance = 2 * team + sum(
         spread["starter"] if side in starters else spread.get("starter_unnamed", spread["starter"])
         for side in given
     )

@@ -95,9 +95,11 @@ def predict_mlb_game(
 
     Each outcome has a probability, which is the best single answer, and a
     range_80: about an 80% chance that the true probability is inside it. Report
-    both, as in "65%, likely between 54% and 75%". Another forecast inside the
+    both, as in "65%, likely between 56% and 73%". Another forecast inside the
     range does not clearly disagree. A narrow range does not make a win more
-    certain. The range leaves out one-game news such as a late injury.
+    certain. The range depends on the date and on
+    whether starters are named, not on which teams play. It leaves out one-game
+    news such as a late injury.
     """
     return predictor.predict_game(home, away, starts_at, home_starter, away_starter, model)
 

@@ -41,7 +41,7 @@ When you answer a user:
 
 1. Pass both starting pitchers if they are announced. If one is unknown, leave it out. Do not guess.
 2. Check that `inputs` in the reply names the pitchers you meant.
-3. Report the probability with its range, the model, and anything in `missing_inputs` or `warnings`. For example: "65%, likely between 54% and 75%."
+3. Report the probability with its range, the model, and anything in `missing_inputs` or `warnings`. For example: "65%, likely between 56% and 73%."
 4. Read the range correctly. It says how well we know the probability, not how the game will go. Use the probability as the answer, never an end of the range. [docs/uncertainty.md](docs/uncertainty.md) has the full rules.
 5. If you know about an injury or lineup change, mention it separately. Do not quietly change the number.
 6. Quote accuracy only from a model card or test results, with the baseline's score beside it.

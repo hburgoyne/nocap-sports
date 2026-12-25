@@ -10,6 +10,7 @@ import sys
 
 from nocap.mlb import backtest, data, models, uncertainty
 from nocap.mlb.predictor import MODELS_DIR, RATINGS, RESULTS
+from nocap.mlb.ratings import run_margin
 
 TEST_SEASONS = range(2015, 2027)
 FIRST_MEASURED = min(TEST_SEASONS) - models.FIT_SEASONS
@@ -125,20 +126,23 @@ def main():
     tested = results[results["season"].isin(TEST_SEASONS)]
     updated = backtest.walk_forward(games, daily, TEST_SEASONS)
 
+    margins = games.loc[results.index].apply(run_margin, axis=1)
+    runs = uncertainty.shared_misses(results, margins - stale.loc[results.index, "run_diff"])
+
+    def spread(predicted, name, before):
+        wins = uncertainty.shared_misses(predicted, uncertainty.win_misses(predicted, name))
+        return {s: uncertainty.variances(wins, runs, range(s - models.FIT_SEASONS, s)) for s in before}
+
     summary, spreads = backtest.summarize(tested), {}
+    upcoming = max(TEST_SEASONS) + 1  # the season after the data ends
     for name, entry in summary.items():
         entry["if_updated_daily"] = backtest.score(updated[name], updated["home_win"])
-        sums = uncertainty.shared_misses(results, name)
-        found = {
-            season: uncertainty.variances(sums, range(season - models.FIT_SEASONS, season))
-            for season in range(min(TEST_SEASONS), max(TEST_SEASONS) + 2)
-        }
+        found = spread(results, name, [*TEST_SEASONS, upcoming])
         entry["uncertainty_test"] = uncertainty.coverage(tested, name, found)
-        spreads[name] = found[max(found)]  # for the season after the data ends
+        spreads[name] = found[upcoming]
         if name in USES_STARTERS:
-            recent = range(max(found) - models.FIT_SEASONS, max(found))
-            hidden = uncertainty.variances(uncertainty.shared_misses(unnamed, name), recent)
-            spreads[name]["starter_unnamed"] = max(hidden["starter"], spreads[name]["starter"])
+            hidden = spread(unnamed, name, [upcoming])[upcoming]["starter"]
+            spreads[name]["starter_unnamed"] = max(hidden, spreads[name]["starter"])
 
     for name, entry in summary.items():
         print(f"{name:20}", entry["overall"], entry["uncertainty_test"])

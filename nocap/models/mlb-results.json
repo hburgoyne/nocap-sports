@@ -129,9 +129,11 @@
         "accuracy": 0.5331
       },
       "uncertainty_test": {
-        "win_totals": 690,
-        "inside_80_luck_only": 0.5797,
-        "inside_80_with_uncertainty": 0.7812
+        "win_totals": 720,
+        "inside_80_luck_only": 0.5903,
+        "inside_80_with_uncertainty": 0.7986,
+        "through_july": 0.7833,
+        "from_august": 0.8139
       }
     },
     "mlb-team-elo": {
@@ -297,9 +299,11 @@
         "accuracy": 0.5674
       },
       "uncertainty_test": {
-        "win_totals": 690,
-        "inside_80_luck_only": 0.6478,
-        "inside_80_with_uncertainty": 0.7913
+        "win_totals": 720,
+        "inside_80_luck_only": 0.6569,
+        "inside_80_with_uncertainty": 0.8125,
+        "through_july": 0.8167,
+        "from_august": 0.8083
       }
     },
     "mlb-runs-starters": {
@@ -465,9 +469,11 @@
         "accuracy": 0.5727
       },
       "uncertainty_test": {
-        "win_totals": 690,
-        "inside_80_luck_only": 0.6594,
-        "inside_80_with_uncertainty": 0.8029
+        "win_totals": 720,
+        "inside_80_luck_only": 0.6778,
+        "inside_80_with_uncertainty": 0.8139,
+        "through_july": 0.8306,
+        "from_august": 0.7972
       }
     },
     "mlb-ensemble": {
@@ -633,9 +639,11 @@
         "accuracy": 0.5736
       },
       "uncertainty_test": {
-        "win_totals": 690,
-        "inside_80_luck_only": 0.6681,
-        "inside_80_with_uncertainty": 0.7971
+        "win_totals": 720,
+        "inside_80_luck_only": 0.6792,
+        "inside_80_with_uncertainty": 0.8139,
+        "through_july": 0.8194,
+        "from_august": 0.8083
       }
     }
   }

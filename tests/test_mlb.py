@@ -133,36 +133,44 @@ def test_pitchers_go_by_name_or_id(name):
     assert predict(home_starter=name)["inputs"] == {"home_starter": "Yoshinobu Yamamoto"}
 
 
-def test_naming_starters_narrows_the_range():
-    def width(**starters):
-        low, high = predict(**starters)["outcomes"][0]["range_80"]
+def test_range_depends_on_starters_and_date():
+    def width(**change):
+        low, high = predict(**change)["outcomes"][0]["range_80"]
         return models.logit(high) - models.logit(low)
 
     assert width(home_starter="yamay001", away_starter="Logan Webb") < width()
+    assert width() < width(starts_at="2027-08-01T19:10:00-07:00")
 
 
 def test_uncertainty_method_finds_a_known_error():
-    """Invent leagues where our error about each team and starter is known, and recover it."""
+    """Invent leagues where our error is known, and check that the method recovers it."""
     rng = np.random.default_rng(0)
-    for team_sd, starter_sd in ((0.0, 0.0), (0.3, 0.2)):
-        rows = []
-        for season in range(2000, 2040):
-            team = rng.normal(0, team_sd, 30)
-            starter = rng.normal(0, starter_sd, (30, 5))
-            for _ in range(80):
-                order = rng.permutation(30).reshape(15, 2)
-                for home, away in order:
-                    h, a = rng.integers(5, size=2)
-                    error = team[home] + starter[home, h] - team[away] - starter[away, a]
-                    rows.append((season * 10000 + 401, season, home, away, f"{home}-{h}", f"{away}-{a}",
-                                 int(rng.random() < models.expit(error)), 0.5))
-        league = pd.DataFrame(rows, columns=[*backtest.KEEP, "model"])
-        found = uncertainty.variances(uncertainty.shared_misses(league, "model"), range(2000, 2040))
-        assert found["team"] == pytest.approx(team_sd**2, abs=0.012)
-        assert found["starter"] == pytest.approx(starter_sd**2, abs=0.012)
+    seasons = range(2000, 2040)
+    team_var, starter_var = 0.026, 0.016  # through July. The team part doubles in August
+    parts = []
+    for season in seasons:
+        team = rng.normal(0, team_var**0.5, 30)
+        starter = rng.normal(0, starter_var**0.5, (30, 5))
+        for month, growth in ((6, 1), (8, 2)):
+            home, away = np.array([rng.permutation(30) for _ in range(80)]).reshape(-1, 2).T
+            h, a = rng.integers(5, size=(2, len(home)))
+            gap = growth**0.5 * (team[home] - team[away]) + starter[home, h] - starter[away, a]
+            parts.append(pd.DataFrame({
+                "date": season * 10000 + month * 100 + 1, "season": season, "home": home, "away": away,
+                "home_starter": home * 10 + h, "away_starter": away * 10 + a,
+                "home_win": (rng.random(len(gap)) < models.expit(gap)).astype(int), "model": 0.5,
+                "runs": gap + rng.normal(0, 2, len(gap)),
+            }))
+    league = pd.concat(parts, ignore_index=True)
+    wins = uncertainty.shared_misses(league, uncertainty.win_misses(league, "model"))
+    runs = uncertainty.shared_misses(league, league["runs"])
+    found = uncertainty.variances(wins, runs, seasons)
+    assert found["team_through_july"] == pytest.approx(team_var, abs=0.012)
+    assert found["team_from_august"] == pytest.approx(2 * team_var, abs=0.016)
+    assert found["starter"] == pytest.approx(starter_var, abs=0.011)
 
-        test = uncertainty.coverage(league, "model", dict.fromkeys(range(2000, 2040), found))
-        assert test["inside_80_with_uncertainty"] == pytest.approx(0.8, abs=0.05)
+    test = uncertainty.coverage(league, "model", dict.fromkeys(seasons, found))
+    assert test["inside_80_with_uncertainty"] == pytest.approx(0.8, abs=0.04)
 
 
 def test_prediction_says_what_is_missing():

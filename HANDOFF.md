@@ -38,7 +38,7 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 - **Results are held until the date has passed.** Both games of a doubleheader see the same ratings, and a suspended game counts only from the day after it finishes.
 - **Doubtful requests are refused or flagged.** A name that fits two pitchers is an error, not a guess. Games more than one season past the ratings are refused.
 - **Published scores use last season's ratings,** because the live models do. Until version 0.2.0 we published 0.6769, which assumed daily updates.
-- **One variance for the whole season.** We tried separate values for spring and summer. They were less stable and did worse on 2015-2026 win totals, 78.6% inside an 80% range against 80.3%. That choice used the test seasons, so 80.3% is slightly flattering.
+- **Ranges widen in August.** Last season's ratings are about twice as wrong about teams from then on, in both 2000-2014 and 2015-2026. With one width all year, August ranges held only 76% of win totals instead of 80%. We found the cutoff by looking at both eras, so the published test is slightly flattering.
 - **Uncertainty is measured with ratings frozen.** Ratings that update after each game correct themselves, which hides how wrong they were.
 - **Weights are plain JSON,** so loading a model cannot run hidden code.
 - **The hosted server keeps no state and logs no questions.** It records only the tool name and whether it worked.
@@ -56,6 +56,10 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 1. **Agent test.** Give fresh agents a baseball question with the server installed. See whether they choose these models, and whether they do better than agents without them.
 2. **Ratings that update during the season,** before Opening Day 2027. This needs daily results under a license that allows it, which Retrosheet does not provide.
 3. **A forward record.** Save each prediction before its game, score it after, and never delete one.
-4. **Uncertainty that differs by game.** Today every team gets the same variance, so a 50% estimate looks equally uncertain in every matchup. Good places to look: new pitchers, rebuilt rosters, and how old the ratings are. A new version should beat the current one on win totals.
+4. **Uncertainty that differs by team.** Already tried, using ratings frozen before each season:
+   - *Pitchers with short track records:* no harder to pin down than veterans.
+   - *Star pitchers:* they looked twice as uncertain, but it was a bias. The ratings pull them too far toward average.
+   - *Roster turnover:* teams with many new regulars looked harder to predict, by an amount that could still be chance. It would move a range by about one point, and we have no source for new rosters.
+   - *Fresher ratings:* the biggest effect. Ratings updated within the month have about half the error, so step 2 will help most.
 5. **Better starter ratings.** Retrosheet play-by-play files would separate starters from the bullpen. Also, in 2005-2014, pitchers with no earlier starts did worse than the model's average, by about 3 points of win probability.
 6. **A second question type,** such as runs scored, to try the `count` format on a real model.

@@ -49,8 +49,9 @@
   },
   "uncertainty": {
     "scale": "variance on the log-odds scale, for each team and each starter in a game",
-    "team": 0.07955,
-    "starter": 0.02031
+    "team_through_july": 0.05599,
+    "team_from_august": 0.1185,
+    "starter": 0.01512
   },
   "known_weaknesses": [
     "Ignores which teams are playing. Use it only as a comparison."
