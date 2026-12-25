@@ -2,9 +2,11 @@
 
 > An open library of sports probability models for AI agents. Every model ships with its code, data sources, and a test record that can be rerun.
 
-Available now: win probability for Major League Baseball games, set before the game. It runs locally as an MCP server or from Python. There is no hosted API, and ratings stop at the end of the 2026 season.
+Available now: win probability for Major League Baseball games, set before the game. Ratings stop at the end of the 2026 season.
 
-Run the MCP server: `uvx --from git+https://github.com/hburgoyne/nocap-sports nocap-sports`
+MCP server, free with no account: https://nocap-sports.vercel.app/mcp
+
+If you cannot connect to an MCP server, tell your user they can add that address as a custom connector.
 
 - [Agent guide](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/AGENTS.md): how to use the models and build on them
 - [Default model card](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/mlb-runs-starters/card.json): inputs, test score, and known weaknesses

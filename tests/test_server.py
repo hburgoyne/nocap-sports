@@ -1,16 +1,46 @@
-"""Start the MCP server the way an agent would, and call its tools."""
+"""Connect to the MCP server the way agents do, locally and over the web."""
 
 import asyncio
 import json
+import socket
+import subprocess
+import sys
+import time
 
+import pytest
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
+from mcp.client.streamable_http import streamable_http_client
 
 
-async def _use_server():
-    params = StdioServerParameters(command="nocap-sports")
-    async with stdio_client(params) as (read, write), ClientSession(read, write) as session:
-        await session.initialize()
+@pytest.fixture(scope="module")
+def web(tmp_path_factory):
+    """The hosted app in its own process: its address and its log file."""
+    with socket.socket() as free:
+        free.bind(("127.0.0.1", 0))
+        port = free.getsockname()[1]
+    log = tmp_path_factory.mktemp("web") / "log.txt"
+    command = [sys.executable, "-m", "uvicorn", "nocap.server:app", "--port", str(port)]
+    with log.open("w") as output, subprocess.Popen(command, stderr=output, stdout=output) as server:
+        while "startup complete" not in log.read_text():
+            assert server.poll() is None, log.read_text()
+            time.sleep(0.05)
+        yield f"http://127.0.0.1:{port}/mcp", log
+        server.terminate()
+
+
+def use(connection, work):
+    async def run():
+        async with connection as (read, write, *_), ClientSession(read, write) as session:
+            await session.initialize()
+            return await work(session)
+
+    return asyncio.run(run())
+
+
+@pytest.mark.parametrize("where", ["local", "hosted"])
+def test_agent_can_use_the_server(where, web):
+    async def work(session):
         tools = {tool.name for tool in (await session.list_tools()).tools}
         card = await session.call_tool("get_model_card", {"model": "mlb-runs-starters"})
         late = await session.call_tool("predict_mlb_game", {
@@ -18,9 +48,21 @@ async def _use_server():
         })
         return tools, card.content[0].text, late.content[0].text
 
-
-def test_agent_can_use_the_server():
-    tools, card, late = asyncio.run(_use_server())
+    if where == "local":
+        connection = stdio_client(StdioServerParameters(command="nocap-sports"))
+    else:
+        connection = streamable_http_client(web[0])
+    tools, card, late = use(connection, work)
     assert tools == {"list_models", "get_model_card", "get_test_results", "predict_mlb_game"}
     assert json.loads(card)["id"] == "mlb-runs-starters"
     assert "have not started" in late
+
+
+def test_log_records_use_but_not_questions(web):
+    async def work(session):
+        await session.call_tool("get_model_card", {"model": "secret-question"})
+
+    use(streamable_http_client(web[0]), work)
+    log = web[1].read_text()
+    assert "tool=get_model_card outcome=refused" in log
+    assert "secret-question" not in log

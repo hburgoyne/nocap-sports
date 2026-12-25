@@ -1,9 +1,33 @@
 """Walk-forward testing: fit on past seasons, predict the next one, repeat."""
 
+import heapq
+
 import numpy as np
 import pandas as pd
 
 from nocap.mlb import models
+from nocap.mlb.ratings import Ratings, Settings
+
+
+def build_features(games, settings=Settings()):
+    """Features for every game, using only results known before that date.
+
+    Results are held until the date has passed. That covers both games of a
+    doubleheader, and suspended games that finish weeks later.
+    """
+    ratings = Ratings(settings)
+    waiting, rows = [], []
+    for i, row in enumerate(games.to_dict("records")):
+        while waiting and waiting[0][0] < row["date"]:
+            ratings.update(heapq.heappop(waiting)[2])
+        ratings.start_season(row["season"])
+        rows.append(
+            ratings.features(row["home"], row["away"], row["home_starter"], row["away_starter"])
+        )
+        heapq.heappush(waiting, (row["known_on"], i, row))
+    while waiting:
+        ratings.update(heapq.heappop(waiting)[2])
+    return pd.DataFrame(rows, index=games.index), ratings
 
 
 def log_loss(p, y):

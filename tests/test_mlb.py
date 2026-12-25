@@ -10,7 +10,8 @@ import pytest
 from jsonschema import Draft202012Validator
 
 from nocap.mlb import backtest, models, predictor
-from nocap.mlb.ratings import Ratings, build_features
+from nocap.mlb.backtest import build_features
+from nocap.mlb.ratings import Ratings
 
 ROOT = Path(__file__).resolve().parents[1]
 BEFORE = datetime(2027, 3, 1, tzinfo=timezone.utc)

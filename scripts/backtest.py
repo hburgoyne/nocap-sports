@@ -8,7 +8,7 @@ import argparse
 import json
 import sys
 
-from nocap.mlb import backtest, data, models, ratings
+from nocap.mlb import backtest, data, models
 from nocap.mlb.predictor import MODELS_DIR, RATINGS, RESULTS
 
 TEST_SEASONS = range(2015, 2027)
@@ -109,7 +109,7 @@ def main():
     args = parser.parse_args()
 
     games = data.load_games()
-    features, state = ratings.build_features(games)
+    features, state = backtest.build_features(games)
     tested = backtest.walk_forward(games, features, TEST_SEASONS)
     summary = backtest.summarize(tested)
 

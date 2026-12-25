@@ -8,13 +8,15 @@ The first models estimate each team's chance of winning a Major League Baseball 
 
 ## Try it
 
-Connect an agent, with [uv](https://docs.astral.sh/uv/) installed. For Claude Code:
+Add this address to your AI app as a custom connector, also called a remote MCP server. It is free and needs no account:
 
-```bash
-claude mcp add nocap-sports -- uvx --from git+https://github.com/hburgoyne/nocap-sports nocap-sports
+```
+https://nocap-sports.vercel.app/mcp
 ```
 
-Then ask, "How likely are the Dodgers to beat the Giants on April 1, 2027?" Other clients and Python are covered in [AGENTS.md](AGENTS.md).
+Then ask, "How likely are the Dodgers to beat the Giants on April 1, 2027?" To run it on your own machine or from Python, see [AGENTS.md](AGENTS.md).
+
+The server logs which tool was used and whether it worked, not what you asked. Our host, Vercel, keeps standard request logs.
 
 ## Results
 
@@ -34,7 +36,7 @@ Baseball is hard to predict, so good models beat the baseline by small amounts. 
 The [full results](nocap/models/mlb-results.json) include every season and the margins of error. To rerun them, clone this repo and run:
 
 ```bash
-pip install -e .
+pip install -e ".[dev]"
 python scripts/backtest.py --check
 ```
 

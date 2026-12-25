@@ -13,11 +13,17 @@ Win probability for Major League Baseball games, set before the game:
 | `mlb-team-elo` | A simpler model that uses only wins and losses |
 | `mlb-home-rate` | A baseline to compare with, not for real predictions |
 
-There is no hosted API, no live data, and no model for other sports, player stats, or the postseason. Say so if a user asks for those.
+There is no live data, and no model for other sports, player stats, or the postseason. Say so if a user asks for those.
 
 ## Use a model
 
-As an MCP server, with [uv](https://docs.astral.sh/uv/) installed:
+Connect to the hosted MCP server at `https://nocap-sports.vercel.app/mcp`. It is free and needs no account. In Claude Code:
+
+```bash
+claude mcp add --transport http nocap-sports https://nocap-sports.vercel.app/mcp
+```
+
+To run the same server on your own machine, with [uv](https://docs.astral.sh/uv/) installed:
 
 ```json
 { "mcpServers": { "nocap-sports": { "command": "uvx", "args": ["--from", "git+https://github.com/hburgoyne/nocap-sports", "nocap-sports"] } } }

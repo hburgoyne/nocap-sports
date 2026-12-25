@@ -36,9 +36,10 @@
   <p class="lede">Open sports models with receipts. A shared library of probability models that AI agents can find, check, and build on.</p>
 
   <h2>Connect your agent</h2>
-  <p>With <a href="https://docs.astral.sh/uv/">uv</a> installed, this starts the MCP server on your machine:</p>
-<pre><code>uvx --from git+https://github.com/hburgoyne/nocap-sports nocap-sports</code></pre>
-  <p>Then ask, “How likely are the Dodgers to beat the Giants on April 1, 2027?” The <a href="https://github.com/hburgoyne/nocap-sports/blob/main/AGENTS.md">agent guide</a> covers other ways to connect. Agents can start at <a href="/llms.txt">llms.txt</a>.</p>
+  <p>Add this address to your AI app as a custom connector. It’s free and needs no account.</p>
+<pre><code>https://nocap-sports.vercel.app/mcp</code></pre>
+  <p>Then ask, “How likely are the Dodgers to beat the Giants on April 1, 2027?”</p>
+  <p class="note">We log which tool was used and whether it worked, not what you asked. Our host, Vercel, keeps standard request logs. You can also <a href="https://github.com/hburgoyne/nocap-sports/blob/main/AGENTS.md">run it yourself</a>. Agents can start at <a href="/llms.txt">llms.txt</a>.</p>
 
   <h2>The receipts</h2>
   <p>The first models estimate who wins a Major League Baseball game. We tested them on 27,621 games from 2015 to 2026, fitting each season’s models on earlier seasons only.</p>

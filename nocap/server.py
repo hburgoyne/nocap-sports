@@ -1,15 +1,21 @@
-"""MCP server that lets an agent use the models. Run with: nocap-sports"""
+"""MCP server that lets an agent use the models.
+
+Run it locally with: nocap-sports. The hosted version serves `app`, from api/index.py.
+"""
 
 import functools
+import sys
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 
 from nocap.mlb import predictor
 
 server = MCPServer(
     "nocap-sports",
+    log_level="WARNING",  # at INFO, the library logs error messages that repeat the request
     instructions=(
         "Open sports probability models with published test results. "
         "Covers pre-game win probability for Major League Baseball. "
@@ -24,10 +30,16 @@ def tool(title):
     def register(function):
         @functools.wraps(function)
         def wrapped(*args, **kwargs):
+            outcome = "failed"
             try:
-                return function(*args, **kwargs)
+                result = function(*args, **kwargs)
+                outcome = "ok"
+                return result
             except ValueError as error:
+                outcome = "refused"
                 raise ToolError(str(error)) from error
+            finally:  # record that a tool was used, never what was asked
+                print(f"tool={function.__name__} outcome={outcome}", file=sys.stderr)
 
         annotations = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
         return server.tool(title=title, annotations=annotations)(wrapped)
@@ -81,6 +93,15 @@ def predict_mlb_game(
     pitchers you meant.
     """
     return predictor.predict_game(home, away, starts_at, home_starter, away_starter, model)
+
+
+# Each request stands alone, so any copy of the hosted server can answer it. The
+# host check only protects servers running on a user's own machine.
+app = server.streamable_http_app(
+    stateless_http=True,
+    json_response=True,
+    transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+)
 
 
 def main():
