@@ -14,7 +14,7 @@ Add this address to your AI app as a custom connector, also called a remote MCP 
 https://nocap-sports.vercel.app/mcp
 ```
 
-Then ask, "How likely are the Dodgers to beat the Giants on April 1, 2027?" To run it on your own machine or from Python, see [AGENTS.md](AGENTS.md).
+Then ask, "How likely are the Dodgers to beat the Giants on May 6, 2027?" To run it on your own machine or from Python, see [AGENTS.md](AGENTS.md).
 
 The server logs which tool was used and whether it worked, not what you asked. Our host, Vercel, keeps standard request logs.
 

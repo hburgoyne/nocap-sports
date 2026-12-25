@@ -94,10 +94,10 @@ def predict_mlb_game(
     """Estimate each team's chance of winning an MLB game that has not started.
 
     Teams and pitchers can be names, such as "Dodgers" or "Yoshinobu Yamamoto".
-    starts_at is an ISO time with a time zone, such as 2027-04-01T19:10:00-07:00.
+    starts_at is an ISO time with a time zone, such as 2027-05-06T19:10:00-07:00.
     Pass both starting pitchers when they are announced. Without them, the
     estimate is less accurate. Check that `inputs` in the reply names the
-    pitchers you meant.
+    pitchers you meant. This tool does not check that the game is on the schedule.
 
     Each outcome has a probability, which is the best single answer, and a
     range_80: about an 80% chance that the true probability is inside it. Report
