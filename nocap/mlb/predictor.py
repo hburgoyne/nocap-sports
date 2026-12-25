@@ -109,7 +109,7 @@ def predict_game(
 
     start = datetime.fromisoformat(starts_at)
     if start.tzinfo is None:
-        raise ValueError("starts_at needs a time zone, such as 2027-04-01T19:10:00-07:00.")
+        raise ValueError("starts_at needs a time zone, such as 2027-05-06T19:10:00-07:00.")
     now = now or datetime.now(timezone.utc)
     if start <= now:
         raise ValueError("This model predicts games that have not started.")
