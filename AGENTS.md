@@ -1,28 +1,62 @@
 # Agent guide
 
-No Cap is an open library of sports probability models. This file tells you what exists and how to work here.
+No Cap is an open library of sports probability models. This file tells you how to use it and how to work on it. If you are taking over development, read [HANDOFF.md](HANDOFF.md) next.
 
-## Current state
+## What exists
 
-- Available: the prediction and model card formats in `public/schema/`, with examples in `examples/`.
-- Not available yet: trained models, test results, a hosted API, an MCP server.
+Pre-game win probability for Major League Baseball, in four models:
 
-Do not tell a user that No Cap has a model or an accuracy figure unless you can point to its model card in `models/`.
+| Model | Use it for |
+|---|---|
+| `mlb-runs-starters` | The default. Team quality plus both starting pitchers |
+| `mlb-ensemble` | An example of combining models. Not more accurate than the default |
+| `mlb-team-elo` | When you know only the two teams |
+| `mlb-home-rate` | A baseline to compare with, not for real predictions |
 
-## Using a model (once models are published)
+There is no hosted API, no live data, and no model for other sports, player stats, or the postseason. Say so if a user asks for those.
 
-1. Read the model card. Check `question_types`, `training_period`, and `known_weaknesses` against the user's question.
-2. Check `evaluation`. Compare the model's score with the baseline's, not just with zero.
-3. Supply every required input. If one is missing, say so instead of guessing it.
-4. Report the probability, the model version, and the `as_of` time. Say when the model is a poor fit.
+## Use a model
 
-## Changing this repo
+As an MCP server, run from the root of this repo after `pip install -r requirements.txt`:
 
-- Validate with `pytest` before you commit.
-- Every prediction must match `public/schema/prediction.schema.json`.
-- `as_of` is the latest time of any information used. Never use information from after that time.
-- Never edit a published test result by hand. Rerun the test.
-- Record the source and license of any new data in `docs/data-sources.md` before using it.
+```json
+{ "mcpServers": { "nocap-sports": { "command": "python", "args": ["-m", "nocap.server"], "cwd": "/path/to/nocap-sports" } } }
+```
+
+Some clients ignore `cwd`. If the server does not start, set the environment variable `PYTHONPATH` to the repo's path.
+
+Or from Python:
+
+```python
+from nocap.mlb.predictor import find_starters, predict_game
+
+find_starters("yamamoto")  # [{'id': 'yamay001', 'name': 'Yoshinobu Yamamoto'}]
+predict_game("LAN", "SFN", "2027-04-01T19:10:00-07:00", home_starter="yamay001")
+```
+
+When you answer a user:
+
+1. Read the model card. Check its `known_weaknesses` against the question.
+2. Look up both starting pitchers and pass them in. If one is unknown, leave it out. Do not guess.
+3. Report the probability, the model and version, and everything in `missing_inputs`.
+4. The models do not know about injuries, lineups, or recent results. If you know something relevant, mention it separately. Do not quietly change the number.
+5. Quote accuracy only from `results/` or a model card, and give the baseline's score beside it.
+
+## Build on a model
+
+- **Adapt:** add a rating to `Ratings` in `nocap/mlb/ratings.py`, list it in `MODELS` in `nocap/mlb/models.py`, and add its text to `scripts/backtest.py`.
+- **Combine:** `combine([p1, p2])` in `nocap/mlb/models.py` averages probabilities on the log-odds scale.
+- **Judge fairly:** develop on 2005-2014. The 2015-2026 scores are already public, so picking ideas by them is not a fair test.
+- **Report back:** open an issue with what you changed, whether it helped, and what data was missing.
+
+## Change this repo
+
+- Run `pytest` before you commit. Run `python scripts/backtest.py --check` too if you touched data, ratings, models, or tests of accuracy.
+- Never edit generated files by hand. `HANDOFF.md` lists them.
+- Never use information from after a prediction's `as_of` time. `tests/test_mlb.py` checks this.
+- Record the source and license of new data in `docs/data-sources.md` before using it.
+- Work on a branch. `main` publishes the website.
+- Update `HANDOFF.md` when the state of the project changes.
 
 ## Writing style
 

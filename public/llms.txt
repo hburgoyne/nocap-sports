@@ -2,12 +2,19 @@
 
 > An open library of sports probability models for AI agents. Every model ships with its code, data sources, and a test record that can be rerun.
 
-Status: early development. The shared formats are published. No models, hosted API, or MCP server are available yet. The first model will be pre-game win probability for Major League Baseball.
+Status: early development. Four models are published, all for pre-game win probability in Major League Baseball. They run locally, through Python or an MCP server. There is no hosted API yet, and ratings stop at the end of the 2026 season.
+
+Default model: mlb-runs-starters. Log loss 0.6769 on 27,621 games from 2015 to 2026, against 0.6910 for the baseline. Lower is better.
 
 ## Start here
 
 - [Agent guide](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/AGENTS.md): what exists and how to use it
 - [README](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/README.md): overview and roadmap
+
+## Models and results
+
+- [Default model card](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/models/mlb-runs-starters/card.json): inputs, test results, and known weaknesses
+- [Full test results](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/results/mlb-win-probability.json): every model, by season
 
 ## Formats
 
@@ -18,3 +25,5 @@ Status: early development. The shared formats are published. No models, hosted A
 
 - [Evaluation rules](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/evaluation.md): how accuracy is measured
 - [Data sources](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/data-sources.md): licenses and required credit
+
+The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".

@@ -38,10 +38,14 @@ def test_example_is_a_sound_prediction(path):
 
 
 @pytest.mark.parametrize("path", CARDS, ids=lambda p: p.parent.name)
-def test_model_card_tests_after_training(path):
+def test_model_card_is_sound(path):
     card = load(path)
     validator("model-card").validate(card)
-    assert card["training_period"]["end"] < card["evaluation"]["test_period"]["start"]
+    assert card["id"] == path.parent.name
+    # Walk-forward models are refitted each season, so their published weights
+    # can overlap the test period. test_no_future_information covers those.
+    if card["evaluation"]["method"] == "holdout":
+        assert card["training_period"]["end"] < card["evaluation"]["test_period"]["start"]
 
 
 def test_rejects_bad_predictions():

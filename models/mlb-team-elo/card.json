@@ -1,0 +1,57 @@
+{
+  "schema_version": "0.1",
+  "id": "mlb-team-elo",
+  "version": "0.1.0",
+  "summary": "Rates teams on wins and losses alone, using an Elo rating.",
+  "sport": "baseball",
+  "league": "MLB",
+  "question_types": [
+    "winner"
+  ],
+  "inputs": [
+    {
+      "name": "home",
+      "description": "Retrosheet id of the home team, such as LAN",
+      "required": true
+    },
+    {
+      "name": "away",
+      "description": "Retrosheet id of the away team",
+      "required": true
+    }
+  ],
+  "training_period": {
+    "start": "2017-04-02",
+    "end": "2026-09-27"
+  },
+  "data_sources": [
+    {
+      "name": "Retrosheet game logs, via the Chadwick Bureau's public copy",
+      "license": "Free to use, including commercially, with Retrosheet's credit statement. See docs/data-sources.md.",
+      "url": "https://www.retrosheet.org/"
+    }
+  ],
+  "evaluation": {
+    "method": "walk_forward",
+    "test_period": {
+      "start": "2015-04-05",
+      "end": "2026-09-27"
+    },
+    "sample_size": 27621,
+    "metric": "log_loss",
+    "score": 0.6793,
+    "baseline": {
+      "name": "mlb-home-rate",
+      "score": 0.691
+    },
+    "reproduce": "python scripts/backtest.py --check",
+    "details": "results/mlb-win-probability.json"
+  },
+  "known_weaknesses": [
+    "Does not know about injuries, trades, lineups, bullpen fatigue, or weather.",
+    "Slow to react when a roster changes a lot, especially early in a season.",
+    "Gives the usual home advantage at neutral sites.",
+    "Tested on the regular season only, not the postseason."
+  ],
+  "license": "MIT"
+}

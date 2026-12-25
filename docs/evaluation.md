@@ -10,6 +10,16 @@ These rules apply to every accuracy number published here.
 4. **Report the sample size.** Small differences over a few hundred games are often luck, so give a confidence interval with any claim that one model beats another.
 5. **Keep a forward record.** Once a model is live, its predictions are saved before each game and scored after it. Nothing is removed from that record.
 
+## MLB win probability
+
+- **Settings** were chosen on 2005-2014 with `scripts/tune.py`, which never loads later seasons.
+- **Testing** covers 2015-2026. Before each season, every model is refitted on the 10 seasons before it.
+- **Ratings** move forward day by day during a season, using only games finished before that date.
+- **Margins of error** come from resampling whole dates 2,000 times.
+- **Known optimism:** the test uses the pitchers who actually started, and announced starters sometimes change.
+
+The 2015-2026 scores are now public, so they can no longer serve as a clean test for new ideas. The next clean test is 2027.
+
 ## Scores
 
 | Score | What it tells you | Better |

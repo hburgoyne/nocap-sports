@@ -52,8 +52,12 @@
     "evaluation": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["test_period", "sample_size", "metric", "score", "baseline", "reproduce"],
+      "required": ["method", "test_period", "sample_size", "metric", "score", "baseline", "reproduce"],
       "properties": {
+        "method": {
+          "enum": ["holdout", "walk_forward"],
+          "description": "holdout: trained once, then tested on later games. walk_forward: refitted before each test season on earlier seasons only, so the published weights may be trained on games that were once test games."
+        },
         "test_period": { "$ref": "#/$defs/period" },
         "sample_size": { "type": "integer", "minimum": 1 },
         "metric": { "enum": ["log_loss", "brier", "ranked_probability_score"] },
@@ -67,7 +71,8 @@
             "score": { "type": "number" }
           }
         },
-        "reproduce": { "type": "string", "description": "The command that reproduces the score." }
+        "reproduce": { "type": "string", "description": "The command that reproduces the score." },
+        "details": { "type": "string", "description": "Path to the full results in this repo." }
       }
     },
     "known_weaknesses": { "type": "array", "minItems": 1, "items": { "type": "string" } },

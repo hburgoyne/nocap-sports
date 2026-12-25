@@ -1,0 +1,7 @@
+{
+  "intercept": 0.134736,
+  "coefficients": {
+    "run_diff": 0.484923,
+    "starter_diff": 0.943449
+  }
+}
