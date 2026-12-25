@@ -41,14 +41,17 @@
   <p>Then ask, “How likely are the Dodgers to beat the Giants on April 1, 2027?”</p>
   <p class="note">We log which tool was used and whether it worked, not what you asked. Our host, Vercel, keeps standard request logs. You can also <a href="https://github.com/hburgoyne/nocap-sports/blob/main/AGENTS.md">run it yourself</a>. Agents can start at <a href="/llms.txt">llms.txt</a>.</p>
 
+  <h2>Every answer says how sure it is</h2>
+  <p>You get a probability and a range, such as 65%, likely between 54% and 75%. The range shows how well we know the probability, not how the game will go. <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/uncertainty.md">How to read it</a>.</p>
+
   <h2>The receipts</h2>
-  <p>The first models estimate who wins a Major League Baseball game. We tested them on 27,621 games from 2015 to 2026, fitting each season’s models on earlier seasons only.</p>
+  <p>The first models estimate who wins a Major League Baseball game. We tested them on 27,621 games from 2015 to 2026, using only earlier seasons.</p>
   <table>
     <thead><tr><th scope="col">Model</th><th scope="col">Log loss</th></tr></thead>
     <tbody>
-      <tr><td>Teams and starting pitchers</td><td>0.6769</td></tr>
-      <tr><td>Average of two models</td><td>0.6771</td></tr>
-      <tr><td>Team wins and losses</td><td>0.6793</td></tr>
+      <tr><td>Teams and starting pitchers</td><td>0.6812</td></tr>
+      <tr><td>Average of two models</td><td>0.6817</td></tr>
+      <tr><td>Team wins and losses</td><td>0.6834</td></tr>
       <tr><td>Home team rate (baseline)</td><td>0.6910</td></tr>
     </tbody>
   </table>

@@ -1,5 +1,6 @@
 {
   "question": "Which team wins? Probability for the home team, set before the game.",
+  "ratings": "From the end of the previous season, as published. if_updated_daily shows the score with ratings kept current.",
   "test_seasons": [
     2015,
     2026
@@ -99,503 +100,543 @@
       "comparisons": [
         {
           "versus": "mlb-team-elo",
-          "log_loss_gain": -0.0117,
+          "log_loss_gain": -0.00762,
           "interval_95": [
-            -0.01344,
-            -0.00998
+            -0.00901,
+            -0.00622
           ]
         },
         {
           "versus": "mlb-runs-starters",
-          "log_loss_gain": -0.01411,
+          "log_loss_gain": -0.00981,
           "interval_95": [
-            -0.01618,
-            -0.01217
+            -0.0114,
+            -0.00822
           ]
         },
         {
           "versus": "mlb-ensemble",
-          "log_loss_gain": -0.0139,
+          "log_loss_gain": -0.00928,
           "interval_95": [
-            -0.01573,
-            -0.01213
+            -0.01074,
+            -0.00786
           ]
         }
-      ]
+      ],
+      "if_updated_daily": {
+        "log_loss": 0.691,
+        "brier": 0.24893,
+        "accuracy": 0.5331
+      },
+      "uncertainty_test": {
+        "win_totals": 690,
+        "inside_80_luck_only": 0.5797,
+        "inside_80_with_uncertainty": 0.7812
+      }
     },
     "mlb-team-elo": {
       "overall": {
+        "log_loss": 0.68338,
+        "brier": 0.24515,
+        "accuracy": 0.5588
+      },
+      "by_season": {
+        "2015": {
+          "games": 2429,
+          "log_loss": 0.68875,
+          "brier": 0.24781,
+          "accuracy": 0.5426
+        },
+        "2016": {
+          "games": 2427,
+          "log_loss": 0.68601,
+          "brier": 0.24645,
+          "accuracy": 0.5591
+        },
+        "2017": {
+          "games": 2430,
+          "log_loss": 0.68725,
+          "brier": 0.24705,
+          "accuracy": 0.5506
+        },
+        "2018": {
+          "games": 2431,
+          "log_loss": 0.6829,
+          "brier": 0.2449,
+          "accuracy": 0.5705
+        },
+        "2019": {
+          "games": 2429,
+          "log_loss": 0.67409,
+          "brier": 0.24056,
+          "accuracy": 0.5912
+        },
+        "2020": {
+          "games": 898,
+          "log_loss": 0.68277,
+          "brier": 0.24483,
+          "accuracy": 0.5668
+        },
+        "2021": {
+          "games": 2429,
+          "log_loss": 0.68105,
+          "brier": 0.24401,
+          "accuracy": 0.5554
+        },
+        "2022": {
+          "games": 2430,
+          "log_loss": 0.68017,
+          "brier": 0.24356,
+          "accuracy": 0.5757
+        },
+        "2023": {
+          "games": 2430,
+          "log_loss": 0.68785,
+          "brier": 0.24735,
+          "accuracy": 0.5444
+        },
+        "2024": {
+          "games": 2429,
+          "log_loss": 0.68393,
+          "brier": 0.24543,
+          "accuracy": 0.5558
+        },
+        "2025": {
+          "games": 2430,
+          "log_loss": 0.68014,
+          "brier": 0.2436,
+          "accuracy": 0.5584
+        },
+        "2026": {
+          "games": 2429,
+          "log_loss": 0.68525,
+          "brier": 0.2461,
+          "accuracy": 0.5401
+        }
+      },
+      "calibration": [
+        {
+          "from": 0.0,
+          "to": 0.4,
+          "games": 346,
+          "predicted": 0.3794,
+          "actual": 0.4017
+        },
+        {
+          "from": 0.4,
+          "to": 0.45,
+          "games": 1788,
+          "predicted": 0.4308,
+          "actual": 0.429
+        },
+        {
+          "from": 0.45,
+          "to": 0.5,
+          "games": 5199,
+          "predicted": 0.4791,
+          "actual": 0.4626
+        },
+        {
+          "from": 0.5,
+          "to": 0.55,
+          "games": 8812,
+          "predicted": 0.5262,
+          "actual": 0.5249
+        },
+        {
+          "from": 0.55,
+          "to": 0.6,
+          "games": 7472,
+          "predicted": 0.5735,
+          "actual": 0.5752
+        },
+        {
+          "from": 0.6,
+          "to": 0.65,
+          "games": 3318,
+          "predicted": 0.6197,
+          "actual": 0.6136
+        },
+        {
+          "from": 0.65,
+          "to": 1.0,
+          "games": 686,
+          "predicted": 0.6707,
+          "actual": 0.6618
+        }
+      ],
+      "comparisons": [
+        {
+          "versus": "mlb-home-rate",
+          "log_loss_gain": 0.00762,
+          "interval_95": [
+            0.00622,
+            0.00901
+          ]
+        },
+        {
+          "versus": "mlb-runs-starters",
+          "log_loss_gain": -0.00219,
+          "interval_95": [
+            -0.00299,
+            -0.00144
+          ]
+        },
+        {
+          "versus": "mlb-ensemble",
+          "log_loss_gain": -0.00166,
+          "interval_95": [
+            -0.00207,
+            -0.00128
+          ]
+        }
+      ],
+      "if_updated_daily": {
         "log_loss": 0.6793,
         "brier": 0.24317,
         "accuracy": 0.5674
       },
-      "by_season": {
-        "2015": {
-          "games": 2429,
-          "log_loss": 0.68519,
-          "brier": 0.24605,
-          "accuracy": 0.5455
-        },
-        "2016": {
-          "games": 2427,
-          "log_loss": 0.68532,
-          "brier": 0.24609,
-          "accuracy": 0.5534
-        },
-        "2017": {
-          "games": 2430,
-          "log_loss": 0.68319,
-          "brier": 0.24506,
-          "accuracy": 0.5605
-        },
-        "2018": {
-          "games": 2431,
-          "log_loss": 0.67578,
-          "brier": 0.24143,
-          "accuracy": 0.5693
-        },
-        "2019": {
-          "games": 2429,
-          "log_loss": 0.66843,
-          "brier": 0.23786,
-          "accuracy": 0.5953
-        },
-        "2020": {
-          "games": 898,
-          "log_loss": 0.68101,
-          "brier": 0.24396,
-          "accuracy": 0.5757
-        },
-        "2021": {
-          "games": 2429,
-          "log_loss": 0.67355,
-          "brier": 0.24038,
-          "accuracy": 0.5788
-        },
-        "2022": {
-          "games": 2430,
-          "log_loss": 0.67381,
-          "brier": 0.24043,
-          "accuracy": 0.586
-        },
-        "2023": {
-          "games": 2430,
-          "log_loss": 0.68164,
-          "brier": 0.24431,
-          "accuracy": 0.565
-        },
-        "2024": {
-          "games": 2429,
-          "log_loss": 0.68129,
-          "brier": 0.24414,
-          "accuracy": 0.562
-        },
-        "2025": {
-          "games": 2430,
-          "log_loss": 0.67959,
-          "brier": 0.24339,
-          "accuracy": 0.5642
-        },
-        "2026": {
-          "games": 2429,
-          "log_loss": 0.68386,
-          "brier": 0.24541,
-          "accuracy": 0.5578
-        }
-      },
-      "calibration": [
-        {
-          "from": 0.0,
-          "to": 0.4,
-          "games": 947,
-          "predicted": 0.3687,
-          "actual": 0.3717
-        },
-        {
-          "from": 0.4,
-          "to": 0.45,
-          "games": 2315,
-          "predicted": 0.429,
-          "actual": 0.422
-        },
-        {
-          "from": 0.45,
-          "to": 0.5,
-          "games": 5077,
-          "predicted": 0.4773,
-          "actual": 0.4662
-        },
-        {
-          "from": 0.5,
-          "to": 0.55,
-          "games": 7327,
-          "predicted": 0.5257,
-          "actual": 0.5229
-        },
-        {
-          "from": 0.55,
-          "to": 0.6,
-          "games": 6617,
-          "predicted": 0.5736,
-          "actual": 0.572
-        },
-        {
-          "from": 0.6,
-          "to": 0.65,
-          "games": 3740,
-          "predicted": 0.6211,
-          "actual": 0.6184
-        },
-        {
-          "from": 0.65,
-          "to": 1.0,
-          "games": 1598,
-          "predicted": 0.6793,
-          "actual": 0.6877
-        }
-      ],
-      "comparisons": [
-        {
-          "versus": "mlb-home-rate",
-          "log_loss_gain": 0.0117,
-          "interval_95": [
-            0.00998,
-            0.01344
-          ]
-        },
-        {
-          "versus": "mlb-runs-starters",
-          "log_loss_gain": -0.00241,
-          "interval_95": [
-            -0.00349,
-            -0.00138
-          ]
-        },
-        {
-          "versus": "mlb-ensemble",
-          "log_loss_gain": -0.0022,
-          "interval_95": [
-            -0.00274,
-            -0.00168
-          ]
-        }
-      ]
+      "uncertainty_test": {
+        "win_totals": 690,
+        "inside_80_luck_only": 0.6478,
+        "inside_80_with_uncertainty": 0.7913
+      }
     },
     "mlb-runs-starters": {
       "overall": {
-        "log_loss": 0.67689,
-        "brier": 0.24199,
-        "accuracy": 0.5727
+        "log_loss": 0.68119,
+        "brier": 0.24409,
+        "accuracy": 0.5624
       },
       "by_season": {
         "2015": {
           "games": 2429,
-          "log_loss": 0.68462,
-          "brier": 0.24577,
-          "accuracy": 0.5463
+          "log_loss": 0.68493,
+          "brier": 0.24593,
+          "accuracy": 0.5529
         },
         "2016": {
           "games": 2427,
-          "log_loss": 0.67995,
-          "brier": 0.24348,
-          "accuracy": 0.5661
+          "log_loss": 0.68255,
+          "brier": 0.24475,
+          "accuracy": 0.5521
         },
         "2017": {
           "games": 2430,
-          "log_loss": 0.67891,
-          "brier": 0.243,
-          "accuracy": 0.5761
+          "log_loss": 0.68455,
+          "brier": 0.24575,
+          "accuracy": 0.5535
         },
         "2018": {
           "games": 2431,
-          "log_loss": 0.67095,
-          "brier": 0.23906,
-          "accuracy": 0.5928
+          "log_loss": 0.68117,
+          "brier": 0.24405,
+          "accuracy": 0.5775
         },
         "2019": {
           "games": 2429,
-          "log_loss": 0.66551,
-          "brier": 0.23654,
-          "accuracy": 0.5887
+          "log_loss": 0.67137,
+          "brier": 0.23926,
+          "accuracy": 0.5838
         },
         "2020": {
           "games": 898,
-          "log_loss": 0.67864,
-          "brier": 0.24274,
+          "log_loss": 0.68008,
+          "brier": 0.24351,
           "accuracy": 0.5746
         },
         "2021": {
           "games": 2429,
-          "log_loss": 0.67412,
-          "brier": 0.24064,
-          "accuracy": 0.5751
+          "log_loss": 0.67879,
+          "brier": 0.24291,
+          "accuracy": 0.5628
         },
         "2022": {
           "games": 2430,
-          "log_loss": 0.67109,
-          "brier": 0.2391,
-          "accuracy": 0.5942
+          "log_loss": 0.67914,
+          "brier": 0.24306,
+          "accuracy": 0.5737
         },
         "2023": {
           "games": 2430,
-          "log_loss": 0.6819,
-          "brier": 0.24439,
-          "accuracy": 0.57
+          "log_loss": 0.6856,
+          "brier": 0.24622,
+          "accuracy": 0.549
         },
         "2024": {
           "games": 2429,
-          "log_loss": 0.67975,
-          "brier": 0.24336,
-          "accuracy": 0.5657
+          "log_loss": 0.68293,
+          "brier": 0.24495,
+          "accuracy": 0.5537
         },
         "2025": {
           "games": 2430,
-          "log_loss": 0.67638,
-          "brier": 0.24184,
-          "accuracy": 0.5638
+          "log_loss": 0.6784,
+          "brier": 0.24277,
+          "accuracy": 0.5687
         },
         "2026": {
           "games": 2429,
-          "log_loss": 0.68195,
-          "brier": 0.24449,
-          "accuracy": 0.5599
+          "log_loss": 0.68409,
+          "brier": 0.24554,
+          "accuracy": 0.5541
         }
       },
       "calibration": [
         {
           "from": 0.0,
           "to": 0.4,
-          "games": 1583,
-          "predicted": 0.3651,
-          "actual": 0.3778
+          "games": 620,
+          "predicted": 0.377,
+          "actual": 0.3919
         },
         {
           "from": 0.4,
           "to": 0.45,
-          "games": 2673,
-          "predicted": 0.428,
-          "actual": 0.4108
+          "games": 2084,
+          "predicted": 0.4293,
+          "actual": 0.4237
         },
         {
           "from": 0.45,
           "to": 0.5,
-          "games": 4762,
-          "predicted": 0.477,
-          "actual": 0.4759
+          "games": 5076,
+          "predicted": 0.4778,
+          "actual": 0.4647
         },
         {
           "from": 0.5,
           "to": 0.55,
-          "games": 6314,
-          "predicted": 0.5256,
-          "actual": 0.5257
+          "games": 7969,
+          "predicted": 0.5262,
+          "actual": 0.5173
         },
         {
           "from": 0.55,
           "to": 0.6,
-          "games": 5916,
-          "predicted": 0.574,
-          "actual": 0.5663
+          "games": 7088,
+          "predicted": 0.5736,
+          "actual": 0.5711
         },
         {
           "from": 0.6,
           "to": 0.65,
-          "games": 3966,
-          "predicted": 0.6222,
-          "actual": 0.6162
+          "games": 3621,
+          "predicted": 0.6212,
+          "actual": 0.628
         },
         {
           "from": 0.65,
           "to": 1.0,
-          "games": 2407,
-          "predicted": 0.6857,
-          "actual": 0.6851
+          "games": 1163,
+          "predicted": 0.6744,
+          "actual": 0.6836
         }
       ],
       "comparisons": [
         {
           "versus": "mlb-home-rate",
-          "log_loss_gain": 0.01411,
+          "log_loss_gain": 0.00981,
           "interval_95": [
-            0.01217,
-            0.01618
+            0.00822,
+            0.0114
           ]
         },
         {
           "versus": "mlb-team-elo",
-          "log_loss_gain": 0.00241,
+          "log_loss_gain": 0.00219,
           "interval_95": [
-            0.00138,
-            0.00349
+            0.00144,
+            0.00299
           ]
         },
         {
           "versus": "mlb-ensemble",
-          "log_loss_gain": 0.00021,
+          "log_loss_gain": 0.00053,
           "interval_95": [
-            -0.00031,
-            0.00075
+            0.00015,
+            0.00093
           ]
         }
-      ]
+      ],
+      "if_updated_daily": {
+        "log_loss": 0.67689,
+        "brier": 0.24199,
+        "accuracy": 0.5727
+      },
+      "uncertainty_test": {
+        "win_totals": 690,
+        "inside_80_luck_only": 0.6594,
+        "inside_80_with_uncertainty": 0.8029
+      }
     },
     "mlb-ensemble": {
       "overall": {
-        "log_loss": 0.6771,
-        "brier": 0.24209,
-        "accuracy": 0.5736
+        "log_loss": 0.68172,
+        "brier": 0.24434,
+        "accuracy": 0.5641
       },
       "by_season": {
         "2015": {
           "games": 2429,
-          "log_loss": 0.68375,
-          "brier": 0.24534,
-          "accuracy": 0.5541
+          "log_loss": 0.68628,
+          "brier": 0.24659,
+          "accuracy": 0.5418
         },
         "2016": {
           "games": 2427,
-          "log_loss": 0.6813,
-          "brier": 0.24413,
-          "accuracy": 0.5678
+          "log_loss": 0.68349,
+          "brier": 0.24521,
+          "accuracy": 0.5657
         },
         "2017": {
           "games": 2430,
-          "log_loss": 0.68,
-          "brier": 0.24351,
-          "accuracy": 0.5683
+          "log_loss": 0.68522,
+          "brier": 0.24607,
+          "accuracy": 0.556
         },
         "2018": {
           "games": 2431,
-          "log_loss": 0.67244,
-          "brier": 0.23979,
-          "accuracy": 0.5792
+          "log_loss": 0.68148,
+          "brier": 0.2442,
+          "accuracy": 0.5734
         },
         "2019": {
           "games": 2429,
-          "log_loss": 0.66588,
-          "brier": 0.23666,
-          "accuracy": 0.5949
+          "log_loss": 0.67218,
+          "brier": 0.23964,
+          "accuracy": 0.5908
         },
         "2020": {
           "games": 898,
-          "log_loss": 0.67892,
-          "brier": 0.24291,
-          "accuracy": 0.5768
+          "log_loss": 0.68087,
+          "brier": 0.2439,
+          "accuracy": 0.578
         },
         "2021": {
           "games": 2429,
-          "log_loss": 0.67284,
-          "brier": 0.24002,
-          "accuracy": 0.585
+          "log_loss": 0.67937,
+          "brier": 0.24319,
+          "accuracy": 0.562
         },
         "2022": {
           "games": 2430,
-          "log_loss": 0.67162,
-          "brier": 0.23937,
-          "accuracy": 0.5959
+          "log_loss": 0.67906,
+          "brier": 0.24302,
+          "accuracy": 0.5728
         },
         "2023": {
           "games": 2430,
-          "log_loss": 0.68078,
-          "brier": 0.24389,
-          "accuracy": 0.5679
+          "log_loss": 0.6862,
+          "brier": 0.24654,
+          "accuracy": 0.5514
         },
         "2024": {
           "games": 2429,
-          "log_loss": 0.67966,
-          "brier": 0.24333,
-          "accuracy": 0.5653
+          "log_loss": 0.68294,
+          "brier": 0.24495,
+          "accuracy": 0.5566
         },
         "2025": {
           "games": 2430,
-          "log_loss": 0.67713,
-          "brier": 0.2422,
-          "accuracy": 0.5691
+          "log_loss": 0.67884,
+          "brier": 0.24297,
+          "accuracy": 0.5683
         },
         "2026": {
           "games": 2429,
-          "log_loss": 0.68199,
-          "brier": 0.24451,
-          "accuracy": 0.5607
+          "log_loss": 0.68415,
+          "brier": 0.24556,
+          "accuracy": 0.5615
         }
       },
       "calibration": [
         {
           "from": 0.0,
           "to": 0.4,
-          "games": 1111,
-          "predicted": 0.3692,
-          "actual": 0.3627
+          "games": 404,
+          "predicted": 0.3802,
+          "actual": 0.4035
         },
         {
           "from": 0.4,
           "to": 0.45,
-          "games": 2480,
-          "predicted": 0.429,
-          "actual": 0.4141
+          "games": 1780,
+          "predicted": 0.4295,
+          "actual": 0.4067
         },
         {
           "from": 0.45,
           "to": 0.5,
-          "games": 4900,
-          "predicted": 0.4776,
-          "actual": 0.4604
+          "games": 5172,
+          "predicted": 0.4785,
+          "actual": 0.4567
         },
         {
           "from": 0.5,
           "to": 0.55,
-          "games": 7060,
-          "predicted": 0.5257,
-          "actual": 0.5208
+          "games": 8498,
+          "predicted": 0.5258,
+          "actual": 0.5204
         },
         {
           "from": 0.55,
           "to": 0.6,
-          "games": 6451,
-          "predicted": 0.5738,
-          "actual": 0.5779
+          "games": 7593,
+          "predicted": 0.5728,
+          "actual": 0.5776
         },
         {
           "from": 0.6,
           "to": 0.65,
-          "games": 3791,
-          "predicted": 0.6211,
-          "actual": 0.6225
+          "games": 3363,
+          "predicted": 0.6202,
+          "actual": 0.6274
         },
         {
           "from": 0.65,
           "to": 1.0,
-          "games": 1828,
-          "predicted": 0.6805,
-          "actual": 0.6964
+          "games": 811,
+          "predicted": 0.6705,
+          "actual": 0.6868
         }
       ],
       "comparisons": [
         {
           "versus": "mlb-home-rate",
-          "log_loss_gain": 0.0139,
+          "log_loss_gain": 0.00928,
           "interval_95": [
-            0.01213,
-            0.01573
+            0.00786,
+            0.01074
           ]
         },
         {
           "versus": "mlb-team-elo",
-          "log_loss_gain": 0.0022,
+          "log_loss_gain": 0.00166,
           "interval_95": [
-            0.00168,
-            0.00274
+            0.00128,
+            0.00207
           ]
         },
         {
           "versus": "mlb-runs-starters",
-          "log_loss_gain": -0.00021,
+          "log_loss_gain": -0.00053,
           "interval_95": [
-            -0.00075,
-            0.00031
+            -0.00093,
+            -0.00015
           ]
         }
-      ]
+      ],
+      "if_updated_daily": {
+        "log_loss": 0.6771,
+        "brier": 0.24209,
+        "accuracy": 0.5736
+      },
+      "uncertainty_test": {
+        "win_totals": 690,
+        "inside_80_luck_only": 0.6681,
+        "inside_80_with_uncertainty": 0.7971
+      }
     }
   }
 }

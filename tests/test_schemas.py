@@ -31,6 +31,8 @@ def test_example_is_a_sound_prediction(path):
     validator("prediction").validate(prediction)
 
     assert sum(o["probability"] for o in prediction["outcomes"]) == pytest.approx(1)
+    for o in prediction["outcomes"]:
+        assert o["range_80"][0] <= o["probability"] <= o["range_80"][1]
 
     as_of = datetime.fromisoformat(prediction["as_of"])
     for item in prediction.get("evidence", []):

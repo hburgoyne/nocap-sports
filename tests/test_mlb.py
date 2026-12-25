@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 from jsonschema import Draft202012Validator
 
-from nocap.mlb import backtest, models, predictor
+from nocap.mlb import backtest, models, predictor, uncertainty
 from nocap.mlb.backtest import build_features
 from nocap.mlb.ratings import Ratings
 
@@ -113,7 +113,10 @@ def test_prediction_matches_the_shared_format(model):
     prediction = predict(home_starter="yamay001", model=model)
     schema = json.loads((ROOT / "public/schema/prediction.schema.json").read_text())
     Draft202012Validator(schema).validate(prediction)
-    assert sum(o["probability"] for o in prediction["outcomes"]) == pytest.approx(1)
+    home, away = prediction["outcomes"]
+    assert home["probability"] + away["probability"] == pytest.approx(1)
+    assert home["range_80"][0] < home["probability"] < home["range_80"][1]
+    assert away["range_80"] == pytest.approx([1 - x for x in reversed(home["range_80"])])
 
 
 @pytest.mark.parametrize("name", ["LAN", "LAD", "lad", "Dodgers", "Los Angeles Dodgers"])
@@ -128,6 +131,38 @@ def test_every_abbreviation_is_a_real_team():
 @pytest.mark.parametrize("name", ["yamay001", "Yamamoto", "yoshinobu yamamoto", "Yoshinobu Yamámoto"])
 def test_pitchers_go_by_name_or_id(name):
     assert predict(home_starter=name)["inputs"] == {"home_starter": "Yoshinobu Yamamoto"}
+
+
+def test_naming_starters_narrows_the_range():
+    def width(**starters):
+        low, high = predict(**starters)["outcomes"][0]["range_80"]
+        return models.logit(high) - models.logit(low)
+
+    assert width(home_starter="yamay001", away_starter="Logan Webb") < width()
+
+
+def test_uncertainty_method_finds_a_known_error():
+    """Invent leagues where our error about each team and starter is known, and recover it."""
+    rng = np.random.default_rng(0)
+    for team_sd, starter_sd in ((0.0, 0.0), (0.3, 0.2)):
+        rows = []
+        for season in range(2000, 2040):
+            team = rng.normal(0, team_sd, 30)
+            starter = rng.normal(0, starter_sd, (30, 5))
+            for _ in range(80):
+                order = rng.permutation(30).reshape(15, 2)
+                for home, away in order:
+                    h, a = rng.integers(5, size=2)
+                    error = team[home] + starter[home, h] - team[away] - starter[away, a]
+                    rows.append((season * 10000 + 401, season, home, away, f"{home}-{h}", f"{away}-{a}",
+                                 int(rng.random() < models.expit(error)), 0.5))
+        league = pd.DataFrame(rows, columns=[*backtest.KEEP, "model"])
+        found = uncertainty.variances(uncertainty.shared_misses(league, "model"), range(2000, 2040))
+        assert found["team"] == pytest.approx(team_sd**2, abs=0.012)
+        assert found["starter"] == pytest.approx(starter_sd**2, abs=0.012)
+
+        test = uncertainty.coverage(league, "model", dict.fromkeys(range(2000, 2040), found))
+        assert test["inside_80_with_uncertainty"] == pytest.approx(0.8, abs=0.05)
 
 
 def test_prediction_says_what_is_missing():

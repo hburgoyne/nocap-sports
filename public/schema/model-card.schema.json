@@ -7,7 +7,7 @@
   "additionalProperties": false,
   "required": [
     "schema_version", "id", "version", "summary", "sport", "league", "question_types",
-    "inputs", "training_period", "data_sources", "evaluation", "known_weaknesses", "license"
+    "inputs", "training_period", "data_sources", "evaluation", "uncertainty", "known_weaknesses", "license"
   ],
   "properties": {
     "schema_version": { "const": "0.1" },
@@ -74,6 +74,12 @@
         "reproduce": { "type": "string", "description": "The command that reproduces the score." },
         "details": { "type": "string", "description": "Path to the full results in this repo." }
       }
+    },
+    "uncertainty": {
+      "type": "object",
+      "description": "The measured values behind each prediction's range.",
+      "required": ["scale"],
+      "properties": { "scale": { "type": "string" } }
     },
     "known_weaknesses": { "type": "array", "minItems": 1, "items": { "type": "string" } },
     "built_from": {
