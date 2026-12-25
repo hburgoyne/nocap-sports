@@ -1,16 +1,13 @@
 """Predict one game from the published model files. Needs no downloads."""
 
-import json
-import re
-import unicodedata
 from datetime import datetime, timezone
-from pathlib import Path
 
+from nocap.catalog import MODELS_DIR, find, get_card, load, start_time, winner_prediction
 from nocap.mlb import models
 from nocap.mlb.ratings import Ratings
-from nocap.mlb.uncertainty import is_late, range80
+from nocap.mlb.uncertainty import is_late
+from nocap.stats import range80
 
-MODELS_DIR = Path(__file__).resolve().parents[1] / "models"
 RATINGS = MODELS_DIR / "mlb-ratings.json"
 RESULTS = MODELS_DIR / "mlb-results.json"
 DEFAULT = "mlb-runs-starters"
@@ -36,60 +33,16 @@ ABBREVIATIONS = {
 }
 
 
-def _load(path):
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
-def _words(name):
-    """Lowercase words without accents or punctuation. "J. P." becomes "jp"."""
-    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
-    plain = " ".join(re.sub(r"[^a-z0-9]+", " ", plain.replace("'", "")).split())
-    return set(re.sub(r"\b(\w) (?=\w\b)", r"\1", plain).split())
-
-
-def _find(query, names, kind, hint):
-    """The id that `query` refers to. Accepts an id, or a name that fits only one entry."""
-    if query in names:
-        return query
-    words = _words(query)
-    found = {
-        key: name for key, name in names.items()
-        if words and (words <= _words(name) or _words(name) <= words)
-    }
-    if len(found) == 1:
-        return next(iter(found))
-    if found:
-        options = ", ".join(f"{name} ({key})" for key, name in found.items())
-        raise ValueError(f"{query!r} fits more than one {kind}. Use an id: {options}")
-    raise ValueError(f"No {kind} found for {query!r}. {hint}")
-
-
 def _find_team(query):
     code = query.strip().upper()
     code = ABBREVIATIONS.get(code, code)
-    return code if code in TEAMS else _find(query, TEAMS, "team", "Use the full team name.")
-
-
-def list_models():
-    return [_load(path) for path in sorted(MODELS_DIR.glob("*/card.json"))]
-
-
-def get_card(model):
-    cards = {card["id"]: card for card in list_models()}
-    if model not in cards:
-        raise ValueError(f"Unknown model {model!r}. Choose from: {', '.join(cards)}")
-    return cards[model]
-
-
-def get_results(model):
-    get_card(model)
-    return _load(RESULTS)["models"][model]
+    return code if code in TEAMS else find(query, TEAMS, "team", "Use the full team name.")
 
 
 def _probability(model, features):
     if model == models.ENSEMBLE:
         return models.combine([_probability(m, features) for m in models.ENSEMBLE_OF])
-    weights = _load(MODELS_DIR / model / "weights.json")
+    weights = load(MODELS_DIR / model / "weights.json")
     columns = models.MODELS[model]
     coefficients = [weights["intercept"], *(weights["coefficients"][c] for c in columns)]
     return models.predict(coefficients, [features[c] for c in columns])
@@ -107,14 +60,10 @@ def predict_game(
     if home == away:
         raise ValueError("Home and away must be different teams.")
 
-    start = datetime.fromisoformat(starts_at)
-    if start.tzinfo is None:
-        raise ValueError("starts_at needs a time zone, such as 2027-04-01T19:10:00-07:00.")
     now = now or datetime.now(timezone.utc)
-    if start <= now:
-        raise ValueError("This model predicts games that have not started.")
+    start = start_time(starts_at, now)
 
-    saved = _load(RATINGS)
+    saved = load(RATINGS)
     ratings, names = Ratings.from_dict(saved), saved["starter_names"]
     if not ratings.season <= start.year <= ratings.season + 1:
         raise ValueError(
@@ -125,7 +74,7 @@ def predict_game(
     given = {"home": home_starter, "away": away_starter}
     hint = "If he has no recent major league starts, leave him out."
     starters = {
-        side: _find(name, names, "starting pitcher", hint) for side, name in given.items() if name
+        side: find(name, names, "starting pitcher", hint) for side, name in given.items() if name
     }
     if len(starters) == 2 and starters["home"] == starters["away"]:
         raise ValueError("The same pitcher cannot start for both teams.")
@@ -147,31 +96,7 @@ def predict_game(
         spread["starter"] if side in starters else spread.get("starter_unnamed", spread["starter"])
         for side in given
     )
-    low, high = (float(x) for x in range80(p, variance))
-    return {
-        "schema_version": "0.1",
-        "event": {
-            "sport": "baseball",
-            "league": "MLB",
-            "event_id": f"mlb-{start:%Y-%m-%dT%H%M}-{away}-{home}".lower(),
-            "starts_at": start.isoformat(),
-            "participants": [
-                {"id": home, "name": TEAMS[home], "role": "home"},
-                {"id": away, "name": TEAMS[away], "role": "away"},
-            ],
-        },
-        "question": {"type": "winner", "text": "Who wins the game?"},
-        "outcomes": [
-            {"outcome": home, "probability": round(p, 3), "range_80": [round(low, 3), round(high, 3)]},
-            {
-                "outcome": away,
-                "probability": round(1 - p, 3),
-                "range_80": [round(1 - high, 3), round(1 - low, 3)],
-            },
-        ],
-        "as_of": now.isoformat(timespec="seconds"),
-        "model": {"id": model, "version": card["version"]},
-        "inputs": {f"{side}_starter": names[key] for side, key in starters.items()},
-        "missing_inputs": missing,
-        "warnings": warnings,
-    }
+    return winner_prediction(
+        card, "mlb", start, now, (home, TEAMS[home]), (away, TEAMS[away]), p, range80(p, variance),
+        {f"{side}_starter": names[key] for side, key in starters.items()}, missing, warnings,
+    )

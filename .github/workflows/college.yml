@@ -1,16 +1,16 @@
-name: College basketball
+name: College basketball ratings
 
 on:
   push:
     branches: [college-basketball]
 
 permissions:
-  contents: read
+  contents: write
 
-concurrency: college
+concurrency: college-ratings
 
 jobs:
-  look:
+  ratings:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -21,18 +21,23 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -e ".[dev]"
-      # The saved copy is encrypted because other people's workflows can read caches.
       - uses: actions/cache/restore@v4
         with:
           path: cbb.enc
-          key: cbb-v2
+          key: cbb-v3
           restore-keys: cbb-
-      - run: |
-          if [ -f cbb.enc ]; then openssl enc -d -aes-256-cbc -pbkdf2 -pass env:CBBD_API_KEY -in cbb.enc | tar xz; fi
+      - run: if [ -f cbb.enc ]; then openssl enc -d -aes-256-cbc -pbkdf2 -pass env:CBBD_API_KEY -in cbb.enc | tar xz; fi
+      - run: python scripts/backtest_cbb.py
+      - run: python scripts/backtest_cbb.py --ratings ratings.json
       - run: python scripts/cbb_look.py
-      - run: |
-          tar cz data/raw/cbb | openssl enc -aes-256-cbc -pbkdf2 -pass env:CBBD_API_KEY -out cbb.enc
+      - run: tar cz data/raw/cbb | openssl enc -aes-256-cbc -pbkdf2 -pass env:CBBD_API_KEY -out cbb.enc
       - uses: actions/cache/save@v4
         with:
           path: cbb.enc
-          key: cbb-v2
+          key: cbb-v3
+      # Only derived files leave this job, as the single commit on the ratings branch.
+      - run: |
+          mkdir out && cp ratings.json out/cbb-ratings.json && cp -r nocap/models/cbb-* out/
+          cp vercel.json out/ && cd out && git init -q -b ratings && git add . 
+          git -c user.name=nocap-ratings -c user.email=actions@github.com commit -qm "College basketball ratings"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ratings

@@ -1,40 +1,20 @@
-"""Temporary: tune on 2008-2015 and print scores."""
-import sys, time
-from dataclasses import replace
-import numpy as np, pandas as pd
+"""Temporary: print aggregates from the finished test, and today's ratings summary."""
+import json, pandas as pd, numpy as np
+from nocap.catalog import MODELS_DIR
 from nocap.cbb import data
-from nocap.cbb.ratings import Ratings, Settings
+r=json.loads((MODELS_DIR/'cbb-results.json').read_text())['models']
 def say(*a): print("::notice::"+" ".join(map(str,a)),flush=True)
-def confs(g):
-    return {s:{**dict(zip(p.away,p.away_conference)),**dict(zip(p.home,p.home_conference))} for s,p in g.groupby('season')}
-RET={}
-def run(recs,c,st):
-    r=Ratings(st); out=np.empty((len(recs),2)); i=0; n=len(recs)
-    while i<n:
-        q=recs[i]; r.start_season(q['season'],c[q['season']],RET.get(q['season'],{})); r.move_to(q['day']); j=i
-        while j<n and recs[j]['date']==q['date']: out[j]=r.compare(recs[j]['home'],recs[j]['away']); j+=1
-        for k in range(i,j): r.update(recs[k]['home'],recs[k]['away'],recs[k]['at_home'],recs[k]['margin'])
-        i=j
-    return out
-def nll(g,f,st,mask,each=False):
-    v=st.noise+f[:,1]; e=g.margin.values-st.home*g.at_home.values-f[:,0]
-    x=0.5*np.log(2*np.pi*v)+e*e/(2*v); return x if each else x[mask].mean()
-OPT=dict(league=[0,2,4,8],summer=[8,12,15,20],drift=[.01,.02,.04,.08],keep=[.6,.7,.8,.9],continuity=[6,9,12],noise=[95,100,105],newcomer=[20,40,80],home=[3.25,3.5,3.75])
-def main(games,test):
-    tr=games[games.season<=2015].reset_index(drop=True); c=confs(games); rec=tr.to_dict('records'); m=(tr.season>=2008).values
-    best=Settings(); 
-    for rnd in range(2):
-        for k,vs in OPT.items():
-            L={v:nll(tr,run(rec,c,replace(best,**{k:v})),replace(best,**{k:v}),m) for v in vs}
-            best=replace(best,**{k:min(L,key=L.get)})
-        say("round",rnd,best,"nll",round(min(L.values()),5))
-    f=run(rec,c,best); v=best.noise+f[:,1]; z=(tr.margin-best.home*tr.at_home-f[:,0])**2/v; same=tr.home_conference==tr.away_conference
-    q=pd.qcut(f[m,1],5); t=pd.DataFrame(dict(v=f[m,1],z=z[m],e2=(z*v)[m],same=same[m])).groupby(q,observed=True).agg(v=('v','mean'),z2=('z','mean'),e2=('e2','mean'),same=('same','mean'),n=('v','size')).round(3)
-    say("by size of error variance:",t.to_dict('records'))
-    return best
-if __name__=="__main__":
-    t=time.time(); g=data.load_games(); say("games",len(g))
-    for s in data.SEASONS[1:]: RET[s]=data.returning(s)
-    say("returning: "+"; ".join(f"{s} n={len(r)} mean={np.mean(list(r.values())):.2f} sd={np.std(list(r.values())):.2f} zero={sum(v==0 for v in r.values())}" for s,r in RET.items() if r))
-    say("years with none",[s for s,r in RET.items() if not r])
-    main(g,False); say("secs",round(time.time()-t))
+for n,e in r.items():
+    say(n,e['overall'],'POST',e['postseason'],'MONTH',{k:(v['games'],v['log_loss'],v['accuracy']) for k,v in e['by_month'].items()},'SEASON',{k:v['log_loss'] for k,v in e['by_season'].items()})
+d=r['cbb-team-ratings']; say('CAL',[(c['games'],c['predicted'],c['actual']) for c in d['calibration']]); say('CMP',d['comparisons'])
+for q in d['by_how_well_known']: say(q)
+say(d['uncertainty_test']); say(json.loads((MODELS_DIR/'cbb-team-ratings/weights.json').read_text()))
+L=[]
+for s in range(2016,2027):
+    g=data.read_schedule(s); g=g[(g.status=='final')&(g.homePoints!=g.awayPoints)&g.homeTeamEloStart.notna()&g.awayTeamEloStart.notna()]
+    y=g.homePoints>g.awayPoints; x=(g.homeTeamEloStart-g.awayTeamEloStart); L.append(pd.DataFrame(dict(s=s,x=x,h=~g.neutralSite.astype(bool),y=y)))
+L=pd.concat(L); from nocap.stats import fit_logistic,expit
+X=np.c_[L.h.astype(float),L.x/400]; b=fit_logistic(X,L.y); p=expit(X@b); say('provider Elo, fitted in-sample',len(L),b.round(3),'log loss',round(float(-(np.log(np.where(L.y,p,1-p))).mean()),5))
+R=json.loads(open('ratings.json').read()); say(R['season'],R['results_through'],len(R['teams']),'bytes',len(json.dumps(R)))
+t=sorted(R['teams'],key=lambda t:-t['rating']); say([(x['name'],x['rating']) for x in t[:20]]); say('names',sorted(x['name'] for x in t))
+v=[R['covariance'][i][i] for i in range(len(t))]; say('var',np.percentile(v,[0,10,50,90,100]))

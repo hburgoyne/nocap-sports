@@ -13,12 +13,12 @@ import numpy as np
 
 @dataclass(frozen=True)
 class Settings:
-    noise: float = 100.0  # variance of one game's margin around the expected margin
+    # Chosen on 2008-2015 by scripts/tune_cbb.py.
+    noise: float = 105.0  # variance of one game's margin around the expected margin
     home: float = 3.5  # home advantage, in points
     drift: float = 0.02  # variance each team gains per day in season
     keep: float = 0.7  # share of last season's rating, relative to its conference, that carries over
-    summer: float = 15.0  # variance each team gains between seasons
-    league: float = 0.0  # variance each conference gains between seasons, shared by its teams
+    summer: float = 12.0  # variance each team gains between seasons
     newcomer: float = 40.0  # variance of a team with no history
     continuity: float = 9.0  # points between a team that kept everyone and one that kept nobody
 
@@ -63,7 +63,7 @@ class Ratings:
         usual = np.nanmean(back) if np.isfinite(back).any() else 0.0
         self.rating = move * np.nan_to_num(rating) + (1 - move) * middle
         self.rating += known * s.continuity * np.nan_to_num(back - usual)
-        self.spread = carry @ spread @ carry.T + s.league * same
+        self.spread = carry @ spread @ carry.T
         self.spread[np.diag_indices(len(teams))] += np.where(known, s.summer, s.newcomer)
         self.index = {t: i for i, t in enumerate(teams)}
         self.season, self.day = season, None

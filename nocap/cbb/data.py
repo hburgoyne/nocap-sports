@@ -17,7 +17,7 @@ import pandas as pd
 RAW = Path(__file__).resolve().parents[2] / "data" / "raw" / "cbb"
 URL = "https://api.collegebasketballdata.com"
 MOST_ROWS = 3000  # the API silently stops here
-SEASONS = range(2005, 2027)  # named for the year they end
+FIRST_SEASON = 2005  # seasons are named for the year they end
 
 
 def _get(path, **query):
@@ -47,7 +47,7 @@ def fetch_season(season):
     return list(games.values())
 
 
-def download(seasons=SEASONS):
+def download(seasons):
     """Fetch any seasons that are not already saved on this machine."""
     RAW.mkdir(parents=True, exist_ok=True)
     for season in seasons:
@@ -60,8 +60,8 @@ def download(seasons=SEASONS):
                 path.write_text(json.dumps(_get(source, season=season)))
 
 
-def returning(season):
-    """Share of each team's minutes last season played by players on its roster this season."""
+def returning(season, teams):
+    """Share of each Division I team's minutes last season played by players on its roster this season."""
     minutes = json.loads((RAW / f"{season - 1}-minutes.json").read_text())
     rosters = json.loads((RAW / f"{season}-rosters.json").read_text())
     here = {t["teamId"]: {p["id"] for p in t["players"]} for t in rosters if t["players"]}
@@ -71,18 +71,37 @@ def returning(season):
         total[team] = total.get(team, 0) + played
         if row["athleteId"] in here.get(team, ()):
             back[team] = back.get(team, 0) + played
-    return {t: back.get(t, 0) / total[t] for t in total if t in here and total[t] > 0}
+    return {t: back.get(t, 0) / total[t] for t in total if t in teams and t in here and total[t] > 0}
+
+
+def current_season(today):
+    return today.year + (today.month >= 7)
+
+
+def read_schedule(season):
+    """Every game of a season between two Division I teams, played or not."""
+    games = pd.DataFrame(json.loads((RAW / f"{season}.json").read_text()))
+    # Teams outside Division I have no conference here.
+    return games[games["homeConference"].notna() & games["awayConference"].notna()]
+
+
+def read_teams(season):
+    """Each Division I team's name and conference that season."""
+    games = read_schedule(season)
+    teams = {}
+    for side in ("away", "home"):
+        for team, name, conference in zip(
+            games[f"{side}TeamId"], games[f"{side}Team"], games[f"{side}Conference"]
+        ):
+            teams[team] = {"name": name, "conference": conference}
+    return teams
 
 
 def read_season(season):
-    """One row per finished game between two Division I teams, in date order."""
-    games = pd.DataFrame(json.loads((RAW / f"{season}.json").read_text()))
-    # Teams outside Division I have no conference here.
-    games = games[
-        (games["status"] == "final")
-        & games["homeConference"].notna() & games["awayConference"].notna()
-        & (games["homePoints"] != games["awayPoints"])  # a tied score is an error in the data
-    ]
+    """One row per finished game between two Division I teams, in date order. Dates are Eastern time."""
+    games = read_schedule(season)
+    # A tied score is an error in the data.
+    games = games[(games["status"] == "final") & (games["homePoints"] != games["awayPoints"])]
     eastern = pd.to_datetime(games["startDate"], utc=True).dt.tz_convert("America/New_York")
     table = pd.DataFrame({
         "date": eastern.dt.strftime("%Y%m%d").astype(int),
@@ -99,6 +118,6 @@ def read_season(season):
     return table.sort_values(["date", "home"], kind="stable")
 
 
-def load_games(seasons=SEASONS):
+def load_games(seasons):
     download(seasons)
     return pd.concat([read_season(s) for s in seasons]).reset_index(drop=True)

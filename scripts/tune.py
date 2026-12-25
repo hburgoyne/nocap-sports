@@ -9,6 +9,7 @@ Changes one setting at a time and keeps whatever lowers log loss. Seasons from
 from dataclasses import replace
 
 from nocap.mlb import backtest, data, ratings
+from nocap.scoring import score
 
 TUNING = range(2005, 2015)
 OPTIONS = {
@@ -28,7 +29,7 @@ def main():
     def loss(settings, model):
         features, _ = backtest.build_features(games, settings)
         results = backtest.walk_forward(games, features, TUNING)
-        return backtest.score(results[model], results["home_win"])["log_loss"]
+        return score(results[model], results["home_win"])["log_loss"]
 
     best = ratings.Settings()
     for round_number in (1, 2):

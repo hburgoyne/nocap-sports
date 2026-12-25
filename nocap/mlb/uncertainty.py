@@ -12,9 +12,7 @@ from collections import defaultdict
 
 import numpy as np
 
-from nocap.mlb.models import expit, logit
-
-Z80 = 1.2816  # standard deviations on each side of an 80% range
+from nocap.stats import Z80
 
 
 def win_misses(results, column):
@@ -26,11 +24,6 @@ def win_misses(results, column):
 def is_late(month):
     """From August on, last season's ratings are about twice as wrong about teams."""
     return month >= 8
-
-
-def range80(p, variance):
-    reach = Z80 * np.sqrt(variance)
-    return expit(logit(p) - reach), expit(logit(p) + reach)
 
 
 def _by_team(results, miss, luck):
