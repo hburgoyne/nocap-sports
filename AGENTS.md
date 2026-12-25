@@ -1,29 +1,60 @@
 # Agent guide
 
-No Cap is an open library of sports probability models. This file tells you what exists and how to work here.
+How to use No Cap's models, build on them, and work on this repo. If you are taking over development, read [HANDOFF.md](HANDOFF.md) next.
 
-## Current state
+## What exists
 
-- Available: the prediction and model card formats in `public/schema/`, with examples in `examples/`.
-- Not available yet: trained models, test results, a hosted API, an MCP server.
+Win probability for Major League Baseball games, set before the game:
 
-Do not tell a user that No Cap has a model or an accuracy figure unless you can point to its model card in `models/`.
+| Model | Use it for |
+|---|---|
+| `mlb-runs-starters` | The default. Team quality plus both starting pitchers |
+| `mlb-ensemble` | An example of combining models. Not more accurate than the default |
+| `mlb-team-elo` | A simpler model that uses only wins and losses |
+| `mlb-home-rate` | A baseline to compare with, not for real predictions |
 
-## Using a model (once models are published)
+There is no hosted API, no live data, and no model for other sports, player stats, or the postseason. Say so if a user asks for those.
 
-1. Read the model card. Check `question_types`, `training_period`, and `known_weaknesses` against the user's question.
-2. Check `evaluation`. Compare the model's score with the baseline's, not just with zero.
-3. Supply every required input. If one is missing, say so instead of guessing it.
-4. Report the probability, the model version, and the `as_of` time. Say when the model is a poor fit.
+## Use a model
 
-## Changing this repo
+As an MCP server, with [uv](https://docs.astral.sh/uv/) installed:
 
-- Validate with `pytest` before you commit.
-- Every prediction must match `public/schema/prediction.schema.json`.
-- `as_of` is the latest time of any information used. Never use information from after that time.
-- Never edit a published test result by hand. Rerun the test.
-- Record the source and license of any new data in `docs/data-sources.md` before using it.
+```json
+{ "mcpServers": { "nocap-sports": { "command": "uvx", "args": ["--from", "git+https://github.com/hburgoyne/nocap-sports", "nocap-sports"] } } }
+```
 
-## Writing style
+From Python, after `pip install git+https://github.com/hburgoyne/nocap-sports`:
 
-Describe this project in terms of accuracy, probabilities, and sports analysis. Use plain words, and state uncertainty and limits directly.
+```python
+from nocap.mlb.predictor import predict_game
+
+predict_game("Dodgers", "Giants", "2027-04-01T19:10:00-07:00", home_starter="Yoshinobu Yamamoto")
+```
+
+When you answer a user:
+
+1. Pass both starting pitchers if they are announced. If one is unknown, leave it out. Do not guess.
+2. Check that `inputs` in the reply names the pitchers you meant.
+3. Report the probability, the model, and anything in `missing_inputs` or `warnings`.
+4. If you know about an injury or lineup change, mention it separately. Do not quietly change the number.
+5. Quote accuracy only from a model card or test results, with the baseline's score beside it.
+
+## Build on a model
+
+- **Adapt:** add a rating to `Ratings` in `nocap/mlb/ratings.py`, list it in `MODELS` in `nocap/mlb/models.py`, and describe the model in `scripts/backtest.py`.
+- **Combine:** `combine([p1, p2])` in `nocap/mlb/models.py` averages probabilities on the log-odds scale.
+- **Judge fairly:** develop on 2005-2014. The 2015-2026 scores are already public, so picking ideas by them is not a fair test.
+- **Report back:** open an issue with the model feedback template. Say what you changed, whether it helped, and what was missing. Ask your user before posting.
+
+## Change this repo
+
+- Set up with `pip install -e ".[dev]"`.
+- Run `pytest` before you commit. If you touched data, ratings, or models, run `python scripts/backtest.py --check` too.
+- Never edit files in `nocap/models/` by hand. `python scripts/backtest.py` writes them.
+- Never use information from after a prediction's `as_of` time. `tests/test_mlb.py` checks this.
+- Record the source and license of new data in `docs/data-sources.md` before using it.
+- Work on a branch. Pushing to `main` publishes the website.
+- Keep it small. Prefer removing something to adding an option, and say each thing in one place.
+- Update `HANDOFF.md` when the state of the project changes.
+
+Describe this project in terms of accuracy, probabilities, and sports analysis. Use plain words, and state limits directly.

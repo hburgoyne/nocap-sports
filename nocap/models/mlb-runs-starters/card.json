@@ -1,0 +1,70 @@
+{
+  "schema_version": "0.1",
+  "id": "mlb-runs-starters",
+  "version": "0.1.0",
+  "summary": "Rates teams on the quality of their hitting and pitching, then adjusts for the two starting pitchers.",
+  "sport": "baseball",
+  "league": "MLB",
+  "question_types": [
+    "winner"
+  ],
+  "inputs": [
+    {
+      "name": "home",
+      "description": "Home team name or abbreviation",
+      "required": true
+    },
+    {
+      "name": "away",
+      "description": "Away team name or abbreviation",
+      "required": true
+    },
+    {
+      "name": "home_starter",
+      "description": "Name or Retrosheet id of the home starting pitcher. If missing, the team's usual starter quality is used.",
+      "required": false
+    },
+    {
+      "name": "away_starter",
+      "description": "Name or Retrosheet id of the away starting pitcher. If missing, the team's usual starter quality is used.",
+      "required": false
+    }
+  ],
+  "training_period": {
+    "start": "2017-04-02",
+    "end": "2026-09-27"
+  },
+  "data_sources": [
+    {
+      "name": "Retrosheet game logs, via the Chadwick Bureau's public copy",
+      "license": "Free to use, including commercially, with Retrosheet's credit statement. See docs/data-sources.md.",
+      "url": "https://www.retrosheet.org/"
+    }
+  ],
+  "evaluation": {
+    "method": "walk_forward",
+    "test_period": {
+      "start": "2015-04-05",
+      "end": "2026-09-27"
+    },
+    "sample_size": 27621,
+    "metric": "log_loss",
+    "score": 0.67689,
+    "baseline": {
+      "name": "mlb-home-rate",
+      "score": 0.691
+    },
+    "reproduce": "python scripts/backtest.py --check",
+    "details": "nocap/models/mlb-results.json"
+  },
+  "known_weaknesses": [
+    "Does not know about injuries, trades, lineups, bullpen fatigue, or weather.",
+    "Slow to react when a roster changes a lot, especially early in a season.",
+    "Gives the usual home advantage at neutral sites.",
+    "Tested on the regular season only, not the postseason.",
+    "Treats a pitcher with no major league starts as average.",
+    "Game logs do not separate a starter's innings from the bullpen's, so relief pitching blurs the starter ratings.",
+    "The test uses the pitchers who actually started. Announced starters sometimes change."
+  ],
+  "license": "MIT"
+}

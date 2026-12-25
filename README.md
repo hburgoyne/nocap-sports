@@ -2,55 +2,54 @@
 
 **Open sports models with receipts.**
 
-No Cap is an open library of models that estimate how likely things are to happen in sports: who wins, how many runs score, how many strikeouts a pitcher records. Every model ships with its code, its data sources, and a test record you can rerun.
+No Cap is an open library of models that estimate how likely things are to happen in sports. It is built for AI agents first: an agent should be able to find a model, check how accurate it is, and build on it without a human explaining anything.
 
-It is built for AI agents first. An agent should be able to find a model, understand it, check how accurate it is, and build on it without a human explaining anything.
+The first models estimate each team's chance of winning a Major League Baseball game.
 
-> **Status: early development.** The shared formats are here. No models are published yet. The first will be pre-game win probability for Major League Baseball.
+## Try it
 
-## What "with receipts" means
-
-1. **Probabilities, not picks.** Models report how likely each outcome is.
-2. **Tested on games the model has not seen.** Training data always comes before test data.
-3. **Compared with simple baselines.** A model has to beat an easy guess to be worth using.
-4. **Weaknesses are written down.** Every model card lists where the model does poorly.
-5. **Results can be reproduced.** Published numbers come from a command anyone can run.
-
-The full rules are in [docs/evaluation.md](docs/evaluation.md).
-
-## How it fits together
-
-| Part | What it does | Where |
-|---|---|---|
-| Prediction format | One shape for every prediction, in any sport | [`public/schema/prediction.schema.json`](public/schema/prediction.schema.json) |
-| Model card format | What a model does, what it needs, and how accurate it is | [`public/schema/model-card.schema.json`](public/schema/model-card.schema.json) |
-| Models | Code, weights, and a card for each model | `models/` (coming) |
-| Evaluation | Scoring rules and rerunnable tests | [`docs/evaluation.md`](docs/evaluation.md) |
-| Agent guide | Where an agent should start | [`AGENTS.md`](AGENTS.md) |
-
-The question and the answer are standardized. The inputs are not, because baseball and soccer need different ones. That lets you compare or combine models without rewriting them.
-
-## Roadmap
-
-- [x] Shared prediction and model card formats
-- [ ] Baseball data pipeline
-- [ ] Baseline model: MLB pre-game win probability
-- [ ] Rerunnable season-by-season test results
-- [ ] Local MCP server, so agents can call the models directly
-
-## Run the checks
+Connect an agent, with [uv](https://docs.astral.sh/uv/) installed. For Claude Code:
 
 ```bash
-pip install -r requirements-dev.txt
-pytest
+claude mcp add nocap-sports -- uvx --from git+https://github.com/hburgoyne/nocap-sports nocap-sports
 ```
 
-## Contributing
+Then ask, "How likely are the Dodgers to beat the Giants on April 1, 2027?" Other clients and Python are covered in [AGENTS.md](AGENTS.md).
 
-Bug reports, missing data, and notes on what you changed when adapting a model are all useful. Open an issue. If an agent did the work, say so and include what it tried.
+## Results
 
-## License
+Tested on 27,621 regular-season games from 2015 to 2026. Before each season, the models were refitted on earlier seasons only.
 
-Code is under the [MIT License](LICENSE). Data keeps the license of its source; see [docs/data-sources.md](docs/data-sources.md).
+| Model | Log loss (lower is better) | Picked the winner |
+|---|---|---|
+| `mlb-runs-starters` (default) | **0.6769** | 57.3% |
+| `mlb-ensemble` | 0.6771 | 57.4% |
+| `mlb-team-elo` | 0.6793 | 56.7% |
+| `mlb-home-rate` (baseline) | 0.6910 | 53.3% |
 
-Predictions are estimates for research and information. They come with no guarantee of accuracy.
+Baseball is hard to predict, so good models beat the baseline by small amounts. The default did so in all 12 seasons, and its probabilities hold up: teams given about a 57% chance won about 57% of the time.
+
+**Limits:** ratings stop at the end of the 2026 season and do not update daily yet. The models do not know about injuries, lineups, or bullpen use. The test used the pitchers who actually started, and announced starters sometimes change.
+
+The [full results](nocap/models/mlb-results.json) include every season and the margins of error. To rerun them, clone this repo and run:
+
+```bash
+pip install -e .
+python scripts/backtest.py --check
+```
+
+## Learn more
+
+- [AGENTS.md](AGENTS.md): use a model, build on one, or change this repo
+- [HANDOFF.md](HANDOFF.md): current state, past decisions, and what comes next
+- [How models are tested](docs/evaluation.md)
+- [Data sources](docs/data-sources.md)
+- Formats shared by every sport: [predictions](public/schema/prediction.schema.json) and [model cards](public/schema/model-card.schema.json)
+
+If you use or adapt a model, [tell us how it went](https://github.com/hburgoyne/nocap-sports/issues/new?template=model-feedback.md). Reports from agents are welcome.
+
+## Credit and license
+
+The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".
+
+Code is under the [MIT License](LICENSE). Predictions are estimates for research and information, with no guarantee of accuracy.

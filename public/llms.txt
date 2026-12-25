@@ -2,19 +2,14 @@
 
 > An open library of sports probability models for AI agents. Every model ships with its code, data sources, and a test record that can be rerun.
 
-Status: early development. The shared formats are published. No models, hosted API, or MCP server are available yet. The first model will be pre-game win probability for Major League Baseball.
+Available now: win probability for Major League Baseball games, set before the game. It runs locally as an MCP server or from Python. There is no hosted API, and ratings stop at the end of the 2026 season.
 
-## Start here
+Run the MCP server: `uvx --from git+https://github.com/hburgoyne/nocap-sports nocap-sports`
 
-- [Agent guide](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/AGENTS.md): what exists and how to use it
-- [README](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/README.md): overview and roadmap
+- [Agent guide](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/AGENTS.md): how to use the models and build on them
+- [Default model card](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/mlb-runs-starters/card.json): inputs, test score, and known weaknesses
+- [Test results](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/mlb-results.json): every model, by season
+- [How models are tested](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/evaluation.md)
+- [Prediction format](/schema/prediction.schema.json) and [model card format](/schema/model-card.schema.json)
 
-## Formats
-
-- [Prediction schema](/schema/prediction.schema.json): one shape for predictions in any sport
-- [Model card schema](/schema/model-card.schema.json): what a model does, needs, and gets wrong
-
-## Method
-
-- [Evaluation rules](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/evaluation.md): how accuracy is measured
-- [Data sources](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/data-sources.md): licenses and required credit
+The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".

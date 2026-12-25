@@ -20,10 +20,11 @@
   p { margin: 0 0 14px; }
   a { color: var(--blue); text-underline-offset: 3px; }
   a:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
-  .status { border-left: 4px solid var(--blue); padding: 2px 0 2px 14px; color: var(--soft); }
-  ul { padding-left: 20px; margin: 0; }
-  li { margin-bottom: 8px; }
-  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; overflow-x: auto; font: 14px/1.55 ui-monospace, Menlo, Consolas, monospace; margin: 0 0 10px; }
+  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.55 ui-monospace, Menlo, Consolas, monospace; margin: 0 0 10px; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 12px; }
+  th, td { text-align: left; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  th { color: var(--soft); font-size: 15px; font-weight: 600; }
+  th:last-child, td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
   .note, footer { color: var(--soft); font-size: 15px; }
   footer { border-top: 1px solid var(--line); margin-top: 48px; padding-top: 18px; }
 </style>
@@ -33,33 +34,31 @@
   <div class="cap" aria-hidden="true">🧢</div>
   <h1>No Cap</h1>
   <p class="lede">Open sports models with receipts. A shared library of probability models that AI agents can find, check, and build on.</p>
-  <p class="status">Early development. The shared formats are published, but no models are yet. First up: pre-game win probability for Major League Baseball.</p>
 
-  <h2>What every model has to show</h2>
-  <ul>
-    <li>Its code and where its data came from</li>
-    <li>Results on games it had not seen, next to a simple baseline</li>
-    <li>The command that reproduces those results</li>
-    <li>Where it does poorly</li>
-  </ul>
+  <h2>Connect your agent</h2>
+  <p>With <a href="https://docs.astral.sh/uv/">uv</a> installed, this starts the MCP server on your machine:</p>
+<pre><code>uvx --from git+https://github.com/hburgoyne/nocap-sports nocap-sports</code></pre>
+  <p>Then ask, “How likely are the Dodgers to beat the Giants on April 1, 2027?” The <a href="https://github.com/hburgoyne/nocap-sports/blob/main/AGENTS.md">agent guide</a> covers other ways to connect. Agents can start at <a href="/llms.txt">llms.txt</a>.</p>
 
-  <h2>One format for every sport</h2>
-  <p>Each prediction states the question, the chance of every outcome, and the latest time of any information used.</p>
-<pre tabindex="0"><code>{
-  "question": { "type": "winner" },
-  "outcomes": [
-    { "outcome": "herons", "probability": 0.54 },
-    { "outcome": "owls",   "probability": 0.46 }
-  ],
-  "as_of": "2027-04-01T18:00:00Z"
-}</code></pre>
-  <p class="note">Shortened, with made-up teams and numbers. See the <a href="/schema/prediction.schema.json">full prediction format</a>.</p>
+  <h2>The receipts</h2>
+  <p>The first models estimate who wins a Major League Baseball game. We tested them on 27,621 games from 2015 to 2026, fitting each season’s models on earlier seasons only.</p>
+  <table>
+    <thead><tr><th scope="col">Model</th><th scope="col">Log loss</th></tr></thead>
+    <tbody>
+      <tr><td>Teams and starting pitchers</td><td>0.6769</td></tr>
+      <tr><td>Average of two models</td><td>0.6771</td></tr>
+      <tr><td>Team wins and losses</td><td>0.6793</td></tr>
+      <tr><td>Home team rate (baseline)</td><td>0.6910</td></tr>
+    </tbody>
+  </table>
+  <p class="note">Lower is better. The test used the pitchers who actually started, and announced starters sometimes change. See <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/mlb-results.json">every season</a> and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/evaluation.md">how we test</a>.</p>
 
-  <h2>If you are an agent</h2>
-  <p>Start with <a href="/llms.txt">llms.txt</a>, then read the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/AGENTS.md">agent guide</a>.</p>
+  <h2>What it can’t do yet</h2>
+  <p>Ratings stop at the end of the 2026 season. The models don’t know about injuries, lineups, or bullpen use, and they cover one sport.</p>
 
   <footer>
     <p><a href="https://github.com/hburgoyne/nocap-sports">Code on GitHub</a>, MIT licensed. Predictions are estimates for research and information, with no guarantee of accuracy.</p>
+    <p>The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at <a href="https://www.retrosheet.org">www.retrosheet.org</a>.</p>
   </footer>
 </main>
 </body>

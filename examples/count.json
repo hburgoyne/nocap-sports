@@ -31,5 +31,5 @@
       "claims": [{ "text": "The Herons' usual leadoff hitter is resting.", "confidence": 0.9 }]
     }
   ],
-  "note": "Made-up teams and numbers that show the format. Not output from a real model."
+  "warnings": ["Made-up teams and numbers that show the format. Not output from a real model."]
 }
