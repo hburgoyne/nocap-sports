@@ -12,8 +12,6 @@ from dataclasses import asdict, dataclass
 import numpy as np
 import pandas as pd
 
-FEATURES = ["elo_diff", "run_diff", "starter_diff"]
-
 
 @dataclass(frozen=True)
 class Settings:
