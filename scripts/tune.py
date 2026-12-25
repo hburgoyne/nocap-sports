@@ -6,13 +6,9 @@ Changes one setting at a time and keeps whatever lowers log loss. Seasons from
     python scripts/tune.py
 """
 
-import sys
 from dataclasses import replace
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-
-from nocap.mlb import backtest, data, ratings  # noqa: E402
+from nocap.mlb import backtest, data, ratings
 
 TUNING = range(2005, 2015)
 OPTIONS = {

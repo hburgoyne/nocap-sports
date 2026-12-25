@@ -10,11 +10,11 @@ def log_loss(p, y):
     return -(y * np.log(p) + (1 - y) * np.log(1 - p))
 
 
-def walk_forward(games, features, seasons, fit_seasons=models.FIT_SEASONS):
+def walk_forward(games, features, seasons):
     """One row per game with each model's probability for the home team."""
     parts = []
     for season in seasons:
-        past = games["season"].between(season - fit_seasons, season - 1)
+        past = games["season"].between(season - models.FIT_SEASONS, season - 1)
         now = games["season"] == season
         part = games.loc[now, ["date", "season", "home", "away", "home_win"]].copy()
         for name, columns in models.MODELS.items():

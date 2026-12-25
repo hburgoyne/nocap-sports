@@ -11,22 +11,22 @@
   "inputs": [
     {
       "name": "home",
-      "description": "Retrosheet id of the home team, such as LAN",
+      "description": "Home team name or abbreviation",
       "required": true
     },
     {
       "name": "away",
-      "description": "Retrosheet id of the away team",
+      "description": "Away team name or abbreviation",
       "required": true
     },
     {
       "name": "home_starter",
-      "description": "Retrosheet id of the home starting pitcher, such as yamay001. If missing, the team's usual starter quality is used.",
+      "description": "Name or Retrosheet id of the home starting pitcher. If missing, the team's usual starter quality is used.",
       "required": false
     },
     {
       "name": "away_starter",
-      "description": "Retrosheet id of the away starting pitcher, such as yamay001. If missing, the team's usual starter quality is used.",
+      "description": "Name or Retrosheet id of the away starting pitcher. If missing, the team's usual starter quality is used.",
       "required": false
     }
   ],
@@ -55,7 +55,7 @@
       "score": 0.691
     },
     "reproduce": "python scripts/backtest.py --check",
-    "details": "results/mlb-win-probability.json"
+    "details": "nocap/models/mlb-results.json"
   },
   "known_weaknesses": [
     "Does not know about injuries, trades, lineups, bullpen fatigue, or weather.",

@@ -10,7 +10,7 @@ Record every source here before using it: what it is, its license, and any credi
 - **Terms:** free to use, including commercially, if the statement below appears prominently ([notice](https://www.retrosheet.org/notice.txt))
 - **Used for:** every MLB model, seasons 1995-2026
 - **Where we get it:** the [Chadwick Bureau's public copy](https://github.com/chadwickbureau/retrosheet), pinned to one commit. Raw files are downloaded when needed, not stored in this repo. `data/retrosheet-manifest.json` holds their hashes
-- **Derived files:** `models/mlb-ratings.json` and `results/`
+- **Derived files:** everything in `nocap/models/`
 
 > The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".
 

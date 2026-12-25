@@ -7,16 +7,11 @@
 import argparse
 import json
 import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
-
-from nocap.mlb import backtest, data, models, ratings  # noqa: E402
+from nocap.mlb import backtest, data, models, ratings
+from nocap.mlb.predictor import MODELS_DIR, RATINGS, RESULTS
 
 TEST_SEASONS = range(2015, 2027)
-RESULTS = ROOT / "results" / "mlb-win-probability.json"
-STATE = ROOT / "models" / "mlb-ratings.json"
 VERSION = "0.1.0"
 TOLERANCE = 0.0002
 
@@ -27,13 +22,13 @@ SUMMARIES = {
     "mlb-ensemble": "Averages mlb-team-elo and mlb-runs-starters on the log-odds scale.",
 }
 TEAMS = [
-    {"name": "home", "description": "Retrosheet id of the home team, such as LAN", "required": True},
-    {"name": "away", "description": "Retrosheet id of the away team", "required": True},
+    {"name": "home", "description": "Home team name or abbreviation", "required": True},
+    {"name": "away", "description": "Away team name or abbreviation", "required": True},
 ]
 STARTERS = [
     {
         "name": f"{side}_starter",
-        "description": f"Retrosheet id of the {side} starting pitcher, such as yamay001. If missing, the team's usual starter quality is used.",
+        "description": f"Name or Retrosheet id of the {side} starting pitcher. If missing, the team's usual starter quality is used.",
         "required": False,
     }
     for side in ("home", "away")
@@ -98,7 +93,7 @@ def card(name, games, tested, summary):
                 "score": summary["mlb-home-rate"]["overall"]["log_loss"],
             },
             "reproduce": "python scripts/backtest.py --check",
-            "details": "results/mlb-win-probability.json",
+            "details": "nocap/models/mlb-results.json",
         },
         "known_weaknesses": weaknesses,
         "license": "MIT",
@@ -142,18 +137,18 @@ def main():
     recent = games["season"] > games["season"].max() - models.FIT_SEASONS
     for name, columns in models.MODELS.items():
         weights = models.fit(features.loc[recent, columns], games.loc[recent, "home_win"])
-        write(ROOT / "models" / name / "weights.json", {
+        write(MODELS_DIR / name / "weights.json", {
             "intercept": round(float(weights[0]), 6),
             "coefficients": {c: round(float(w), 6) for c, w in zip(columns, weights[1:])},
         })
     for name in summary:
-        write(ROOT / "models" / name / "card.json", card(name, games, tested, summary))
+        write(MODELS_DIR / name / "card.json", card(name, games, tested, summary))
 
     saved = state.to_dict()
     names = {}
     for side in ("home", "away"):
         names.update(zip(games[f"{side}_starter"], games[f"{side}_starter_name"]))
-    write(STATE, {
+    write(RATINGS, {
         "credit": "Derived from Retrosheet data. The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at \"www.retrosheet.org\".",
         "results_through": iso(int(games["date"].max())),
         **saved,

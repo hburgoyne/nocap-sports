@@ -85,6 +85,10 @@
         "version": { "type": "string" }
       }
     },
+    "inputs": {
+      "type": "object",
+      "description": "Optional inputs as the model understood them, so a wrong match is easy to spot."
+    },
     "missing_inputs": {
       "type": "array",
       "items": { "type": "string" },
@@ -117,6 +121,10 @@
         }
       }
     },
-    "note": { "type": "string" }
+    "warnings": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Reasons to trust this prediction less. Pass these on to the user."
+    }
   }
 }

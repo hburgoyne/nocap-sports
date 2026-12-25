@@ -9,7 +9,7 @@ from jsonschema import Draft202012Validator
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMAS = ROOT / "public" / "schema"
 EXAMPLES = sorted((ROOT / "examples").glob("*.json"))
-CARDS = sorted((ROOT / "models").glob("*/card.json"))
+CARDS = sorted((ROOT / "nocap" / "models").glob("*/card.json"))
 
 
 def load(path):
@@ -46,6 +46,13 @@ def test_model_card_is_sound(path):
     # can overlap the test period. test_no_future_information covers those.
     if card["evaluation"]["method"] == "holdout":
         assert card["training_period"]["end"] < card["evaluation"]["test_period"]["start"]
+
+
+@pytest.mark.parametrize("page", ["README.md", "public/index.html"])
+def test_page_shows_the_published_scores(page):
+    text = (ROOT / page).read_text(encoding="utf-8")
+    for path in CARDS:
+        assert f"{load(path)['evaluation']['score']:.4f}" in text
 
 
 def test_rejects_bad_predictions():

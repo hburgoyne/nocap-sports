@@ -17,6 +17,11 @@ BEFORE = datetime(2027, 3, 1, tzinfo=timezone.utc)
 START = "2027-04-01T19:10:00-07:00"
 
 
+def predict(**change):
+    request = {"home": "Dodgers", "away": "Giants", "starts_at": START, "now": BEFORE}
+    return predictor.predict_game(**request | change)
+
+
 @pytest.fixture
 def games():
     """Six teams, three seasons, with a doubleheader every few days."""
@@ -104,23 +109,53 @@ def test_ratings_survive_saving(games):
 
 @pytest.mark.parametrize("model", [*models.MODELS, models.ENSEMBLE])
 def test_prediction_matches_the_shared_format(model):
-    prediction = predictor.predict_game("LAN", "SFN", START, "yamay001", model=model, now=BEFORE)
+    prediction = predict(home_starter="yamay001", model=model)
     schema = json.loads((ROOT / "public/schema/prediction.schema.json").read_text())
     Draft202012Validator(schema).validate(prediction)
     assert sum(o["probability"] for o in prediction["outcomes"]) == pytest.approx(1)
 
 
+@pytest.mark.parametrize("name", ["LAN", "LAD", "lad", "Dodgers", "Los Angeles Dodgers"])
+def test_teams_go_by_many_names(name):
+    assert predict(home=name)["outcomes"][0]["outcome"] == "LAN"
+
+
+def test_every_abbreviation_is_a_real_team():
+    assert set(predictor.ABBREVIATIONS.values()) <= set(predictor.TEAMS)
+
+
+@pytest.mark.parametrize("name", ["yamay001", "Yamamoto", "yoshinobu yamamoto", "Yoshinobu Yamámoto"])
+def test_pitchers_go_by_name_or_id(name):
+    assert predict(home_starter=name)["inputs"] == {"home_starter": "Yoshinobu Yamamoto"}
+
+
 def test_prediction_says_what_is_missing():
-    missing = predictor.predict_game("LAN", "SFN", START, "yamay001", now=BEFORE)["missing_inputs"]
+    missing = predict(home_starter="yamay001")["missing_inputs"]
     assert "away starting pitcher" in missing
     assert "home starting pitcher" not in missing
 
 
-@pytest.mark.parametrize("change", [
-    {"home": "XXX"}, {"away": "LAN"}, {"home_starter": "nobody"},
-    {"starts_at": "2027-04-01T19:10:00"}, {"starts_at": "2026-04-01T19:10:00Z"},
+@pytest.mark.parametrize("change, warning", [
+    ({}, None),
+    ({"starts_at": "2027-10-20T19:10:00-07:00"}, "postseason"),
+    ({"model": "mlb-team-elo", "home_starter": "yamay001"}, "ignored"),
 ])
-def test_bad_requests_are_refused(change):
-    request = {"home": "LAN", "away": "SFN", "starts_at": START, "now": BEFORE} | change
-    with pytest.raises(ValueError):
-        predictor.predict_game(**request)
+def test_warnings(change, warning):
+    warnings = predict(**change)["warnings"]
+    assert warnings == [] if warning is None else warning in warnings[0]
+
+
+@pytest.mark.parametrize("change, message", [
+    ({"home": "XXX"}, "No team"),
+    ({"home": "New York"}, "more than one team"),
+    ({"away": "LAD"}, "different teams"),
+    ({"home_starter": "nobody"}, "leave him out"),
+    ({"home_starter": "Lopez"}, "more than one starting pitcher"),
+    ({"home_starter": "yamay001", "away_starter": "Yamamoto"}, "same pitcher"),
+    ({"starts_at": "2027-04-01T19:10:00"}, "time zone"),
+    ({"starts_at": "2026-04-01T19:10:00Z"}, "not started"),
+    ({"starts_at": "2030-04-01T19:10:00Z"}, "too far"),
+])
+def test_bad_requests_say_what_is_wrong(change, message):
+    with pytest.raises(ValueError, match=message):
+        predict(**change)

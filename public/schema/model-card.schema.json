@@ -81,8 +81,7 @@
       "items": { "type": "string" },
       "description": "Models this one adapts or combines, as id@version."
     },
-    "license": { "type": "string" },
-    "note": { "type": "string" }
+    "license": { "type": "string" }
   },
   "$defs": {
     "period": {

@@ -18,8 +18,6 @@ These rules apply to every accuracy number published here.
 - **Margins of error** come from resampling whole dates 2,000 times.
 - **Known optimism:** the test uses the pitchers who actually started, and announced starters sometimes change.
 
-The 2015-2026 scores are now public, so they can no longer serve as a clean test for new ideas. The next clean test is 2027.
-
 ## Scores
 
 | Score | What it tells you | Better |
