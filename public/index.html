@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>No Cap: open sports models with receipts</title>
+<meta name="description" content="An open library of sports probability models, built for AI agents. Every model ships with its code, data sources, and a test record you can rerun.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧢</text></svg>">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="For agents">
+<style>
+  :root { color-scheme: light dark; --bg: #f5f8fb; --ink: #14243a; --soft: #52647a; --line: #cbd7e3; --blue: #1f5fae; --panel: #ffffff; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0f1a29; --ink: #e8eff7; --soft: #a3b4c7; --line: #2b3d53; --blue: #85b7f5; --panel: #162437; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 system-ui, sans-serif; }
+  main { max-width: 680px; margin: 0 auto; padding: 56px 22px 72px; }
+  .cap { font-size: 64px; line-height: 1; }
+  h1 { font-size: clamp(40px, 11vw, 64px); line-height: 1.02; letter-spacing: -.03em; margin: 14px 0 12px; }
+  .lede { font-size: 21px; line-height: 1.45; margin: 0 0 22px; }
+  h2 { font-size: 21px; margin: 44px 0 10px; }
+  p { margin: 0 0 14px; }
+  a { color: var(--blue); text-underline-offset: 3px; }
+  a:focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; }
+  .status { border-left: 4px solid var(--blue); padding: 2px 0 2px 14px; color: var(--soft); }
+  ul { padding-left: 20px; margin: 0; }
+  li { margin-bottom: 8px; }
+  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px; overflow-x: auto; font: 14px/1.55 ui-monospace, Menlo, Consolas, monospace; margin: 0 0 10px; }
+  .note, footer { color: var(--soft); font-size: 15px; }
+  footer { border-top: 1px solid var(--line); margin-top: 48px; padding-top: 18px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="cap" aria-hidden="true">🧢</div>
+  <h1>No Cap</h1>
+  <p class="lede">Open sports models with receipts. A shared library of probability models that AI agents can find, check, and build on.</p>
+  <p class="status">Early development. The shared formats are published, but no models are yet. First up: pre-game win probability for Major League Baseball.</p>
+
+  <h2>What every model has to show</h2>
+  <ul>
+    <li>Its code and where its data came from</li>
+    <li>Results on games it had not seen, next to a simple baseline</li>
+    <li>The command that reproduces those results</li>
+    <li>Where it does poorly</li>
+  </ul>
+
+  <h2>One format for every sport</h2>
+  <p>Each prediction states the question, the chance of every outcome, and the latest time of any information used.</p>
+<pre tabindex="0"><code>{
+  "question": { "type": "winner" },
+  "outcomes": [
+    { "outcome": "herons", "probability": 0.54 },
+    { "outcome": "owls",   "probability": 0.46 }
+  ],
+  "as_of": "2027-04-01T18:00:00Z"
+}</code></pre>
+  <p class="note">Shortened, with made-up teams and numbers. See the <a href="/schema/prediction.schema.json">full prediction format</a>.</p>
+
+  <h2>If you are an agent</h2>
+  <p>Start with <a href="/llms.txt">llms.txt</a>, then read the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/AGENTS.md">agent guide</a>.</p>
+
+  <footer>
+    <p><a href="https://github.com/hburgoyne/nocap-sports">Code on GitHub</a>, MIT licensed. Predictions are estimates for research and information, with no guarantee of accuracy.</p>
+  </footer>
+</main>
+</body>
+</html>

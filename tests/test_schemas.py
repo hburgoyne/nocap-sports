@@ -1,0 +1,61 @@
+import copy
+import json
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+from jsonschema import Draft202012Validator
+
+ROOT = Path(__file__).resolve().parents[1]
+SCHEMAS = ROOT / "public" / "schema"
+EXAMPLES = sorted((ROOT / "examples").glob("*.json"))
+CARDS = sorted((ROOT / "models").glob("*/card.json"))
+
+
+def load(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def validator(name):
+    return Draft202012Validator(load(SCHEMAS / f"{name}.schema.json"))
+
+
+@pytest.mark.parametrize("name", ["prediction", "model-card"])
+def test_schema_is_valid(name):
+    Draft202012Validator.check_schema(load(SCHEMAS / f"{name}.schema.json"))
+
+
+@pytest.mark.parametrize("path", EXAMPLES, ids=lambda p: p.name)
+def test_example_is_a_sound_prediction(path):
+    prediction = load(path)
+    validator("prediction").validate(prediction)
+
+    assert sum(o["probability"] for o in prediction["outcomes"]) == pytest.approx(1)
+
+    as_of = datetime.fromisoformat(prediction["as_of"])
+    for item in prediction.get("evidence", []):
+        assert datetime.fromisoformat(item["observed_at"]) <= as_of
+
+
+@pytest.mark.parametrize("path", CARDS, ids=lambda p: p.parent.name)
+def test_model_card_tests_after_training(path):
+    card = load(path)
+    validator("model-card").validate(card)
+    assert card["training_period"]["end"] < card["evaluation"]["test_period"]["start"]
+
+
+def test_rejects_bad_predictions():
+    good = load(ROOT / "examples" / "count.json")
+    check = validator("prediction")
+
+    no_time = copy.deepcopy(good)
+    del no_time["as_of"]
+    assert not check.is_valid(no_time)
+
+    no_stat = copy.deepcopy(good)
+    del no_stat["question"]["stat"]
+    assert not check.is_valid(no_stat)
+
+    impossible = copy.deepcopy(good)
+    impossible["outcomes"][0]["probability"] = 1.2
+    assert not check.is_valid(impossible)

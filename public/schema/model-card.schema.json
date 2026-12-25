@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/public/schema/model-card.schema.json",
+  "title": "No Cap model card",
+  "description": "What a model does, what it needs, how accurate it is, and where it does poorly.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "id", "version", "summary", "sport", "league", "question_types",
+    "inputs", "training_period", "data_sources", "evaluation", "known_weaknesses", "license"
+  ],
+  "properties": {
+    "schema_version": { "const": "0.1" },
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "version": { "type": "string" },
+    "summary": { "type": "string" },
+    "sport": { "type": "string" },
+    "league": { "type": "string" },
+    "question_types": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "enum": ["winner", "count", "yes_no", "ranking"] }
+    },
+    "inputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "description", "required"],
+        "properties": {
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "required": { "type": "boolean" }
+        }
+      }
+    },
+    "training_period": { "$ref": "#/$defs/period" },
+    "data_sources": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "license"],
+        "properties": {
+          "name": { "type": "string" },
+          "license": { "type": "string" },
+          "url": { "type": "string", "format": "uri" }
+        }
+      }
+    },
+    "evaluation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["test_period", "sample_size", "metric", "score", "baseline", "reproduce"],
+      "properties": {
+        "test_period": { "$ref": "#/$defs/period" },
+        "sample_size": { "type": "integer", "minimum": 1 },
+        "metric": { "enum": ["log_loss", "brier", "ranked_probability_score"] },
+        "score": { "type": "number" },
+        "baseline": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "score"],
+          "properties": {
+            "name": { "type": "string" },
+            "score": { "type": "number" }
+          }
+        },
+        "reproduce": { "type": "string", "description": "The command that reproduces the score." }
+      }
+    },
+    "known_weaknesses": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "built_from": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Models this one adapts or combines, as id@version."
+    },
+    "license": { "type": "string" },
+    "note": { "type": "string" }
+  },
+  "$defs": {
+    "period": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end"],
+      "properties": {
+        "start": { "type": "string", "format": "date" },
+        "end": { "type": "string", "format": "date" }
+      }
+    }
+  }
+}

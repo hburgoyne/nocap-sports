@@ -1,0 +1,25 @@
+# How models are tested
+
+These rules apply to every accuracy number published here.
+
+## Rules
+
+1. **Test forward in time.** Train on earlier games, test on later ones. Never shuffle games across seasons.
+2. **No future information.** A prediction may use only what was known at its `as_of` time. Season totals that include later games do not qualify.
+3. **Always show a baseline.** For win probability, the first baseline is the historical home win rate. The second is a simple team rating.
+4. **Report the sample size.** Small differences over a few hundred games are often luck, so give a confidence interval with any claim that one model beats another.
+5. **Keep a forward record.** Once a model is live, its predictions are saved before each game and scored after it. Nothing is removed from that record.
+
+## Scores
+
+| Score | What it tells you | Better |
+|---|---|---|
+| Log loss | How good the probabilities are, with heavy penalties for confident mistakes | Lower |
+| Brier score | Average squared error of the probabilities | Lower |
+| Calibration | Whether things given a 60% chance happen about 60% of the time | Closer to the stated probability |
+
+Log loss is the main score. Accuracy, meaning how often the likelier side won, can be listed but never on its own, because it ignores how confident the model was.
+
+## Count predictions
+
+For stats such as runs or strikeouts, a model gives a probability for each possible count. These are scored with the ranked probability score, which gives partial credit for being close.

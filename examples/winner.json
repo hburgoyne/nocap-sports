@@ -1,0 +1,22 @@
+{
+  "schema_version": "0.1",
+  "event": {
+    "sport": "baseball",
+    "league": "Example League",
+    "event_id": "example-2027-04-01-owls-herons",
+    "starts_at": "2027-04-01T23:10:00Z",
+    "participants": [
+      { "id": "herons", "name": "Harbor Herons", "role": "home" },
+      { "id": "owls", "name": "Oak City Owls", "role": "away" }
+    ]
+  },
+  "question": { "type": "winner", "text": "Who wins the game?" },
+  "outcomes": [
+    { "outcome": "herons", "probability": 0.54 },
+    { "outcome": "owls", "probability": 0.46 }
+  ],
+  "as_of": "2027-04-01T18:00:00Z",
+  "model": { "id": "example-model", "version": "0.0.0" },
+  "missing_inputs": ["away starting pitcher"],
+  "note": "Made-up teams and numbers that show the format. Not output from a real model."
+}

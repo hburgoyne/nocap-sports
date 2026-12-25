@@ -1,0 +1,20 @@
+# No Cap
+
+> An open library of sports probability models for AI agents. Every model ships with its code, data sources, and a test record that can be rerun.
+
+Status: early development. The shared formats are published. No models, hosted API, or MCP server are available yet. The first model will be pre-game win probability for Major League Baseball.
+
+## Start here
+
+- [Agent guide](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/AGENTS.md): what exists and how to use it
+- [README](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/README.md): overview and roadmap
+
+## Formats
+
+- [Prediction schema](/schema/prediction.schema.json): one shape for predictions in any sport
+- [Model card schema](/schema/model-card.schema.json): what a model does, needs, and gets wrong
+
+## Method
+
+- [Evaluation rules](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/evaluation.md): how accuracy is measured
+- [Data sources](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/data-sources.md): licenses and required credit
