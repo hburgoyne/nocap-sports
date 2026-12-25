@@ -48,13 +48,17 @@ def fetch_season(season):
 
 
 def download(seasons):
-    """Fetch any seasons that are not already saved on this machine."""
+    """Fetch any seasons that are not already saved on this machine.
+
+    Minutes for the last season are left out. Only the season after it needs them.
+    """
     RAW.mkdir(parents=True, exist_ok=True)
     for season in seasons:
         path = RAW / f"{season}.json"
         if not path.exists():
             path.write_text(json.dumps(fetch_season(season)))
-        for name, source in (("minutes", "stats/player/season"), ("rosters", "teams/roster")):
+        wanted = [("rosters", "teams/roster"), ("minutes", "stats/player/season")]
+        for name, source in wanted[: 1 if season == seasons[-1] else 2]:
             path = RAW / f"{season}-{name}.json"
             if not path.exists():
                 path.write_text(json.dumps(_get(source, season=season)))

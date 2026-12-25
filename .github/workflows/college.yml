@@ -1,8 +1,9 @@
 name: College basketball ratings
 
 on:
-  push:
-    branches: [college-basketball]
+  schedule:
+    - cron: "23 10 * 1-4,11,12 *" # each morning in season, after the last game
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -10,7 +11,7 @@ permissions:
 concurrency: college-ratings
 
 jobs:
-  ratings:
+  publish:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -21,15 +22,35 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -e ".[dev]"
-      - uses: actions/cache/restore@v4
+      - id: season
+        run: echo "season=$(( $(date +%Y) + ($(date +%-m) >= 7) ))" >> "$GITHUB_OUTPUT"
+
+      # Past seasons are saved so that each run costs only seven API calls. The
+      # copy is encrypted because other people's workflows can read caches.
+      - id: past
+        uses: actions/cache/restore@v4
         with:
-          path: cbb.enc
-          key: cbb-v3
-          restore-keys: cbb-
-      - run: if [ -f cbb.enc ]; then openssl enc -d -aes-256-cbc -pbkdf2 -pass env:CBBD_API_KEY -in cbb.enc | tar xz; fi
-      - run: python scripts/cbb_look.py
-      - run: tar cz data/raw/cbb | openssl enc -aes-256-cbc -pbkdf2 -pass env:CBBD_API_KEY -out cbb.enc
-      - uses: actions/cache/save@v4
+          path: past.enc
+          key: cbb-past-${{ steps.season.outputs.season }}
+          restore-keys: cbb-past-
+      - if: hashFiles('past.enc') != ''
+        run: openssl enc -d -aes-256-cbc -pbkdf2 -pass env:CBBD_API_KEY -in past.enc | tar xz
+      - run: python scripts/backtest_cbb.py --ratings ratings.json
+      - if: steps.past.outputs.cache-hit != 'true'
+        run: >
+          tar cz --exclude "data/raw/cbb/${{ steps.season.outputs.season }}*" data/raw/cbb |
+          openssl enc -aes-256-cbc -pbkdf2 -pass env:CBBD_API_KEY -out past.enc
+      - if: steps.past.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
         with:
-          path: cbb.enc
-          key: cbb-v3
+          path: past.enc
+          key: cbb-past-${{ steps.season.outputs.season }}
+
+      # Only derived ratings leave this job. They replace the one commit on the
+      # ratings branch, which Vercel is told to ignore.
+      - run: |
+          mkdir out && mv ratings.json out/cbb-ratings.json && cd out
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          git init -q -b ratings && git add .
+          git -c user.name=nocap-ratings -c user.email=actions@github.com commit -qm "College basketball ratings"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ratings

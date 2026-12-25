@@ -13,21 +13,27 @@ def load(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def _words(name):
+def name_words(name):
     """Lowercase words without accents or punctuation. "J. P." becomes "jp"."""
     plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
     plain = " ".join(re.sub(r"[^a-z0-9]+", " ", plain.replace("'", "")).split())
     return set(re.sub(r"\b(\w) (?=\w\b)", r"\1", plain).split())
 
 
+def slug(name):
+    """A readable id, such as "miami-oh" for "Miami (OH)"."""
+    plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
+    return "-".join(re.findall(r"[a-z0-9]+", re.sub(r"['.&]", "", plain)))
+
+
 def find(query, names, kind, hint):
     """The id that `query` refers to. Accepts an id, or a name that fits only one entry."""
     if query in names:
         return query
-    words = _words(query)
+    words = name_words(query)
     found = {
         key: name for key, name in names.items()
-        if words and (words <= _words(name) or _words(name) <= words)
+        if words and (words <= name_words(name) or name_words(name) <= words)
     }
     if len(found) == 1:
         return next(iter(found))

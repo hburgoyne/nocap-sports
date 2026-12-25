@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from nocap.catalog import MODELS_DIR
+from nocap.catalog import MODELS_DIR, slug
 from nocap.cbb import backtest, data
 from nocap.cbb.ratings import Settings
 from nocap.scoring import calibration, compare, score
@@ -52,7 +52,7 @@ def publish_ratings(path):
         "credit": "Data provided by CollegeBasketballData.com.",
         "season": season,
         "results_through": iso(int(games["date"].max())),
-        "teams": [{"id": str(t), **names[t], "rating": round(float(ratings.rating[i]), 2)}
+        "teams": [{"id": slug(names[t]["name"]), **names[t], "rating": round(float(ratings.rating[i]), 2)}
                   for t, i in ratings.index.items()],
         # Row i holds the covariance of team i with teams 0 to i.
         "covariance": [[round(float(v), 2) for v in row[: i + 1]] for i, row in enumerate(ratings.spread)],
