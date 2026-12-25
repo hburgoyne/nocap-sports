@@ -1,16 +1,12 @@
 """Team and starting pitcher ratings that move through time.
 
 `Ratings.features(...)` reads the current ratings, and `Ratings.update(...)`
-changes them once a result is known. `build_features` keeps those two steps in
-the right order, so no game can see its own result or any later one.
+changes them once a result is known. `build_features` in backtest.py keeps those
+two steps in the right order, so no game can see its own result or any later one.
 """
 
-import heapq
 from collections import defaultdict
 from dataclasses import asdict, dataclass
-
-import numpy as np
-import pandas as pd
 
 
 @dataclass(frozen=True)
@@ -104,7 +100,7 @@ class Ratings:
         self.elo[away] -= s.elo_k * surprise
 
         margin = expected_runs(row, "home") - expected_runs(row, "away")
-        surprise = np.clip(margin, -8, 8) - (self.runs[home] - self.runs[away] + RUNS_HOME)
+        surprise = max(-8, min(8, margin)) - (self.runs[home] - self.runs[away] + RUNS_HOME)
         self.runs[home] += s.run_rate * surprise
         self.runs[away] -= s.run_rate * surprise
 
@@ -146,24 +142,3 @@ class Ratings:
         ratings.team_starters.update(saved["team_starters"])
         ratings.starters = {k: list(v) for k, v in saved["starters"].items()}
         return ratings
-
-
-def build_features(games, settings=Settings()):
-    """Features for every game, using only results known before that date.
-
-    Results are held until the date has passed. That covers both games of a
-    doubleheader, and suspended games that finish weeks later.
-    """
-    ratings = Ratings(settings)
-    waiting, rows = [], []
-    for i, row in enumerate(games.to_dict("records")):
-        while waiting and waiting[0][0] < row["date"]:
-            ratings.update(heapq.heappop(waiting)[2])
-        ratings.start_season(row["season"])
-        rows.append(
-            ratings.features(row["home"], row["away"], row["home_starter"], row["away_starter"])
-        )
-        heapq.heappush(waiting, (row["known_on"], i, row))
-    while waiting:
-        ratings.update(heapq.heappop(waiting)[2])
-    return pd.DataFrame(rows, index=games.index), ratings

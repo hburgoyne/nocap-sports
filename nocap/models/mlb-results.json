@@ -207,16 +207,16 @@
         {
           "from": 0.0,
           "to": 0.4,
-          "games": 948,
+          "games": 947,
           "predicted": 0.3687,
-          "actual": 0.3713
+          "actual": 0.3717
         },
         {
           "from": 0.4,
           "to": 0.45,
-          "games": 2316,
+          "games": 2315,
           "predicted": 0.429,
-          "actual": 0.4223
+          "actual": 0.422
         },
         {
           "from": 0.45,
@@ -228,7 +228,7 @@
         {
           "from": 0.5,
           "to": 0.55,
-          "games": 7325,
+          "games": 7327,
           "predicted": 0.5257,
           "actual": 0.5229
         },
@@ -250,7 +250,7 @@
           "from": 0.65,
           "to": 1.0,
           "games": 1598,
-          "predicted": 0.6794,
+          "predicted": 0.6793,
           "actual": 0.6877
         }
       ],
@@ -393,16 +393,16 @@
         {
           "from": 0.55,
           "to": 0.6,
-          "games": 5915,
+          "games": 5916,
           "predicted": 0.574,
-          "actual": 0.5662
+          "actual": 0.5663
         },
         {
           "from": 0.6,
           "to": 0.65,
-          "games": 3967,
+          "games": 3966,
           "predicted": 0.6222,
-          "actual": 0.6163
+          "actual": 0.6162
         },
         {
           "from": 0.65,
@@ -530,16 +530,16 @@
         {
           "from": 0.4,
           "to": 0.45,
-          "games": 2481,
+          "games": 2480,
           "predicted": 0.429,
-          "actual": 0.4139
+          "actual": 0.4141
         },
         {
           "from": 0.45,
           "to": 0.5,
-          "games": 4899,
+          "games": 4900,
           "predicted": 0.4776,
-          "actual": 0.4605
+          "actual": 0.4604
         },
         {
           "from": 0.5,
@@ -551,16 +551,16 @@
         {
           "from": 0.55,
           "to": 0.6,
-          "games": 6450,
+          "games": 6451,
           "predicted": 0.5738,
-          "actual": 0.5778
+          "actual": 0.5779
         },
         {
           "from": 0.6,
           "to": 0.65,
-          "games": 3792,
+          "games": 3791,
           "predicted": 0.6211,
-          "actual": 0.6226
+          "actual": 0.6225
         },
         {
           "from": 0.65,
