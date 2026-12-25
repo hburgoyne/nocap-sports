@@ -50,7 +50,23 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 ## Next steps, in order
 
 1. **Agent test.** Give fresh agents a baseball question with the server installed. See whether they choose these models, and whether they do better than agents without them.
-2. **Ratings that update during the season,** before Opening Day 2027. This needs daily results under a license that allows it, which Retrosheet does not provide.
-3. **A forward record.** Save each prediction before its game, score it after, and never delete one.
-4. **Better starter ratings.** Retrosheet play-by-play files would separate starters from the bullpen.
-5. **A second question type,** such as runs scored, to try the `count` format on a real model.
+2. **Uncertainty with every probability.** See below. It needs no new data.
+3. **Ratings that update during the season,** before Opening Day 2027. This needs daily results under a license that allows it, which Retrosheet does not provide.
+4. **A forward record.** Save each prediction before its game, score it after, and never delete one.
+5. **Better starter ratings.** Retrosheet play-by-play files would separate starters from the bullpen.
+6. **A second question type,** such as runs scored, to try the `count` format on a real model.
+
+## Planned: how sure is the estimate?
+
+A 50% estimate can mean two well-understood, even teams, or that little is known. The probability alone cannot tell them apart, so predictions should also say how far the estimate could move.
+
+**The first version** adds a range: where the estimate would land 80% of the time once the missing facts are known. It covers two causes, reported separately:
+
+- **Missing inputs,** such as an unannounced starter. Run the model over the pitchers who might start.
+- **Thin history,** such as a new pitcher or the first weeks of a season. Run the model over the ratings that fit the evidence.
+
+An early check on 2027 matchups with no starters named, counting each team's 2026 starters equally: White Sox-Braves and Mariners-Phillies both come out near 50%. The middle 80% of pitcher pairings runs from 50% to 52% for the first, and from 47% to 55% for the second.
+
+**How to test it.** One result cannot show whether a range was right, so do not score it on wins. Hide the starters in past games, predict a range, then reveal them. An 80% range should hold the updated estimate about 80% of the time, and wide ranges should move more than narrow ones. Do the same by predicting games from ratings that are weeks old. Develop on 2005-2014.
+
+**Prior work:** [Brill, Yurko, and Wyner](https://arxiv.org/abs/2406.16171) show that common ways of putting ranges on win probability come out too narrow.
