@@ -34,13 +34,13 @@ From Python, after `pip install git+https://github.com/hburgoyne/nocap-sports`:
 ```python
 from nocap.mlb.predictor import predict_game
 
-predict_game("Dodgers", "Giants", "2027-04-01T19:10:00-07:00", home_starter="Yoshinobu Yamamoto")
+predict_game("Dodgers", "Giants", "2027-05-06T19:10:00-07:00", home_starter="Yoshinobu Yamamoto")
 ```
 
 When you answer a user:
 
 1. Pass both starting pitchers if they are announced. If one is unknown, leave it out. Do not guess.
-2. Check that `inputs` in the reply names the pitchers you meant.
+2. Check that `inputs` in the reply names the pitchers you meant. The tool does not check that the game is on the schedule.
 3. Report the probability with its range, the model, and anything in `missing_inputs` or `warnings`. For example: "65%, likely between 56% and 73%."
 4. Read the range correctly. It says how well we know the probability, not how the game will go. Use the probability as the answer, never an end of the range. [docs/uncertainty.md](docs/uncertainty.md) has the full rules.
 5. If you know about an injury or lineup change, mention it separately. Do not quietly change the number.

@@ -46,6 +46,7 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 
 ## Traps
 
+- **The 2027 MLB season may start late.** Owners locked out the players on 2026-12-02. Opening Day was set for late March. Check before planning around it.
 - **The 2015-2026 seasons are no longer unseen.** Choosing new ideas by those scores will make results look better than they are. 2027 is the next clean test.
 - **`--check` allows a difference of 0.0002,** because math libraries differ slightly between machines.
 - **Claude's apps share addresses.** Hosted calls from many people can come from the same IP address, so a tight per-address limit would block everyone.
@@ -53,7 +54,7 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 
 ## Next steps, in order
 
-1. **Agent test.** Give fresh agents a baseball question with the server installed. See whether they choose these models, and whether they do better than agents without them.
+1. **Agent test.** On 2026-12-25, 10 agents that had been told about the tool each answered one question. All 10 gave the right numbers with a range, and none misread the range. Still untested: whether agents that have never heard of No Cap choose it, and whether they do better than agents without it.
 2. **Ratings that update during the season,** before Opening Day 2027. This needs daily results under a license that allows it, which Retrosheet does not provide.
 3. **A forward record.** Save each prediction before its game, score it after, and never delete one.
 4. **Uncertainty that differs by team.** Already tried, using ratings frozen before each season:
