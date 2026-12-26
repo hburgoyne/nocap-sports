@@ -1,0 +1,66 @@
+{
+  "schema_version": "0.1",
+  "id": "cbb-team-ratings",
+  "version": "0.1.0",
+  "summary": "Rates every Division I team in points from scores, updated daily, and tracks how well each pair of teams can be compared.",
+  "sport": "basketball",
+  "league": "NCAA Division I men",
+  "question_types": [
+    "winner"
+  ],
+  "inputs": [
+    {
+      "name": "home",
+      "description": "Home team name, or either team at a neutral site",
+      "required": true
+    },
+    {
+      "name": "away",
+      "description": "Away team name",
+      "required": true
+    },
+    {
+      "name": "neutral_site",
+      "description": "True if neither team is at home",
+      "required": false
+    }
+  ],
+  "training_period": {
+    "start": "2016-11-11",
+    "end": "2026-04-06"
+  },
+  "data_sources": [
+    {
+      "name": "CollegeBasketballData.com game results, rosters, and player minutes",
+      "license": "Allows published models and predictions, but not republishing the data. See docs/data-sources.md.",
+      "url": "https://collegebasketballdata.com/"
+    }
+  ],
+  "evaluation": {
+    "method": "walk_forward",
+    "test_period": {
+      "start": "2015-11-13",
+      "end": "2026-04-06"
+    },
+    "sample_size": 59836,
+    "metric": "log_loss",
+    "score": 0.52804,
+    "baseline": {
+      "name": "cbb-home-rate",
+      "score": 0.65472
+    },
+    "reproduce": "python scripts/backtest_cbb.py",
+    "details": "nocap/models/cbb-results.json"
+  },
+  "uncertainty": {
+    "scale": "variance in points squared, for every pair of teams, in the daily ratings file"
+  },
+  "known_weaknesses": [
+    "Does not know about injuries, suspensions, lineups, travel, or rest.",
+    "Gives every home team the same home advantage.",
+    "Early in the season it leans on last year's rating and on how much of the roster returned. It does not know how good new players are.",
+    "Rosters are as the source lists them today, which may include players who joined or left during a season.",
+    "Covers games between two Division I teams only."
+  ],
+  "license": "MIT"
+}

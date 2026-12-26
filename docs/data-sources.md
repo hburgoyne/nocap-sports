@@ -14,6 +14,17 @@ Record every source here before using it: what it is, its license, and any credi
 
 > The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".
 
+### CollegeBasketballData.com
+
+- **Contents:** men's college basketball scores, rosters, and player minutes
+- **Terms:** commercial use, model training, and publishing model weights and predictions are allowed. Republishing the data in bulk, or offering a substitute data service, is not ([terms](https://collegebasketballdata.com/terms), read 2026-12-25). Credit is optional
+- **Used for:** the college basketball models, seasons 2005-2027
+- **Where we get it:** its API, with a free key limited to 1,000 calls a month. A full history costs about 180 calls, and a daily update costs seven
+- **Unknown:** we found no statement of where it gets its data
+- **Derived files:** `nocap/models/cbb-*`, and `cbb-ratings.json` on the `ratings` branch
+
+> Data provided by CollegeBasketballData.com.
+
 ## Before adding a source
 
 - Does its license allow redistribution, or only use?

@@ -8,9 +8,11 @@ import argparse
 import json
 import sys
 
+from nocap.catalog import MODELS_DIR
 from nocap.mlb import backtest, data, models, uncertainty
-from nocap.mlb.predictor import MODELS_DIR, RATINGS, RESULTS
+from nocap.mlb.predictor import RATINGS, RESULTS
 from nocap.mlb.ratings import run_margin
+from nocap.scoring import score
 
 TEST_SEASONS = range(2015, 2027)
 FIRST_MEASURED = min(TEST_SEASONS) - models.FIT_SEASONS
@@ -136,7 +138,7 @@ def main():
     summary, spreads = backtest.summarize(tested), {}
     upcoming = max(TEST_SEASONS) + 1  # the season after the data ends
     for name, entry in summary.items():
-        entry["if_updated_daily"] = backtest.score(updated[name], updated["home_win"])
+        entry["if_updated_daily"] = score(updated[name], updated["home_win"])
         found = spread(results, name, [*TEST_SEASONS, upcoming])
         entry["uncertainty_test"] = uncertainty.coverage(tested, name, found)
         spreads[name] = found[upcoming]

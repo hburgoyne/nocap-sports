@@ -4,7 +4,7 @@
 
 No Cap is an open library of models that estimate how likely things are to happen in sports. It is built for AI agents first: an agent should be able to find a model, check how accurate it is, and build on it without a human explaining anything.
 
-The first models estimate each team's chance of winning a Major League Baseball game.
+It covers two sports so far: men's college basketball, with ratings that update every morning in season, and Major League Baseball.
 
 ## Try it
 
@@ -14,15 +14,32 @@ Add this address to your AI app as a custom connector, also called a remote MCP 
 https://nocap-sports.vercel.app/mcp
 ```
 
-Then ask, "How likely are the Dodgers to beat the Giants on April 1, 2027?" To run it on your own machine or from Python, see [AGENTS.md](AGENTS.md).
+Then ask, "How likely is Duke to win at North Carolina, and how sure are you?" To run it on your own machine or from Python, see [AGENTS.md](AGENTS.md).
 
 The server logs which tool was used and whether it worked, not what you asked. Our host, Vercel, keeps standard request logs.
 
 ## Results
 
+Lower log loss is better. Compare it only within a sport, because some sports are harder to predict than others.
+
+### Men's college basketball
+
+Tested on 59,836 games between Division I teams, 2015-16 through 2025-26, including tournaments. Before each season, the model was refitted on earlier seasons only.
+
+| Model | Log loss |
+|---|---|
+| `cbb-team-ratings` (default) | **0.5280** |
+| `cbb-home-rate` (baseline) | 0.6547 |
+
+**The range depends on the matchup.** Two league rivals in February can be compared closely. Two teams from separate leagues in November cannot, even if both games are near 50%.
+
+**Limits:** the model does not know about injuries, lineups, or how good new players are.
+
+### Major League Baseball
+
 Tested on 27,621 regular-season games from 2015 to 2026. Before each season, the models were refitted on earlier seasons only. Ratings came from the end of the season before, because that is how the published models work today.
 
-| Model | Log loss (lower is better) | If ratings were updated daily |
+| Model | Log loss | If ratings were updated daily |
 |---|---|---|
 | `mlb-runs-starters` (default) | **0.6812** | 0.6769 |
 | `mlb-ensemble` | 0.6817 | 0.6771 |
@@ -35,12 +52,14 @@ Baseball is hard to predict, so good models beat the baseline by small amounts. 
 
 **Limits:** ratings stop at the end of the 2026 season and do not update daily yet. The models do not know about injuries, lineups, or bullpen use. The test used the pitchers who actually started, and announced starters sometimes change.
 
-The [full results](nocap/models/mlb-results.json) include every season and the margins of error. To rerun them, clone this repo and run:
+The full results for [basketball](nocap/models/cbb-results.json) and [baseball](nocap/models/mlb-results.json) include every season and the margins of error. To rerun the baseball test, clone this repo and run:
 
 ```bash
 pip install -e ".[dev]"
 python scripts/backtest.py --check
 ```
+
+The basketball test, `python scripts/backtest_cbb.py`, needs a [free data key](https://collegebasketballdata.com/key) saved as `CBBD_API_KEY`.
 
 ## Learn more
 
@@ -55,6 +74,8 @@ If you use or adapt a model, [tell us how it went](https://github.com/hburgoyne/
 
 ## Credit and license
 
-The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".
+College basketball data provided by [CollegeBasketballData.com](https://collegebasketballdata.com/).
+
+Baseball: The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".
 
 Code is under the [MIT License](LICENSE). Predictions are estimates for research and information, with no guarantee of accuracy.

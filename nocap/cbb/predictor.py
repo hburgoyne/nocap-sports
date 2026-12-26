@@ -1,0 +1,91 @@
+"""Predict one game from today's published ratings."""
+
+import json
+import re
+import time
+import urllib.request
+from datetime import date, datetime, timezone
+
+from nocap.catalog import MODELS_DIR, get_card, load, slug, start_time, winner_prediction
+from nocap.cbb import model
+from nocap.stats import range80
+
+# A scheduled job replaces this file each morning. See .github/workflows/college.yml.
+RATINGS_URL = "https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/cbb-ratings.json"
+DEFAULT = "cbb-team-ratings"
+# Other names for a school, as ids.
+NICKNAMES = {
+    "albany": "ualbany", "appalachian-state": "app-state", "california-state-long-beach": "long-beach-state",
+    "central-florida": "ucf", "connecticut": "uconn", "louisiana-state": "lsu", "miami-fl": "miami",
+    "miami-florida": "miami", "miami-ohio": "miami-oh", "mississippi": "ole-miss",
+    "north-carolina-state": "nc-state", "penn": "pennsylvania", "pitt": "pittsburgh",
+    "southern-california": "usc", "southern-methodist": "smu", "umass": "massachusetts",
+    "unc": "north-carolina", "usc-upstate": "south-carolina-upstate",
+}
+_saved = {"at": 0.0, "ratings": None}
+
+
+def current_ratings():
+    """The published ratings, downloaded at most once an hour."""
+    if time.monotonic() - _saved["at"] > 3600 or _saved["ratings"] is None:
+        try:
+            with urllib.request.urlopen(RATINGS_URL, timeout=10) as response:
+                _saved.update(at=time.monotonic(), ratings=json.load(response))
+        except OSError as error:
+            if _saved["ratings"] is None:
+                raise ValueError("Today's ratings could not be downloaded. Try again soon.") from error
+    return _saved["ratings"]
+
+
+def _find_team(query, names):
+    """The id of a school. A name that could be two schools is an error, not a guess."""
+    team = re.sub(r"-st$", "-state", slug(query)).replace("-and-", "-")
+    team = NICKNAMES.get(team, team)
+    for choice in (team, re.sub("^st-", "saint-", team), re.sub("^saint-", "st-", team)):
+        if choice in names:
+            return choice
+    asked = set(team.split("-"))
+    close = [t for t in names if asked <= set(t.split("-"))]
+    if len(close) == 1:
+        return close[0]
+    close = close or [t for t in names if t.split("-")[0] == team.split("-")[0]]
+    hint = f" Did you mean: {', '.join(names[t] for t in close)}?" if close else ""
+    raise ValueError(
+        f"No single Division I men's team matches {query!r}. Use the school's name without its nickname.{hint}"
+    )
+
+
+def predict_game(home, away, starts_at, neutral_site=False, now=None, ratings=None):
+    """Return a prediction in the shared format (public/schema/prediction.schema.json).
+
+    `ratings` replaces the published ratings, for tests and for your own versions.
+    """
+    card, weights = get_card(DEFAULT), load(MODELS_DIR / DEFAULT / "weights.json")
+    now = now or datetime.now(timezone.utc)
+    start = start_time(starts_at, now)
+    ratings = ratings or current_ratings()
+    through = ratings["results_through"]
+    if start.year + (start.month >= 7) != ratings["season"]:
+        raise ValueError(f"Ratings cover the season ending in {ratings['season']}, with results through {through}.")
+
+    names = {team["id"]: team["name"] for team in ratings["teams"]}
+    home, away = _find_team(home, names), _find_team(away, names)
+    if home == away:
+        raise ValueError("Home and away must be different teams.")
+
+    order = list(names)
+    h, a = order.index(home), order.index(away)
+    points = [team["rating"] for team in ratings["teams"]]
+    spread = ratings["covariance"]
+    days = max((start.date() - date.fromisoformat(through)).days, 0)
+    variance = spread[h][h] + spread[a][a] - 2 * spread[max(h, a)][min(h, a)]
+    variance += 2 * weights["drift"] * days  # teams change between now and the game
+
+    coefficients, noise = (weights["home"], weights["gap"]), weights["noise"]
+    at_home = 0 if neutral_site else 1
+    p = float(model.probability(coefficients, at_home, points[h] - points[a], variance, noise)[0])
+    error = variance * model.slope(coefficients, noise) ** 2
+    return winner_prediction(
+        card, "cbb", start, now, (home, names[home]), (away, names[away]), p, range80(p, error),
+        {"neutral_site": neutral_site}, [f"game results after {through}"], [],
+    )
