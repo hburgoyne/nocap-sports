@@ -55,12 +55,28 @@ def _find_team(query, names):
     )
 
 
+def estimate(home, away, day, neutral_site, ratings):
+    """The home team's chance of winning and its 80% range, for two team ids."""
+    weights = load(MODELS_DIR / DEFAULT / "weights.json")
+    order = [team["id"] for team in ratings["teams"]]
+    h, a = order.index(home), order.index(away)
+    gap = ratings["teams"][h]["rating"] - ratings["teams"][a]["rating"]
+    spread = ratings["covariance"]
+    days = max((day - date.fromisoformat(ratings["results_through"])).days, 0)
+    variance = spread[h][h] + spread[a][a] - 2 * spread[max(h, a)][min(h, a)]
+    variance += 2 * weights["drift"] * days  # teams change between now and the game
+
+    coefficients, noise = (weights["home"], weights["gap"]), weights["noise"]
+    p = float(model.probability(coefficients, 0 if neutral_site else 1, gap, variance, noise)[0])
+    return p, range80(p, variance * model.slope(coefficients, noise) ** 2)
+
+
 def predict_game(home, away, starts_at, neutral_site=False, now=None, ratings=None):
     """Return a prediction in the shared format (public/schema/prediction.schema.json).
 
     `ratings` replaces the published ratings, for tests and for your own versions.
     """
-    card, weights = get_card(DEFAULT), load(MODELS_DIR / DEFAULT / "weights.json")
+    card = get_card(DEFAULT)
     now = now or datetime.now(timezone.utc)
     start = start_time(starts_at, now)
     ratings = ratings or current_ratings()
@@ -73,19 +89,8 @@ def predict_game(home, away, starts_at, neutral_site=False, now=None, ratings=No
     if home == away:
         raise ValueError("Home and away must be different teams.")
 
-    order = list(names)
-    h, a = order.index(home), order.index(away)
-    points = [team["rating"] for team in ratings["teams"]]
-    spread = ratings["covariance"]
-    days = max((start.date() - date.fromisoformat(through)).days, 0)
-    variance = spread[h][h] + spread[a][a] - 2 * spread[max(h, a)][min(h, a)]
-    variance += 2 * weights["drift"] * days  # teams change between now and the game
-
-    coefficients, noise = (weights["home"], weights["gap"]), weights["noise"]
-    at_home = 0 if neutral_site else 1
-    p = float(model.probability(coefficients, at_home, points[h] - points[a], variance, noise)[0])
-    error = variance * model.slope(coefficients, noise) ** 2
+    p, spread = estimate(home, away, start.date(), neutral_site, ratings)
     return winner_prediction(
-        card, "cbb", start, now, (home, names[home]), (away, names[away]), p, range80(p, error),
+        card, "cbb", start, now, (home, names[home]), (away, names[away]), p, spread,
         {"neutral_site": neutral_site}, [f"game results after {through}"], [],
     )

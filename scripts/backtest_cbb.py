@@ -166,6 +166,8 @@ def main():
         "noise": settings.noise,
         "drift": settings.drift,
     })
+    recent = games[(games["season"] > upcoming - 1 - backtest.FIT_SEASONS) & (games["at_home"] == 1)]
+    write(MODELS_DIR / "cbb-home-rate" / "weights.json", {"home_win_rate": round(float(recent["home_win"].mean()), 5)})
     for name in summary:
         write(MODELS_DIR / name / "card.json", card(name, games, tested, summary))
 

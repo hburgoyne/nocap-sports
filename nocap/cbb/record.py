@@ -1,0 +1,110 @@
+"""The public record: save predictions before games start, then score them.
+
+Saved files are never edited. For each game, the last prediction saved at least
+15 minutes before the start counts. Games with no such prediction are reported
+as missed.
+"""
+
+from datetime import timedelta
+
+import numpy as np
+import pandas as pd
+
+from nocap.catalog import MODELS_DIR, get_card, load, slug
+from nocap.cbb.predictor import DEFAULT, estimate
+from nocap.scoring import calibration, compare, score
+
+BASELINE = "cbb-home-rate"
+LEAD = timedelta(minutes=15)
+AHEAD = timedelta(days=2)  # scheduled jobs can run hours late, so predict early
+
+
+def predict_upcoming(schedule, ratings, now):
+    """One row per model for every game that starts in the next two days."""
+    starts = pd.to_datetime(schedule["startDate"], utc=True)
+    soon = schedule[(schedule["status"] == "scheduled") & starts.between(now + LEAD, now + AHEAD)]
+    home_rate = load(MODELS_DIR / BASELINE / "weights.json")["home_win_rate"]
+    versions = {model: get_card(model)["version"] for model in (DEFAULT, BASELINE)}
+    rows = []
+    for game in soon.sort_values(["startDate", "id"]).to_dict("records"):
+        home, away, neutral = slug(game["homeTeam"]), slug(game["awayTeam"]), bool(game["neutralSite"])
+        day = pd.Timestamp(game["startDate"]).tz_convert("America/New_York").date()
+        p, spread = estimate(home, away, day, neutral, ratings)
+        guesses = {DEFAULT: (p, *spread), BASELINE: (0.5 if neutral else home_rate, None, None)}
+        for model, (p, low, high) in guesses.items():
+            rows.append({
+                "saved_at": now.isoformat(timespec="seconds"), "game_id": game["id"],
+                "starts_at": game["startDate"], "home": home, "away": away, "neutral_site": neutral,
+                "model": model, "version": versions[model],
+                "home_win_probability": p, "low_80": low, "high_80": high,
+                "results_through": ratings["results_through"],
+            })
+    return pd.DataFrame(rows)
+
+
+def settle(saved, schedule):
+    """Match finished games to the prediction that counts. Returns those rows and how many games were missed."""
+    done = schedule[(schedule["status"] == "final") & (schedule["homePoints"] != schedule["awayPoints"])]
+    home_won = done["homePoints"] > done["awayPoints"]
+    done = pd.DataFrame({
+        "game_id": done["id"],
+        "started": pd.to_datetime(done["startDate"], utc=True),
+        "winner": np.where(home_won, done["homeTeam"], done["awayTeam"]),
+    })
+    saved = saved.assign(saved_at=pd.to_datetime(saved["saved_at"], utc=True))
+    done = done[done["started"] >= saved["saved_at"].min() + LEAD]
+    counts = saved.merge(done, on="game_id")
+    counts = counts[counts["saved_at"] + LEAD <= counts["started"]].sort_values("saved_at")
+    counts = counts.drop_duplicates(["game_id", "model"], keep="last")
+    # By name, because the source sometimes swaps home and away at neutral sites.
+    counts["home_win"] = (counts["winner"].map(slug) == counts["home"]).astype(int)
+    counts["date"] = counts["started"].dt.tz_convert("America/New_York").dt.date
+    return counts, len(done) - counts["game_id"].nunique()
+
+
+def summarize(saved, schedule, now):
+    """Totals only. The data's terms do not clearly allow a list of every result."""
+    counts, missed = settle(saved, schedule)
+    baseline = counts[counts["model"] == BASELINE].set_index("game_id")["home_win_probability"]
+    models = []
+    for (model, version), part in counts.groupby(["model", "version"]):
+        part = part.assign(**{model: part["home_win_probability"], BASELINE: part["game_id"].map(baseline)})
+        entry = {"model": model, "version": version, "games": len(part), **score(part[model], part["home_win"])}
+        if model != BASELINE:
+            entry["baseline_log_loss"] = score(part[BASELINE], part["home_win"])["log_loss"]
+            entry["comparison"] = compare(part, model, BASELINE)
+            entry["calibration"] = calibration(part[model], part["home_win"], edges=np.linspace(0, 1, 6))
+        models.append(entry)
+    return {
+        "updated_at": now.isoformat(timespec="seconds"),
+        "first_saved_at": saved["saved_at"].min(),
+        "main_measure": "log_loss",
+        "games_scored": int(counts["game_id"].nunique()),
+        "games_missed": missed,
+        "models": models,
+    }
+
+
+def page(summary, season):
+    """The record branch's README."""
+    lines = [
+        "# 🧢 No Cap: live record", "",
+        f"Predictions for men's college basketball, season ending {season}, saved before each game and scored after it.", "",
+        f"**{summary['games_scored']:,} games scored, {summary['games_missed']:,} missed.** "
+        f"Updated {summary['updated_at'][:10]}.", "",
+        "| Model | Version | Games | Log loss | Accuracy |", "|---|---|---|---|---|",
+        *(f"| `{m['model']}` | {m['version']} | {m['games']:,} | {m['log_loss']:.4f} | {m['accuracy']:.1%} |"
+          for m in summary["models"]),
+        "",
+        "Lower log loss is better, and it is the main measure. Compare models only on the same games: "
+        "[summary.json](summary.json) has the baseline's score on each model's games, and the margin of error. "
+        "A few hundred games can still mislead.", "",
+        "## Rules", "",
+        "- Saved predictions are never edited. Each file in `cbb/` is one run, and this branch's history shows when it was added.",
+        "- For each game, the last prediction saved at least 15 minutes before the start counts.",
+        "- A game with no prediction in time counts as missed. It is never filled in later.",
+        "- A changed model gets a new version number and its own row.",
+        "- Only games between two Division I teams count.", "",
+        "Code: [nocap-sports](https://github.com/hburgoyne/nocap-sports). Data provided by CollegeBasketballData.com.",
+    ]
+    return "\n".join(lines) + "\n"
