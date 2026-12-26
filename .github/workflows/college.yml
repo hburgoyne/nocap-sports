@@ -67,6 +67,7 @@ jobs:
           sed -i 's/timedelta(days=2)/timedelta(days=4)/' nocap/cbb/record.py
           python scripts/record_cbb.py ratings.json record
           sleep 2 && python scripts/record_cbb.py ratings.json record
-          cd record && git add . && git commit -qm "College basketball, $(date -u +%F)"
-          git push -q "$REMOTE" record:record-trial
+          cd record && git add .
+          git diff --cached --quiet || git commit -qm "College basketball, $(date -u +%F)"
+          git push -q "$REMOTE" HEAD:record-trial
       - run: python scripts/backtest_cbb.py && cat nocap/models/cbb-home-rate/weights.json && echo "::notice::rate $(tr -d '\n' < nocap/models/cbb-home-rate/weights.json) changed files $(git checkout -q nocap/cbb; git diff --name-only nocap/models | tr '\n' ' ')"
