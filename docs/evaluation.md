@@ -27,6 +27,15 @@ These rules apply to every accuracy number published here.
 - **Uncertainty** is tested on team win totals and margins. See [uncertainty.md](uncertainty.md).
 - **Known optimism:** rosters come from today's records, which may list players who joined or left mid-season. Without rosters at all, log loss is 0.5294 instead of 0.5280, so this can matter only a little.
 
+## Live record
+
+Test results can flatter a model, because people keep adjusting it after seeing them. So each morning in season we also save predictions for the next two days of college games, then score them once the games are over. The [record](https://github.com/hburgoyne/nocap-sports/tree/record) states its rules and lists every saved prediction.
+
+- **The main measure is log loss,** beside the baseline's on the same games.
+- **A changed model gets a new version number** and its own row. Older versions keep their scores.
+- **Results appear as totals only.** The data's terms do not clearly allow a public list of every game's winner.
+- **Small samples mislead.** One season can show whether a model beats the baseline, but probably not which of two similar models is better.
+
 ## Scores
 
 | Score | What it tells you | Better |

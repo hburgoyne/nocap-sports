@@ -4,13 +4,11 @@ on:
   schedule:
     - cron: "37 8 * 1-4,11,12 *" # each morning in season. GitHub can start it hours late
   workflow_dispatch:
-  push:
-    branches: [track-record]
 
 permissions:
   contents: write
 
-concurrency: college-trial
+concurrency: college-ratings
 
 jobs:
   publish:
@@ -59,15 +57,12 @@ jobs:
           mkdir out && cp ratings.json out/cbb-ratings.json && cd out
           echo '{"git":{"deploymentEnabled":false}}' > vercel.json
           git init -q -b ratings && git add . && git commit -qm "College basketball ratings"
-          true
+          git push -q -f "$REMOTE" ratings
       # The record only grows: no force push, so a saved prediction cannot be replaced.
       - run: |
-          git clone -q --depth 1 -b record-trial "$REMOTE" record || git init -q -b record record
+          git clone -q --depth 1 -b record "$REMOTE" record || git init -q -b record record
           echo '{"git":{"deploymentEnabled":false}}' > record/vercel.json
-          sed -i 's/timedelta(days=2)/timedelta(days=4)/' nocap/cbb/record.py
           python scripts/record_cbb.py ratings.json record
-          sleep 2 && python scripts/record_cbb.py ratings.json record
           cd record && git add .
           git diff --cached --quiet || git commit -qm "College basketball, $(date -u +%F)"
-          git push -q "$REMOTE" HEAD:record-trial
-      - run: python scripts/backtest_cbb.py && cat nocap/models/cbb-home-rate/weights.json && echo "::notice::rate $(tr -d '\n' < nocap/models/cbb-home-rate/weights.json) changed files $(git checkout -q nocap/cbb; git diff --name-only nocap/models | tr '\n' ' ')"
+          git push -q "$REMOTE" record
