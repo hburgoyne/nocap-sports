@@ -6,6 +6,11 @@ import unicodedata
 from datetime import datetime
 from pathlib import Path
 
+
+class NotCovered(ValueError):
+    """A sensible request that these models cannot answer."""
+
+
 MODELS_DIR = Path(__file__).resolve().parent / "models"
 
 
@@ -40,7 +45,7 @@ def find(query, names, kind, hint):
     if found:
         options = ", ".join(f"{name} ({key})" for key, name in found.items())
         raise ValueError(f"{query!r} fits more than one {kind}. Use an id: {options}")
-    raise ValueError(f"No {kind} found for {query!r}. {hint}")
+    raise NotCovered(f"No {kind} found for {query!r}. {hint}")
 
 
 def list_models():

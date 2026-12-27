@@ -6,7 +6,7 @@ import time
 import urllib.request
 from datetime import date, datetime, timezone
 
-from nocap.catalog import MODELS_DIR, get_card, load, slug, start_time, winner_prediction
+from nocap.catalog import MODELS_DIR, NotCovered, get_card, load, slug, start_time, winner_prediction
 from nocap.cbb import model
 from nocap.stats import range80
 
@@ -50,7 +50,7 @@ def _find_team(query, names):
         return close[0]
     close = close or [t for t in names if t.split("-")[0] == team.split("-")[0]]
     hint = f" Did you mean: {', '.join(names[t] for t in close)}?" if close else ""
-    raise ValueError(
+    raise NotCovered(
         f"No single Division I men's team matches {query!r}. Use the school's name without its nickname.{hint}"
     )
 
@@ -82,7 +82,7 @@ def predict_game(home, away, starts_at, neutral_site=False, now=None, ratings=No
     ratings = ratings or current_ratings()
     through = ratings["results_through"]
     if start.year + (start.month >= 7) != ratings["season"]:
-        raise ValueError(f"Ratings cover the season ending in {ratings['season']}, with results through {through}.")
+        raise NotCovered(f"Ratings cover the season ending in {ratings['season']}, with results through {through}.")
 
     names = {team["id"]: team["name"] for team in ratings["teams"]}
     home, away = _find_team(home, names), _find_team(away, names)

@@ -27,6 +27,20 @@
   th { color: var(--soft); font-size: 15px; font-weight: 600; }
   th:last-child, td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
   .note, footer { color: var(--soft); font-size: 15px; }
+  label { display: block; font-weight: 600; margin: 0 0 14px; }
+  input, textarea { display: block; width: 100%; margin-top: 5px; padding: 11px 12px; font: inherit; font-weight: 400; color: var(--ink); background: var(--panel); border: 1px solid var(--soft); border-radius: 8px; }
+  button { padding: 11px 20px; font: inherit; font-weight: 600; color: var(--bg); background: var(--blue); border: 0; border-radius: 8px; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: default; }
+  :is(input, textarea, button, summary):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  ::placeholder { color: var(--soft); opacity: 1; }
+  .row { display: flex; gap: 8px; margin: -8px 0 10px; }
+  .row input { flex: 1; min-width: 0; margin: 0; }
+  .sent { margin: 12px 0; }
+  .sent:empty { display: none; }
+  details { margin-top: 44px; }
+  summary { color: var(--blue); cursor: pointer; width: fit-content; }
+  details form { margin-top: 16px; }
+  .trap { position: absolute; left: -9999px; }
   footer { border-top: 1px solid var(--line); margin-top: 48px; padding-top: 18px; }
 </style>
 </head>
@@ -36,11 +50,19 @@
   <h1>No Cap</h1>
   <p class="lede">Open sports models with receipts. A shared library of probability models that AI agents can find, check, and build on.</p>
 
+  <form>
+    <label for="email">Get an email when we add new models</label>
+    <div class="row"><input id="email" name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com" required><button>Sign up</button></div>
+    <div class="trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <p class="sent" role="status"></p>
+    <p class="note">Only No Cap updates. We never sell or share your email. Reply to any update to have it deleted.</p>
+  </form>
+
   <h2>Connect your agent</h2>
   <p>Add this address to your AI app as a custom connector. It’s free and needs no account.</p>
 <pre><code>https://nocap-sports.vercel.app/mcp</code></pre>
   <p>Then ask, “How likely is Duke to win at North Carolina, and how sure are you?”</p>
-  <p class="note">We log which tool was used and whether it worked, not what you asked. Our host, Vercel, keeps standard request logs. You can also <a href="https://github.com/hburgoyne/nocap-sports/blob/main/AGENTS.md">run it yourself</a>. Agents can start at <a href="/llms.txt">llms.txt</a>.</p>
+  <p class="note">We log which tool was used and whether it worked, not what you asked. Your agent can also send us feedback, and is told to ask you first. Our host, Vercel, keeps standard request logs. You can also <a href="https://github.com/hburgoyne/nocap-sports/blob/main/AGENTS.md">run it yourself</a>. Agents can start at <a href="/llms.txt">llms.txt</a>.</p>
 
   <h2>Every answer says how sure it is</h2>
   <p>You get a probability and a range, such as 65%, likely between 56% and 73%. The range shows how well we know the probability, not how the game will go. In college basketball it depends on the matchup: league rivals in February are easier to compare than strangers in November. <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/uncertainty.md">How to read it</a>.</p>
@@ -67,11 +89,49 @@
   </table>
   <p class="note">Lower is better, within a sport. The baseball test used the pitchers who actually started, and announced starters sometimes change. The <a href="https://github.com/hburgoyne/nocap-sports/tree/record">live record</a> scores college predictions saved before each game. See every season for <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/cbb-results.json">basketball</a> and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/mlb-results.json">baseball</a>, and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/evaluation.md">how we test</a>.</p>
 
+  <details>
+    <summary>Send feedback</summary>
+    <form>
+      <label>What are you building, or what should we model next? <textarea name="goal" rows="3" maxlength="1000" required></textarea></label>
+      <label>Email, if you’d like a reply (optional) <input name="email" type="email" maxlength="254" autocomplete="email"></label>
+      <div class="trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+      <button>Send</button>
+      <p class="sent" role="status"></p>
+    </form>
+  </details>
+
   <footer>
     <p><a href="https://github.com/hburgoyne/nocap-sports">Code on GitHub</a>, MIT licensed. Predictions are estimates for research and information, with no guarantee of accuracy.</p>
     <p>College basketball data provided by <a href="https://collegebasketballdata.com">CollegeBasketballData.com</a>.</p>
     <p>Baseball: The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at <a href="https://www.retrosheet.org">www.retrosheet.org</a>.</p>
   </footer>
 </main>
+<script>
+  // This key is public. It can add a message, but not read, change, or delete one.
+  const TABLE = "https://gtcbcknepnygahribffn.supabase.co/rest/v1/feedback";
+  const KEY = "sb_publishable_tsUaiS9kmfvZsscS8T8o4w_ZTUMPMnm";
+  for (const form of document.forms) form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const { email, goal = "", website } = Object.fromEntries(new FormData(form));
+    const button = form.querySelector("button"), sent = form.querySelector(".sent");
+    button.disabled = true;
+    sent.textContent = "Sending…";
+    try {
+      if (!website) {
+        const reply = await fetch(TABLE, {
+          method: "POST",
+          headers: { apikey: KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
+          body: JSON.stringify({ source: "page", email: email.trim() || null, goal: goal.trim() || null }),
+        });
+        if (!reply.ok) throw new Error(reply.status);
+      }
+      form.reset();
+      sent.textContent = "Thanks, we got it.";
+    } catch {
+      sent.textContent = "That didn’t send. Please try again in a little while.";
+    }
+    button.disabled = false;
+  });
+</script>
 </body>
 </html>

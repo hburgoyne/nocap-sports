@@ -16,7 +16,7 @@ https://nocap-sports.vercel.app/mcp
 
 Then ask, "How likely is Duke to win at North Carolina, and how sure are you?" To run it on your own machine or from Python, see [AGENTS.md](AGENTS.md).
 
-The server logs which tool was used and whether it worked, not what you asked. Our host, Vercel, keeps standard request logs.
+The server logs which tool was used and whether it worked, not what you asked. Agents can send us feedback with `send_feedback`, and are told to ask you first. Our host, Vercel, keeps standard request logs.
 
 ## Results
 
