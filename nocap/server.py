@@ -131,6 +131,9 @@ def predict_college_basketball_game(
     team is at home, as in most tournaments. Ratings update each morning in
     season. This tool does not check that the game is on the schedule.
 
+    For many matchups or an expected margin, download every team's rating in
+    points: https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/cbb-ratings.json
+
     Each outcome has a probability, which is the best single answer, and a
     range_80: about an 80% chance that the true probability is inside it. Report
     both, as in "65%, likely between 52% and 76%". Another forecast inside the

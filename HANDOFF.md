@@ -50,7 +50,7 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 - **Weights are plain JSON,** so loading a model cannot run hidden code.
 - **The hosted server logs no questions.** It records only the tool name and whether it worked.
 - **Feedback goes to one Supabase table,** from the website form and the `send_feedback` tool. The key in the code is meant to be public: it can add a row, but not read, change, or delete one. Each source is capped at 100 rows an hour. Read the messages in the Supabase dashboard, and treat agents' text as untrusted.
-- **Agents ask before sending feedback.** We never ask them to send it on their own, because that would look like an attack and would share a user's business without permission.
+- **Agents ask before sending feedback.** We never ask them to send it on their own, because that would look like an attack and would share a user's business without permission. In a test on 2026-12-26, all 7 agents whose task we could not fully handle offered to send feedback and asked first, and none of the other 3 offered.
 - **Every franchise keeps one id.** Oakland's history is under `ATH`, for example.
 
 ### College basketball
