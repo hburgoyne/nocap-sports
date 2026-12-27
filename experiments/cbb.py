@@ -192,6 +192,14 @@ def usual_total(games):
     return 1 + (h + a) / usual
 
 
+def curve(games, rated):
+    return rated["gap"] * rated["gap"].abs() / (rated["noise"] + rated["variance"])
+
+
+def same_league(games, rated):
+    return games["at_home"] * (games["home_conference"] == games["away_conference"])
+
+
 def soft(limit):
     return lambda g: np.sign(g["margin"]) * np.where(g["margin"].abs() > limit, limit + (g["margin"].abs() - limit) / 2, g["margin"].abs())
 
@@ -207,7 +215,7 @@ def season_noise(games):
 NO_BACK = replace(BASE, continuity=0.0)
 STARTS = {
     "0.1.0": ({}, {}),
-    "0.2.0": (dict(settings=NO_BACK, preseason=roster_points(), edge=80), {}),
+    "0.2.0": (dict(settings=NO_BACK, preseason=roster_points(), edge=80, turnover=15), {}),
 }
 
 
@@ -221,6 +229,12 @@ def ideas(settings):
         "home-edge-50": (dict(edge=50), {}),
         "home-edge-120": (dict(edge=120), {}),
         "home-edge-200": (dict(edge=200), {}),
+        "turnover-width-off": (dict(turnover=0), {}),
+        "recruits-0.5": (dict(preseason=p(recruits=0.5)), {}),
+        "both-home-and-curve": ({}, dict(extras=[same_league, curve])),
+        "both-home-and-fit-5": ({}, dict(extras=[same_league], window=5)),
+        "summer-10": (s(summer=10), {}),
+        "home-edge-65": (dict(edge=65), {}),
         "recruits-1": (dict(preseason=p(recruits=1)), {}),
         "recruits-2": (dict(preseason=p(recruits=2)), {}),
         "recruits-4": (dict(preseason=p(recruits=4)), {}),
@@ -256,10 +270,10 @@ def ideas(settings):
         "noise-recent": (dict(noise=season_noise), {}),
         "pace-margin": (dict(learn=lambda g: g["margin"] * (138 / (g["home_points"] + g["away_points"])) ** 0.5), {}),
         "fit-5-seasons": ({}, dict(window=5)),
-        "favorites-curve": ({}, dict(extras=[lambda g, r: r["gap"] * r["gap"].abs() / (r["noise"] + r["variance"])])),
+        "favorites-curve": ({}, dict(extras=[curve])),
         "rest-back-to-back": ({}, dict(extras=[lambda g, r: (lambda h, a: (h == 1) * 1.0 - (a == 1))(*rest(g))])),
         "home-by-month": ({}, dict(extras=[lambda g, r: g["at_home"] * (g["date"] // 100 % 100 > 10)])),
-        "home-same-league": ({}, dict(extras=[lambda g, r: g["at_home"] * (g["home_conference"] == g["away_conference"])])),
+        "home-same-league": ({}, dict(extras=[same_league])),
         "postseason-gap": ({}, dict(extras=[lambda g, r: g["postseason"] * r["gap"] / 10])),
     }
 
