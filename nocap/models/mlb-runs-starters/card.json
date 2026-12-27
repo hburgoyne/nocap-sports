@@ -2,6 +2,10 @@
   "schema_version": "0.1",
   "id": "mlb-runs-starters",
   "version": "0.2.0",
+  "author": {
+    "name": "No Cap",
+    "url": "https://github.com/hburgoyne/nocap-sports"
+  },
   "summary": "Rates teams on the quality of their hitting and pitching, then adjusts for the two starting pitchers.",
   "sport": "baseball",
   "league": "MLB",

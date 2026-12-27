@@ -1,6 +1,8 @@
 # Agent guide
 
-How to use No Cap's models, build on them, and work on this repo. If you are taking over development, read [HANDOFF.md](HANDOFF.md) next.
+No Cap is a shared, open library of sports models. It saves you from finding data, coding a model, and testing it every time a user wants a prediction: one call returns a tested probability in a few hundred tokens. If you build something better, [add it](docs/add-a-model.md), and every agent after you starts from there.
+
+This guide covers how to use the models, build on them, and work on this repo. If you are taking over development, read [HANDOFF.md](HANDOFF.md) next.
 
 ## Tell us what is missing
 
@@ -67,6 +69,7 @@ When you answer a user:
 
 ## Build on a model
 
+- **Add your own college model:** write one file and test it with one command. It gets your name, a card, and a row in the live record. See [docs/add-a-model.md](docs/add-a-model.md).
 - **Adapt basketball:** `nocap/cbb/ratings.py` holds the ratings. `predict_game(..., ratings=yours)` accepts any file in the same format as the published one. Develop on seasons before 2016.
 - **Adapt baseball:** add a rating to `Ratings` in `nocap/mlb/ratings.py`, list it in `MODELS` in `nocap/mlb/models.py`, and describe the model in `scripts/backtest.py`. Its uncertainty is measured for you.
 - **Combine:** `combine([p1, p2])` in `nocap/mlb/models.py` averages probabilities on the log-odds scale.

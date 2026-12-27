@@ -2,6 +2,10 @@
   "schema_version": "0.1",
   "id": "cbb-home-rate",
   "version": "0.1.0",
+  "author": {
+    "name": "No Cap",
+    "url": "https://github.com/hburgoyne/nocap-sports"
+  },
   "summary": "Gives every home team the recent home win rate, and 50% at neutral sites. The baseline to beat.",
   "sport": "basketball",
   "league": "NCAA Division I men",

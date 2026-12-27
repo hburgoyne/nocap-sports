@@ -14,15 +14,17 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # Contributed models run in this job, so the data key and the token are given
+    # only to the steps that need them.
     env:
-      CBBD_API_KEY: ${{ secrets.CBBD_API_KEY }}
-      REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
       GIT_AUTHOR_NAME: nocap-bot
       GIT_AUTHOR_EMAIL: actions@github.com
       GIT_COMMITTER_NAME: nocap-bot
       GIT_COMMITTER_EMAIL: actions@github.com
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
@@ -40,11 +42,17 @@ jobs:
           restore-keys: cbb-past-
       - if: hashFiles('past.enc') != ''
         run: openssl enc -d -aes-256-cbc -pbkdf2 -pass env:CBBD_API_KEY -in past.enc | tar xz
+        env:
+          CBBD_API_KEY: ${{ secrets.CBBD_API_KEY }}
       - run: python scripts/backtest_cbb.py --ratings ratings.json
+        env:
+          CBBD_API_KEY: ${{ secrets.CBBD_API_KEY }}
       - if: steps.past.outputs.cache-hit != 'true'
         run: >
           tar cz --exclude "data/raw/cbb/${{ steps.season.outputs.season }}*" data/raw/cbb |
           openssl enc -aes-256-cbc -pbkdf2 -pass env:CBBD_API_KEY -out past.enc
+        env:
+          CBBD_API_KEY: ${{ secrets.CBBD_API_KEY }}
       - if: steps.past.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
@@ -58,11 +66,18 @@ jobs:
           echo '{"git":{"deploymentEnabled":false}}' > vercel.json
           git init -q -b ratings && git add . && git commit -qm "College basketball ratings"
           git push -q -f "$REMOTE" ratings
+        env:
+          REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
       # The record only grows: no force push, so a saved prediction cannot be replaced.
       - run: |
           git clone -q --depth 1 -b record "$REMOTE" record || git init -q -b record record
           echo '{"git":{"deploymentEnabled":false}}' > record/vercel.json
-          python scripts/record_cbb.py ratings.json record
+        env:
+          REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+      - run: python scripts/record_cbb.py ratings.json record
+      - run: |
           cd record && git add .
           git diff --cached --quiet || git commit -qm "College basketball, $(date -u +%F)"
           git push -q "$REMOTE" record
+        env:
+          REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}

@@ -2,6 +2,10 @@
   "schema_version": "0.1",
   "id": "mlb-ensemble",
   "version": "0.2.0",
+  "author": {
+    "name": "No Cap",
+    "url": "https://github.com/hburgoyne/nocap-sports"
+  },
   "summary": "Averages mlb-team-elo and mlb-runs-starters on the log-odds scale.",
   "sport": "baseball",
   "league": "MLB",

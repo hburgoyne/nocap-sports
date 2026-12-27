@@ -85,3 +85,18 @@ def test_tool_never_claims_certainty():
     ratings["teams"][0]["rating"] = 200
     result = predict_game("Duke", "Miami (OH)", "2026-12-27T18:00:00-05:00", now=NOW, ratings=ratings)
     assert [o["probability"] for o in result["outcomes"]] == pytest.approx([0.999, 0.001])
+
+
+def test_contributed_models_get_rows_and_a_broken_one_is_skipped(capsys):
+    def good(games):
+        return [(0.7, 0.6, 0.8)] * len(games)
+
+    def broken(games):
+        raise RuntimeError("secret raw data")
+
+    contributed = [("cbb-good", "0.1.0", good), ("cbb-broken", "0.1.0", broken)]
+    saved = record.predict_upcoming(pd.DataFrame([game(1, 5), game(2, 6)]), RATINGS, NOW, contributed)
+    assert set(saved["model"]) == {"cbb-team-ratings", "cbb-home-rate", "cbb-good"}
+    assert (saved[saved["model"] == "cbb-good"]["home_win_probability"] == 0.7).all()
+    printed = capsys.readouterr().out
+    assert "cbb-broken" in printed and "secret" not in printed

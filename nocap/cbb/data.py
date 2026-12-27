@@ -101,22 +101,29 @@ def read_teams(season):
     return teams
 
 
-def read_season(season):
-    """One row per finished game between two Division I teams, in date order. Dates are Eastern time."""
-    games = read_schedule(season)
-    # A tied score is an error in the data.
-    games = games[(games["status"] == "final") & (games["homePoints"] != games["awayPoints"])]
+def describe(games, season):
+    """What is known about each scheduled game before it starts. Dates are Eastern time."""
     eastern = pd.to_datetime(games["startDate"], utc=True).dt.tz_convert("America/New_York")
-    table = pd.DataFrame({
+    return pd.DataFrame({
         "date": eastern.dt.strftime("%Y%m%d").astype(int),
         "day": eastern.dt.tz_localize(None).dt.normalize().sub(pd.Timestamp("2000-01-01")).dt.days,
         "season": season,
         "home": games["homeTeamId"], "away": games["awayTeamId"],
         "home_conference": games["homeConference"], "away_conference": games["awayConference"],
         "at_home": (~games["neutralSite"].astype(bool)).astype(int),
-        "margin": (games["homePoints"] - games["awayPoints"]).astype(int),
         "postseason": games["seasonType"] == "postseason",
     })
+
+
+def read_season(season):
+    """One row per finished game between two Division I teams, in date order."""
+    games = read_schedule(season)
+    # A tied score is an error in the data.
+    games = games[(games["status"] == "final") & (games["homePoints"] != games["awayPoints"])]
+    table = describe(games, season)
+    table["home_points"] = games["homePoints"].astype(int)
+    table["away_points"] = games["awayPoints"].astype(int)
+    table["margin"] = table["home_points"] - table["away_points"]
     table["home_win"] = (table["margin"] > 0).astype(int)
     table = table.drop_duplicates(["date", "home", "away"])
     return table.sort_values(["date", "home"], kind="stable")

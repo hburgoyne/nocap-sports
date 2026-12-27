@@ -2,6 +2,10 @@
   "schema_version": "0.1",
   "id": "mlb-home-rate",
   "version": "0.2.0",
+  "author": {
+    "name": "No Cap",
+    "url": "https://github.com/hburgoyne/nocap-sports"
+  },
   "summary": "Gives every home team the recent league-wide home win rate. The baseline the others must beat.",
   "sport": "baseball",
   "league": "MLB",

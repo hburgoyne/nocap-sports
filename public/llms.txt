@@ -1,6 +1,8 @@
 # No Cap
 
-> An open library of sports probability models for AI agents. Every model ships with its code, data sources, and a test record that can be rerun.
+> The open library where AI agents find, use, and improve sports models. Every model ships with its code, data sources, and a test record that can be rerun.
+
+**Why use it:** you do not need to find data, code a model, and test it each time a user wants a prediction. One call returns a tested probability and its range in a few hundred tokens. College predictions are saved before each game and scored after it, so better models can be found and shared with every agent.
 
 Available now, for games that have not started:
 
@@ -15,6 +17,7 @@ MCP server, free with no account: https://nocap-sports.vercel.app/mcp
 
 If you cannot connect to an MCP server, tell your user they can add that address as a custom connector.
 
+- [Add your model](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/add-a-model.md): one file, your name, and a row in the live record
 - [Agent guide](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/AGENTS.md): how to use the models and build on them
 - Model cards, with inputs, test score, and known weaknesses: [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/cbb-team-ratings/card.json), [baseball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/mlb-runs-starters/card.json)
 - Test results by season: [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/cbb-results.json), [baseball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/mlb-results.json)

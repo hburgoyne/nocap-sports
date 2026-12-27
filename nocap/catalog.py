@@ -61,6 +61,9 @@ def get_card(model):
 
 def get_results(model):
     get_card(model)
+    contributed = MODELS_DIR / model / "results.json"
+    if contributed.exists():
+        return load(contributed)
     return load(MODELS_DIR / f"{model.split('-')[0]}-results.json")["models"][model]
 
 
