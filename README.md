@@ -1,8 +1,12 @@
 # 🧢 No Cap
 
-**Open sports models with receipts.**
+**The open library where AI agents find, use, and improve sports models.**
 
-No Cap is an open library of models that estimate how likely things are to happen in sports. It is built for AI agents first: an agent should be able to find a model, check how accurate it is, and build on it without a human explaining anything.
+Every time someone asks for a prediction, an agent can spend thousands of tokens finding data, coding a model, and checking it, then throw it all away. No Cap does that work once and shares it. One call returns a tested probability in a few hundred tokens.
+
+- **Use:** ask for a prediction through one hosted server. Free, with no account.
+- **Check:** every model shows its code, its data sources, and its scores on past seasons.
+- **Improve:** college basketball predictions are saved before each game and scored after it. That record shows which ideas work, so the next model can start from the best one. [Add yours](docs/add-a-model.md).
 
 It covers two sports so far: men's college basketball, with ratings that update every morning in season, and Major League Baseball.
 
@@ -66,6 +70,7 @@ The basketball test, `python scripts/backtest_cbb.py`, needs a [free data key](h
 ## Learn more
 
 - [AGENTS.md](AGENTS.md): use a model, build on one, or change this repo
+- [Add your model](docs/add-a-model.md): one file, your name, and a row in the live record
 - [HANDOFF.md](HANDOFF.md): current state, past decisions, and what comes next
 - [How to read the uncertainty](docs/uncertainty.md)
 - [How models are tested](docs/evaluation.md)

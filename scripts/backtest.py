@@ -70,6 +70,7 @@ def card(name, games, tested, summary, spread):
         "schema_version": "0.1",
         "id": name,
         "version": VERSION,
+        "author": {"name": "No Cap", "url": "https://github.com/hburgoyne/nocap-sports"},
         "summary": SUMMARIES[name],
         "sport": "baseball",
         "league": "MLB",

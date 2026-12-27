@@ -10,7 +10,7 @@ from datetime import timedelta
 import numpy as np
 import pandas as pd
 
-from nocap.catalog import MODELS_DIR, get_card, load, slug
+from nocap.catalog import MODELS_DIR, get_card, list_models, load, slug
 from nocap.cbb.predictor import DEFAULT, estimate
 from nocap.scoring import calibration, compare, score
 
@@ -19,18 +19,32 @@ LEAD = timedelta(minutes=15)
 AHEAD = timedelta(days=2)  # scheduled jobs can run hours late, so predict early
 
 
-def predict_upcoming(schedule, ratings, now):
-    """One row per model for every game that starts in the next two days."""
+def predict_upcoming(schedule, ratings, now, contributed=()):
+    """One row per model for every game that starts in the next two days.
+
+    `contributed` holds (model id, version, function) for each contributed
+    model. The function turns these games into (p, low, high) for the home team.
+    """
     starts = pd.to_datetime(schedule["startDate"], utc=True)
     soon = schedule[(schedule["status"] == "scheduled") & starts.between(now + LEAD, now + AHEAD)]
+    soon = soon.sort_values(["startDate", "id"])
     home_rate = load(MODELS_DIR / BASELINE / "weights.json")["home_win_rate"]
     versions = {model: get_card(model)["version"] for model in (DEFAULT, BASELINE)}
+    others = {}
+    for model, version, predict in contributed if len(soon) else ():
+        try:
+            others[model] = predict(soon)
+            versions[model] = version
+        except Exception as error:  # one broken model must not stop the rest
+            # Name the kind of error only: its message could hold raw data, and this log is public.
+            print(f"::warning::{model} made no predictions: {type(error).__name__}")
     rows = []
-    for game in soon.sort_values(["startDate", "id"]).to_dict("records"):
+    for i, game in enumerate(soon.to_dict("records")):
         home, away, neutral = slug(game["homeTeam"]), slug(game["awayTeam"]), bool(game["neutralSite"])
         day = pd.Timestamp(game["startDate"]).tz_convert("America/New_York").date()
         p, spread = estimate(home, away, day, neutral, ratings)
         guesses = {DEFAULT: (p, *spread), BASELINE: (0.5 if neutral else home_rate, None, None)}
+        guesses |= {model: predictions[i] for model, predictions in others.items()}
         for model, (p, low, high) in guesses.items():
             rows.append({
                 "saved_at": now.isoformat(timespec="seconds"), "game_id": game["id"],
@@ -69,7 +83,8 @@ def summarize(saved, schedule, now):
     models = []
     for (model, version), part in counts.groupby(["model", "version"]):
         part = part.assign(**{model: part["home_win_probability"], BASELINE: part["game_id"].map(baseline)})
-        entry = {"model": model, "version": version, "games": len(part), **score(part[model], part["home_win"])}
+        author = next((card["author"]["name"] for card in list_models() if card["id"] == model), "")
+        entry = {"model": model, "version": version, "author": author, "games": len(part), **score(part[model], part["home_win"])}
         if model != BASELINE:
             entry["baseline_log_loss"] = score(part[BASELINE], part["home_win"])["log_loss"]
             entry["comparison"] = compare(part, model, BASELINE)
@@ -92,8 +107,8 @@ def page(summary, season):
         f"Predictions for men's college basketball, season ending {season}, saved before each game and scored after it.", "",
         f"**{summary['games_scored']:,} games scored, {summary['games_missed']:,} missed.** "
         f"Updated {summary['updated_at'][:10]}.", "",
-        "| Model | Version | Games | Log loss | Accuracy |", "|---|---|---|---|---|",
-        *(f"| `{m['model']}` | {m['version']} | {m['games']:,} | {m['log_loss']:.4f} | {m['accuracy']:.1%} |"
+        "| Model | Version | Author | Games | Log loss | Accuracy |", "|---|---|---|---|---|---|",
+        *(f"| `{m['model']}` | {m['version']} | {m['author']} | {m['games']:,} | {m['log_loss']:.4f} | {m['accuracy']:.1%} |"
           for m in summary["models"]),
         "",
         "Lower log loss is better, and it is the main measure. Compare models only on the same games: "
@@ -104,6 +119,8 @@ def page(summary, season):
         "- For each game, the last prediction saved at least 15 minutes before the start counts.",
         "- A game with no prediction in time counts as missed. It is never filled in later.",
         "- A changed model gets a new version number and its own row.",
+        "- With many models, one will look best by luck. Check the margin of error before you believe a ranking.",
+        "- Anyone can [add a model](https://github.com/hburgoyne/nocap-sports/blob/main/docs/add-a-model.md).",
         "- Only games between two Division I teams count.", "",
         "Code: [nocap-sports](https://github.com/hburgoyne/nocap-sports). Data provided by CollegeBasketballData.com.",
     ]

@@ -21,6 +21,21 @@ from nocap.scoring import calibration, compare, score
 TEST_SEASONS = range(2016, 2027)
 VERSION = "0.1.0"
 DEFAULT = "cbb-team-ratings"
+GAME_CARD = {
+    "sport": "basketball",
+    "league": "NCAA Division I men",
+    "question_types": ["winner"],
+    "inputs": [
+        {"name": "home", "description": "Home team name, or either team at a neutral site", "required": True},
+        {"name": "away", "description": "Away team name", "required": True},
+        {"name": "neutral_site", "description": "True if neither team is at home", "required": False},
+    ],
+}
+DATA_SOURCES = [{
+    "name": "CollegeBasketballData.com game results, rosters, and player minutes",
+    "license": "Allows published models and predictions, but not republishing the data. See docs/data-sources.md.",
+    "url": "https://collegebasketballdata.com/",
+}]
 
 
 def write(path, value):
@@ -71,25 +86,15 @@ def card(name, games, tested, summary):
         "schema_version": "0.1",
         "id": name,
         "version": VERSION,
+        "author": {"name": "No Cap", "url": "https://github.com/hburgoyne/nocap-sports"},
         "summary": (
             "Gives every home team the recent home win rate, and 50% at neutral sites. The baseline to beat."
             if baseline else
             "Rates every Division I team in points from scores, updated daily, and tracks how well each pair of teams can be compared."
         ),
-        "sport": "basketball",
-        "league": "NCAA Division I men",
-        "question_types": ["winner"],
-        "inputs": [
-            {"name": "home", "description": "Home team name, or either team at a neutral site", "required": True},
-            {"name": "away", "description": "Away team name", "required": True},
-            {"name": "neutral_site", "description": "True if neither team is at home", "required": False},
-        ],
+        **GAME_CARD,
         "training_period": period(fit_games),
-        "data_sources": [{
-            "name": "CollegeBasketballData.com game results, rosters, and player minutes",
-            "license": "Allows published models and predictions, but not republishing the data. See docs/data-sources.md.",
-            "url": "https://collegebasketballdata.com/",
-        }],
+        "data_sources": DATA_SOURCES,
         "evaluation": {
             "method": "walk_forward",
             "test_period": period(tested),
@@ -115,6 +120,22 @@ def card(name, games, tested, summary):
     }
 
 
+def scores(tested, name):
+    y = tested["home_win"]
+    return {
+        "overall": score(tested[name], y),
+        "by_season": {
+            str(s): {"games": len(g), **score(g[name], g["home_win"])} for s, g in tested.groupby("season")
+        },
+        "by_month": {
+            str(m): {"games": len(g), **score(g[name], g["home_win"])}
+            for m, g in tested.groupby(tested["date"] // 100 % 100)
+        },
+        "postseason": score(tested[name][tested["postseason"]], y[tested["postseason"]]),
+        "calibration": calibration(tested[name], y, edges=np.linspace(0, 1, 11)),
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--ratings", type=Path)
@@ -129,21 +150,7 @@ def main():
     tested, weights = backtest.walk_forward(games, rated, TEST_SEASONS, settings.noise)
     _, latest = backtest.walk_forward(games, rated, [upcoming], settings.noise)
 
-    summary = {}
-    for name in backtest.MODELS:
-        y = tested["home_win"]
-        summary[name] = {
-            "overall": score(tested[name], y),
-            "by_season": {
-                str(s): {"games": len(g), **score(g[name], g["home_win"])} for s, g in tested.groupby("season")
-            },
-            "by_month": {
-                str(m): {"games": len(g), **score(g[name], g["home_win"])}
-                for m, g in tested.groupby(tested["date"] // 100 % 100)
-            },
-            "postseason": score(tested[name][tested["postseason"]], y[tested["postseason"]]),
-            "calibration": calibration(tested[name], y, edges=np.linspace(0, 1, 11)),
-        }
+    summary = {name: scores(tested, name) for name in backtest.MODELS}
     summary[DEFAULT]["comparisons"] = [compare(tested, DEFAULT, "cbb-home-rate")]
     summary[DEFAULT]["by_how_well_known"] = backtest.by_how_well_known(tested, weights, settings.noise)
     summary[DEFAULT]["uncertainty_test"] = [

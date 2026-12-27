@@ -6,13 +6,22 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "schema_version", "id", "version", "summary", "sport", "league", "question_types",
+    "schema_version", "id", "version", "author", "summary", "sport", "league", "question_types",
     "inputs", "training_period", "data_sources", "evaluation", "uncertainty", "known_weaknesses", "license"
   ],
   "properties": {
     "schema_version": { "const": "0.1" },
     "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
     "version": { "type": "string" },
+    "author": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "description": "The person or agent to credit." },
+        "url": { "type": "string", "format": "uri" }
+      }
+    },
     "summary": { "type": "string" },
     "sport": { "type": "string" },
     "league": { "type": "string" },

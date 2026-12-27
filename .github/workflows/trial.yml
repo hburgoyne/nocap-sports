@@ -1,0 +1,73 @@
+name: Trial
+
+on:
+  push:
+    branches: [add-models]
+
+permissions:
+  contents: read
+
+concurrency: trial
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Contributed models run in this job, so the data key and the token are given
+    # only to the steps that need them.
+    env:
+      GIT_AUTHOR_NAME: nocap-bot
+      GIT_AUTHOR_EMAIL: actions@github.com
+      GIT_COMMITTER_NAME: nocap-bot
+      GIT_COMMITTER_EMAIL: actions@github.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      - id: season
+        run: echo "season=$(( $(date +%Y) + ($(date +%-m) >= 7) ))" >> "$GITHUB_OUTPUT"
+
+      # Past seasons are saved so that each run costs only seven API calls. The
+      # copy is encrypted because other people's workflows can read caches.
+      - id: past
+        uses: actions/cache/restore@v4
+        with:
+          path: past.enc
+          key: cbb-past-${{ steps.season.outputs.season }}
+          restore-keys: cbb-past-
+      - if: hashFiles('past.enc') != ''
+        run: openssl enc -d -aes-256-cbc -pbkdf2 -pass env:CBBD_API_KEY -in past.enc | tar xz
+        env:
+          CBBD_API_KEY: ${{ secrets.CBBD_API_KEY }}
+      - run: python scripts/backtest_cbb.py --ratings ratings.json
+        env:
+          CBBD_API_KEY: ${{ secrets.CBBD_API_KEY }}
+      - if: steps.past.outputs.cache-hit != 'true'
+        run: >
+          tar cz --exclude "data/raw/cbb/${{ steps.season.outputs.season }}*" data/raw/cbb |
+          openssl enc -aes-256-cbc -pbkdf2 -pass env:CBBD_API_KEY -out past.enc
+        env:
+          CBBD_API_KEY: ${{ secrets.CBBD_API_KEY }}
+      - if: steps.past.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: past.enc
+          key: cbb-past-${{ steps.season.outputs.season }}
+
+      - run: |
+          python scripts/test_model.py my_elo > practice.txt; time python scripts/test_model.py my_elo --final > final.txt
+          python scripts/backtest_cbb.py > /dev/null; echo "::notice::ours changed: $(git diff --name-only nocap/models | tr '\n' ' ')."
+          for f in practice final; do echo "::notice::$f $(tr '\n' '|' < $f.txt)"; done
+          sed -i 's/timedelta(days=2)/timedelta(days=5)/' nocap/cbb/record.py
+          mkdir rec; echo "::notice::$(python scripts/record_cbb.py ratings.json rec | tail -1)"
+          python - <<'P'
+          import pandas as pd,glob
+          d=pd.read_csv(glob.glob('rec/cbb/*/*.csv')[0]); w=d.pivot(index='game_id',columns='model',values='home_win_probability')
+          print('::notice::',d.model.value_counts().to_dict(),'corr',round(w['cbb-my-elo'].corr(w['cbb-team-ratings']),3),'ranges ok',bool((d.dropna().low_80<=d.dropna().home_win_probability).all()))
+          P
+          echo "def broken(" > nocap/cbb/community/broken.py; mkdir -p nocap/models/cbb-broken; sed 's/cbb-my-elo/cbb-broken/' nocap/models/cbb-my-elo/card.json > nocap/models/cbb-broken/card.json
+          rm -rf rec; mkdir rec; python scripts/record_cbb.py ratings.json rec | grep -v "^$" | tail -2 | sed 's/^::warning::/::notice::warned /'

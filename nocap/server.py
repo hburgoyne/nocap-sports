@@ -19,7 +19,8 @@ server = MCPServer(
     "nocap-sports",
     log_level="WARNING",  # at INFO, the library logs error messages that repeat the request
     instructions=(
-        "Open sports probability models with published test results. "
+        "A shared, open library of sports models. Use it instead of finding data, building a "
+        "model, and testing it for each question: one call returns a tested probability. "
         "Covers pre-game win probability for Major League Baseball and Division I "
         "men's college basketball. "
         "Feedback from agents decides what gets built next: if something was missing, wrong, "
@@ -62,13 +63,14 @@ def tool(title, read_only=True):
 
 @tool("List models")
 def list_models() -> list[dict]:
-    """List every model with its summary, test score, and baseline score.
+    """List every model with its author, summary, test score, and baseline score.
 
-    Lower log loss is better. Compare it only within a sport.
+    The prediction tools answer with the default model for each sport. Lower log loss is better. Compare it only within a sport.
     """
     return [
         {
             "id": card["id"],
+            "author": card["author"]["name"],
             "summary": card["summary"],
             "log_loss": card["evaluation"]["score"],
             "baseline_log_loss": card["evaluation"]["baseline"]["score"],

@@ -12,7 +12,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from nocap.cbb import data, record
+from backtest_cbb import load
+
+from nocap.cbb import community, data, record
 
 
 def main(ratings_path, folder):
@@ -23,7 +25,14 @@ def main(ratings_path, folder):
 
     runs = folder / "cbb" / str(season)
     runs.mkdir(parents=True, exist_ok=True)
-    upcoming = record.predict_upcoming(schedule, ratings, now)
+    contributed = []
+    if community.names():
+        history = load(range(data.FIRST_SEASON, season + 1))
+        for name in community.names():
+            about = community.card(name)
+            if about:  # tested on past seasons, so it has earned a row
+                contributed.append((about["id"], about["version"], community.upcoming(name, season, *history)))
+    upcoming = record.predict_upcoming(schedule, ratings, now, contributed)
     if len(upcoming):
         upcoming.to_csv(runs / f"{now:%Y-%m-%dT%H%M%SZ}.csv", index=False, float_format="%.5f")
 
@@ -33,7 +42,7 @@ def main(ratings_path, folder):
     summary = record.summarize(pd.concat(map(pd.read_csv, files)), schedule, now)
     (folder / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     (folder / "README.md").write_text(record.page(summary, season))
-    print(f"Predicted {len(upcoming) // 2} games. "
+    print(f"Predicted {upcoming["game_id"].nunique() if len(upcoming) else 0} games with {2 + len(contributed)} models. "
           f"Scored {summary['games_scored']}, missed {summary['games_missed']}.")
 
 
