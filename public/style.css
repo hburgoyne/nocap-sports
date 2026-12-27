@@ -1,5 +1,5 @@
 @font-face { font-family: Archivo; src: url(/fonts/archivo.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
-:root { color-scheme: light dark; --forest: #1f4d36; --pale: #dcebe0; --mist: #a9c6b3; --page: #f3f7f4; --panel: #fff; --ink: #15241b; --soft: #52675a; --line: #cfdcd3; --accent: #1f4d36; --band: #b4d0be; --on: #fff; }
+:root { color-scheme: light dark; --forest: #1f4d36; --pale: #dcebe0; --mist: #a9c6b3; --page: #f3f7f4; --panel: #fff; --ink: #15241b; --soft: #52675a; --line: #cfdcd3; --accent: #1f4d36; --band: #b4d0be; --on: #fff; --next: #c3e3ce; }
 @media (prefers-color-scheme: dark) { :root { --page: #0f1a14; --panel: #17261d; --ink: #e6efe9; --soft: #a0b5a7; --line: #2b3f33; --accent: #9ccbad; --band: #35614a; --on: #0f1a14; } }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.6 Archivo, system-ui, sans-serif; }
@@ -31,6 +31,7 @@ button:hover { opacity: .88; }
 button:disabled { opacity: .6; cursor: default; }
 .hero input { color: #fff; background: #173c2a; border-color: #7fa68d; }
 .hero button { color: var(--forest); }
+.join button { color: #fff; background: transparent; border: 1px solid #7fa68d; }
 .hero label, .hero .label { margin-bottom: 8px; }
 .row { display: flex; gap: 8px; max-width: 460px; }
 .row input { flex: 1; min-width: 0; margin: 0; }
@@ -47,13 +48,13 @@ button:disabled { opacity: .6; cursor: default; }
 .between { margin: 0 0 2px; font-size: 19px; }
 .when { margin: 0 0 14px; color: var(--mist); font-size: 16px; }
 .field { display: block; width: 100%; height: clamp(230px, 39svh, 380px); margin: 0 0 8px; cursor: crosshair; touch-action: pan-y; }
-.field .hit { fill: transparent; }
 .field .band { fill: #6fa588; opacity: .5; }
 .field .tick { fill: #dcebe0; }
-.field .next .band { fill: #cfe6d6; opacity: .8; }
-.field .next .tick { fill: #1f4d36; }
-.field .on .band { fill: #fff; opacity: 1; }
-.field .on .tick { fill: #1f4d36; }
+.field .next .band { fill: var(--next); stroke: var(--next); stroke-width: 1.5px; vector-effect: non-scaling-stroke; opacity: 1; }
+.field .on .band { fill: #fff; stroke: #fff; stroke-width: 5px; vector-effect: non-scaling-stroke; opacity: 1; }
+.field .next .tick, .field .on .tick { fill: var(--forest); }
+.hint b { color: var(--next); font-weight: 750; }
+.field .hit { fill: transparent; }
 .hint { margin: 10px 0 0; color: var(--mist); font-size: 15px; }
 .range { position: relative; height: 30px; margin: 14px 0 6px; border-bottom: 1px solid var(--line); background: linear-gradient(var(--line), var(--line)) 50% 100% / 1px 100% no-repeat; }
 .range i { position: absolute; inset: 7px auto 7px calc(var(--low) * 1%); width: calc((var(--high) - var(--low)) * 1%); background: var(--band); }

@@ -19,12 +19,8 @@
     <div class="intro">
       <h1>Open sports models for AI agents</h1>
       <p class="sub">Your agent shouldn’t have to find data, build a model, and test it for every prediction. Here, it’s one call.</p>
-      <form>
-        <label for="email">Get an email when we add new models</label>
-        <div class="row"><input id="email" name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com" required><button>Sign up</button></div>
-        <div class="trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
-        <p class="sent" role="status"></p>
-      </form>
+      <p class="label">Connect your agent, free</p>
+      <div class="connect"><code id="address">https://nocap-sports.vercel.app/mcp</code><button id="copy" type="button">Copy</button></div>
     </div>
     <div class="demo">
       <p class="ask" id="ask"></p>
@@ -33,11 +29,15 @@
       <p class="when" id="when"></p>
       <svg class="field" preserveAspectRatio="none" aria-hidden="true"></svg>
       <div class="scale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
-      <p class="hint" id="hint"></p>
+      <p class="hint">Each line is an upcoming <span id="made-up">or hypothetical </span>game<span id="next">, <b>bold lines</b> are next</span></p>
     </div>
     <div class="join">
-      <p class="label">Or connect your agent now, free</p>
-      <div class="connect"><code id="address">https://nocap-sports.vercel.app/mcp</code><button id="copy" type="button">Copy</button></div>
+      <form>
+        <label for="email">Or get an email when we add new models</label>
+        <div class="row"><input id="email" name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com" required><button>Sign up</button></div>
+        <div class="trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+        <p class="sent" role="status"></p>
+      </form>
     </div>
   </div>
 </main>

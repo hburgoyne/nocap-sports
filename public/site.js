@@ -59,19 +59,19 @@ function draw({ lines, featured }) {
     if (!lines[i]) return;
     field.querySelector(".on")?.classList.remove("on");
     rows[i].classList.add("on");
+    field.append(rows[i]); // draw it on top
     const { claim, p, low, high, date } = lines[i];
     const day = date && new Date(`${date}T12:00`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
     show("ask", `“How likely is ${claim}?”`);
     show("p", `${Math.round(p)}%`);
     show("between", `Likely between ${Math.round(low)}% and ${Math.round(high)}%`);
-    show("when", day || "Not on the schedule");
+    show("when", day || "Hypothetical matchup");
   };
   const point = (event) => pick(rows.indexOf(event.target.closest("g")));
   field.addEventListener("pointermove", point);
   field.addEventListener("pointerdown", point);
-  show("hint", lines.some((line) => line.recorded)
-    ? "Each line is a game. We score the bright ones next. Touch any line."
-    : "Each line is a matchup. Touch one to see its chances.");
+  document.getElementById("made-up").hidden = lines.every((line) => line.date);
+  document.getElementById("next").hidden = !lines.some((line) => line.recorded);
   pick(featured);
   field.closest(".demo").classList.add("ready");
 }
