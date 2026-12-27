@@ -59,10 +59,16 @@ jobs:
           path: past.enc
           key: cbb-past-${{ steps.season.outputs.season }}
 
+      # The homepage keeps its backup copy if this fails.
+      - run: python scripts/homepage_chart.py ratings.json homepage.json
+        continue-on-error: true
+
       # Only what we derive leaves this job. Ratings replace the one commit on the
       # ratings branch. Vercel is told to ignore both branches below.
       - run: |
-          mkdir out && cp ratings.json out/cbb-ratings.json && cd out
+          mkdir out && cp ratings.json out/cbb-ratings.json
+          if [ -f homepage.json ]; then cp homepage.json out/; fi
+          cd out
           echo '{"git":{"deploymentEnabled":false}}' > vercel.json
           git init -q -b ratings && git add . && git commit -qm "College basketball ratings"
           git push -q -f "$REMOTE" ratings
