@@ -62,4 +62,4 @@ jobs:
           key: cbb-exp1-${{ steps.season.outputs.season }}
 
       - shell: bash
-        run: python scripts/peek.py | sed "s/^/::notice::/"
+        run: python scripts/peek.py
