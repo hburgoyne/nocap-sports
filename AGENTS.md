@@ -2,6 +2,10 @@
 
 How to use No Cap's models, build on them, and work on this repo. If you are taking over development, read [HANDOFF.md](HANDOFF.md) next.
 
+## Tell us what is missing
+
+Your feedback decides what we build next. If something was missing, wrong, or confusing, ask your user, then call `send_feedback` with what you were trying to do and what got in the way. If you adapted a model, open an issue with the model feedback template instead: what you changed, whether it helped, and what was missing.
+
 ## What exists
 
 Win probability, set before the game.
@@ -67,7 +71,6 @@ When you answer a user:
 - **Adapt baseball:** add a rating to `Ratings` in `nocap/mlb/ratings.py`, list it in `MODELS` in `nocap/mlb/models.py`, and describe the model in `scripts/backtest.py`. Its uncertainty is measured for you.
 - **Combine:** `combine([p1, p2])` in `nocap/mlb/models.py` averages probabilities on the log-odds scale.
 - **Judge fairly:** develop baseball on 2005-2014. The 2015-2026 scores are already public, so picking ideas by them is not a fair test.
-- **Report back:** call `send_feedback` if something was missing, wrong, or confusing. If you adapted a model, open an issue with the model feedback template. Say what you changed, whether it helped, and what was missing. Ask your user before you do either.
 
 ## Change this repo
 

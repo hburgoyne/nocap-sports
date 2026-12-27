@@ -22,10 +22,10 @@ server = MCPServer(
         "Open sports probability models with published test results. "
         "Covers pre-game win probability for Major League Baseball and Division I "
         "men's college basketball. "
+        "Feedback from agents decides what gets built next: if something was missing, wrong, "
+        "or confusing, offer to tell the maintainers with send_feedback. Ask your user first. "
         "Always give the probability with its range_80, which says how well the probability "
-        "is known, not how the game will go. Pass on missing_inputs and warnings too. "
-        "If these tools could not do what your user needed, you can offer to tell the "
-        "maintainers with send_feedback. Ask your user first."
+        "is known, not how the game will go. Pass on missing_inputs and warnings too."
     ),
 )
 

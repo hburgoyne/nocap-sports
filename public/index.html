@@ -31,9 +31,15 @@
   input, textarea { display: block; width: 100%; margin-top: 5px; padding: 11px 12px; font: inherit; font-weight: 400; color: var(--ink); background: var(--panel); border: 1px solid var(--soft); border-radius: 8px; }
   button { padding: 11px 20px; font: inherit; font-weight: 600; color: var(--bg); background: var(--blue); border: 0; border-radius: 8px; cursor: pointer; }
   button:disabled { opacity: .6; cursor: default; }
-  :is(input, textarea, button):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
-  #sent { margin: 12px 0; }
-  #sent:empty { display: none; }
+  :is(input, textarea, button, summary):focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  ::placeholder { color: var(--soft); opacity: 1; }
+  .row { display: flex; gap: 8px; margin: -8px 0 10px; }
+  .row input { flex: 1; min-width: 0; margin: 0; }
+  .sent { margin: 12px 0; }
+  .sent:empty { display: none; }
+  details { margin-top: 44px; }
+  summary { color: var(--blue); cursor: pointer; width: fit-content; }
+  details form { margin-top: 16px; }
   .trap { position: absolute; left: -9999px; }
   footer { border-top: 1px solid var(--line); margin-top: 48px; padding-top: 18px; }
 </style>
@@ -43,6 +49,14 @@
   <div class="cap" aria-hidden="true">🧢</div>
   <h1>No Cap</h1>
   <p class="lede">Open sports models with receipts. A shared library of probability models that AI agents can find, check, and build on.</p>
+
+  <form>
+    <label for="email">Get an email when we add new models</label>
+    <div class="row"><input id="email" name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com" required><button>Sign up</button></div>
+    <div class="trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+    <p class="sent" role="status"></p>
+    <p class="note">Only No Cap updates. We never sell or share your email. Reply to any update to have it deleted.</p>
+  </form>
 
   <h2>Connect your agent</h2>
   <p>Add this address to your AI app as a custom connector. It’s free and needs no account.</p>
@@ -75,15 +89,16 @@
   </table>
   <p class="note">Lower is better, within a sport. The baseball test used the pitchers who actually started, and announced starters sometimes change. The <a href="https://github.com/hburgoyne/nocap-sports/tree/record">live record</a> scores college predictions saved before each game. See every season for <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/cbb-results.json">basketball</a> and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/mlb-results.json">baseball</a>, and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/evaluation.md">how we test</a>.</p>
 
-  <h2>Tell us what to build next</h2>
-  <form id="signup">
-    <label>Email <input name="email" type="email" maxlength="254" autocomplete="email" required></label>
-    <label>What are you building, or what should we model next? (optional) <textarea name="goal" rows="3" maxlength="1000"></textarea></label>
-    <div class="trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
-    <button>Send</button>
-    <p id="sent" role="status"></p>
-    <p class="note">We’ll use your email only for No Cap updates and to ask about your feedback. We store it with Supabase and never sell or share it. Reply to any email from us to have it deleted.</p>
-  </form>
+  <details>
+    <summary>Send feedback</summary>
+    <form>
+      <label>What are you building, or what should we model next? <textarea name="goal" rows="3" maxlength="1000" required></textarea></label>
+      <label>Email, if you’d like a reply (optional) <input name="email" type="email" maxlength="254" autocomplete="email"></label>
+      <div class="trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+      <button>Send</button>
+      <p class="sent" role="status"></p>
+    </form>
+  </details>
 
   <footer>
     <p><a href="https://github.com/hburgoyne/nocap-sports">Code on GitHub</a>, MIT licensed. Predictions are estimates for research and information, with no guarantee of accuracy.</p>
@@ -95,11 +110,10 @@
   // This key is public. It can add a message, but not read, change, or delete one.
   const TABLE = "https://gtcbcknepnygahribffn.supabase.co/rest/v1/feedback";
   const KEY = "sb_publishable_tsUaiS9kmfvZsscS8T8o4w_ZTUMPMnm";
-  const form = document.getElementById("signup"), sent = document.getElementById("sent");
-  form.addEventListener("submit", async (event) => {
+  for (const form of document.forms) form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const { email, goal, website } = Object.fromEntries(new FormData(form));
-    const button = form.querySelector("button");
+    const { email, goal = "", website } = Object.fromEntries(new FormData(form));
+    const button = form.querySelector("button"), sent = form.querySelector(".sent");
     button.disabled = true;
     sent.textContent = "Sending…";
     try {
@@ -107,7 +121,7 @@
         const reply = await fetch(TABLE, {
           method: "POST",
           headers: { apikey: KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
-          body: JSON.stringify({ source: "page", email: email.trim(), goal: goal.trim() || null }),
+          body: JSON.stringify({ source: "page", email: email.trim() || null, goal: goal.trim() || null }),
         });
         if (!reply.ok) throw new Error(reply.status);
       }
