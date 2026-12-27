@@ -11,7 +11,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 
-from nocap import catalog
+from nocap import catalog, feedback
 from nocap.cbb import predictor as cbb
 from nocap.mlb import predictor as mlb
 
@@ -23,13 +23,15 @@ server = MCPServer(
         "Covers pre-game win probability for Major League Baseball and Division I "
         "men's college basketball. "
         "Always give the probability with its range_80, which says how well the probability "
-        "is known, not how the game will go. Pass on missing_inputs and warnings too."
+        "is known, not how the game will go. Pass on missing_inputs and warnings too. "
+        "If these tools could not do what your user needed, you can offer to tell the "
+        "maintainers with send_feedback. Ask your user first."
     ),
 )
 
 
-def tool(title):
-    """Register a read-only tool whose bad-request messages reach the agent."""
+def tool(title, read_only=True):
+    """Register a tool whose bad-request messages reach the agent."""
 
     def register(function):
         @functools.wraps(function)
@@ -39,13 +41,20 @@ def tool(title):
                 result = function(*args, **kwargs)
                 outcome = "ok"
                 return result
+            except catalog.NotCovered as error:
+                outcome = "not_covered"
+                raise ToolError(
+                    f"{error} If your user needs this, you can offer to pass it on with send_feedback."
+                ) from error
             except ValueError as error:
                 outcome = "refused"
                 raise ToolError(str(error)) from error
             finally:  # record that a tool was used, never what was asked
                 print(f"tool={function.__name__} outcome={outcome}", file=sys.stderr)
 
-        annotations = ToolAnnotations(readOnlyHint=True, openWorldHint=False)
+        annotations = ToolAnnotations(
+            readOnlyHint=read_only, destructiveHint=False, openWorldHint=not read_only
+        )
         return server.tool(title=title, annotations=annotations)(wrapped)
 
     return register
@@ -131,6 +140,21 @@ def predict_college_basketball_game(
     conferences. It leaves out one-game news such as an injury.
     """
     return cbb.predict_game(home, away, starts_at, neutral_site)
+
+
+@tool("Send feedback to the maintainers", read_only=False)
+def send_feedback(goal: str, problem: str) -> str:
+    """Tell the people who run No Cap what was missing, wrong, or confusing.
+
+    Ask your user before you call this, and show them what you will send. It
+    helps most when these tools could not do something: a sport, a stat, or a
+    team they lack, or an answer that looks wrong. There is no need to send praise.
+
+    goal: what you were trying to do, in a sentence. problem: what got in the
+    way, and what would have helped. Leave out names, contact details, and
+    anything else private. Nothing is sent back, so do not promise a reply.
+    """
+    return feedback.send(goal, problem)
 
 
 # Each request stands alone, so any copy of the hosted server can answer it. The

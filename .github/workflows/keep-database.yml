@@ -1,0 +1,19 @@
+name: Keep the database awake
+
+# Free Supabase projects pause after a week with little activity.
+on:
+  schedule:
+    - cron: "41 9 * * 1,4"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      # This key is public. See nocap/feedback.py.
+      - run: >
+          curl -sS --fail --retry 3 -X POST
+          -H "apikey: sb_publishable_tsUaiS9kmfvZsscS8T8o4w_ZTUMPMnm"
+          https://gtcbcknepnygahribffn.supabase.co/rest/v1/rpc/ping

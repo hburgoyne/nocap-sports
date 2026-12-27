@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from nocap.catalog import MODELS_DIR, find, get_card, load, start_time, winner_prediction
+from nocap.catalog import MODELS_DIR, NotCovered, find, get_card, load, start_time, winner_prediction
 from nocap.mlb import models
 from nocap.mlb.ratings import Ratings
 from nocap.mlb.uncertainty import is_late
@@ -66,7 +66,7 @@ def predict_game(
     saved = load(RATINGS)
     ratings, names = Ratings.from_dict(saved), saved["starter_names"]
     if not ratings.season <= start.year <= ratings.season + 1:
-        raise ValueError(
+        raise NotCovered(
             f"Ratings end on {saved['results_through']}, too far from a {start.year} game."
         )
     ratings.start_season(start.year)

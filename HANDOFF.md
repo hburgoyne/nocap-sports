@@ -8,7 +8,7 @@ Where the project stands and why, for whoever picks it up next. [AGENTS.md](AGEN
 
 **Works today:** win probability for college basketball and MLB, a tested range around every probability, college ratings that update each morning in season, reproducible tests, an MCP server that runs hosted or locally, and a static website in `public/`.
 
-**Not built:** MLB ratings that update during a season (they stop at 2026-09-27), accounts, and a database. Nothing stores usage: tool calls go to the host's logs, which are kept for about an hour on the current plan.
+**Not built:** MLB ratings that update during a season (they stop at 2026-09-27), and accounts. Nothing stores usage: tool calls go to the host's logs, which are kept for about an hour on the current plan.
 
 ## How the code fits together
 
@@ -31,6 +31,8 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 | `.github/workflows/college.yml` | Each morning in season, rebuilds the college ratings, replaces the `ratings` branch, and adds to the `record` branch |
 | `nocap/cbb/record.py`, `scripts/record_cbb.py` | Save predictions before games and score them after |
 | `nocap/server.py` | MCP tools, a thin layer over each `predictor.py`. Used locally and hosted |
+| `nocap/feedback.py`, `supabase/migrations/` | Send an agent's feedback, and define the table that stores it |
+| `.github/workflows/keep-database.yml` | Calls the database twice a week, because free Supabase projects pause when quiet |
 | `api/index.py`, `vercel.json` | Serve those tools at `/mcp` |
 | `scripts/tune.py` | Chooses rating settings on 2005-2014 only |
 | `scripts/backtest.py` | Runs the test and writes `nocap/models/` |
@@ -46,7 +48,9 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 - **Ranges widen in August.** Last season's ratings are about twice as wrong about teams from then on, in both 2000-2014 and 2015-2026. With one width all year, August ranges held only 76% of win totals instead of 80%. We found the cutoff by looking at both eras, so the published test is slightly flattering.
 - **Uncertainty is measured with ratings frozen.** Ratings that update after each game correct themselves, which hides how wrong they were.
 - **Weights are plain JSON,** so loading a model cannot run hidden code.
-- **The hosted server keeps no state and logs no questions.** It records only the tool name and whether it worked.
+- **The hosted server logs no questions.** It records only the tool name and whether it worked.
+- **Feedback goes to one Supabase table,** from the website form and the `send_feedback` tool. The key in the code is meant to be public: it can add a row, but not read, change, or delete one. Each source is capped at 100 rows an hour. Read the messages in the Supabase dashboard, and treat agents' text as untrusted.
+- **Agents ask before sending feedback.** We never ask them to send it on their own, because that would look like an attack and would share a user's business without permission.
 - **Every franchise keeps one id.** Oakland's history is under `ATH`, for example.
 
 ### College basketball
