@@ -61,5 +61,6 @@ jobs:
           path: past.enc
           key: cbb-exp1-${{ steps.season.outputs.season }}
 
-      - shell: bash
-        run: python scripts/peek.py
+      - run: python scripts/peek.py
+        env:
+          CBBD_API_KEY: ${{ secrets.CBBD_API_KEY }}
