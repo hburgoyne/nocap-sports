@@ -35,16 +35,51 @@ for (const form of document.forms) form.addEventListener("submit", async (event)
   button.disabled = false;
 });
 
-// On the homepage, point at a line in the chart to see that team's answer.
+// The homepage chart. The morning job picks the games (nocap/cbb/chart.py). The
+// copy saved in the page is used if today's cannot be loaded.
 const field = document.querySelector(".field");
-const pick = (event) => {
-  const line = event.target.closest("g");
-  if (!line) return;
-  field.querySelector(".on")?.classList.remove("on");
-  line.classList.add("on");
-  for (const [id, value] of [["team", line.dataset.team], ["p", `${line.dataset.p}%`], ["low", line.dataset.low], ["high", line.dataset.high]]) {
-    document.getElementById(id).textContent = value;
-  }
-};
-field?.addEventListener("pointermove", pick);
-field?.addEventListener("pointerdown", pick);
+const TODAY = "https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/homepage.json";
+
+function draw({ lines, featured }) {
+  const step = 6, show = (id, text) => { document.getElementById(id).textContent = text; };
+  const add = (parent, name, attributes) => {
+    const node = document.createElementNS("http://www.w3.org/2000/svg", name);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+    return parent.appendChild(node);
+  };
+  field.setAttribute("viewBox", `0 0 100 ${lines.length * step}`);
+  const rows = lines.map((line, i) => {
+    const row = add(field, "g", { transform: `translate(0 ${i * step})`, class: line.recorded ? "next" : "" });
+    add(row, "rect", { class: "hit", width: 100, height: step });
+    add(row, "rect", { class: "band", x: line.low, y: 1, width: line.high - line.low, height: step - 2 });
+    add(row, "rect", { class: "tick", x: line.p - 0.4, width: 0.8, height: step });
+    return row;
+  });
+  const pick = (i) => {
+    if (!lines[i]) return;
+    field.querySelector(".on")?.classList.remove("on");
+    rows[i].classList.add("on");
+    field.append(rows[i]); // draw it on top
+    const { claim, p, low, high, date } = lines[i];
+    const day = date && new Date(`${date}T12:00`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+    show("ask", `“How likely is ${claim}?”`);
+    show("p", `${Math.round(p)}%`);
+    show("between", `Likely between ${Math.round(low)}% and ${Math.round(high)}%`);
+    show("when", day || "Hypothetical matchup");
+  };
+  const point = (event) => pick(rows.indexOf(event.target.closest("g")));
+  field.addEventListener("pointermove", point);
+  field.addEventListener("pointerdown", point);
+  document.getElementById("made-up").hidden = lines.every((line) => line.date);
+  document.getElementById("next").hidden = !lines.some((line) => line.recorded);
+  pick(featured);
+  field.closest(".demo").classList.add("ready");
+}
+
+if (field) {
+  const backup = () => JSON.parse(document.getElementById("backup").textContent);
+  fetch(TODAY, { signal: AbortSignal.timeout(2500) })
+    .then((reply) => (reply.ok ? reply.json() : backup()))
+    .catch(backup)
+    .then(draw);
+}
