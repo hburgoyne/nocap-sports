@@ -75,13 +75,14 @@ def load(seasons):
 
 def publish_ratings(folder):
     """Today's ratings from each of our models, one file each."""
-    today = datetime.now(timezone.utc).date()
-    season = data.current_season(today)
+    now = datetime.now(timezone.utc)
+    season = data.current_season(now)
     history = games, _, _ = load(range(data.FIRST_SEASON, season + 1))
     names, through = data.read_teams(season), iso(int(games["date"].max()))
+    upcoming = data.upcoming(season, now)
     folder.mkdir(exist_ok=True)
     for model, settings in SETTINGS.items():
-        if not runs_on(model, today):
+        if not runs_on(model, now.date()):
             continue
         _, ratings = backtest.rate(*history, settings)
         if ratings.season != season:
@@ -90,7 +91,9 @@ def publish_ratings(folder):
             "credit": "Data provided by CollegeBasketballData.com.",
             "model": model,
             "season": season,
+            "updated_at": now.isoformat(timespec="seconds"),
             "results_through": through,
+            "upcoming": upcoming,
             "teams": [{"id": slug(names[t]["name"]), **names[t], "rating": round(float(ratings.rating[i]), 2),
                        "home_edge": round(float(ratings.home_edge(t)), 2)} for t, i in ratings.index.items()],
             # Row i holds the covariance of team i with teams 0 to i.

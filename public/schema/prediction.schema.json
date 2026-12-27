@@ -96,6 +96,10 @@
       "type": "object",
       "description": "Optional inputs as the model understood them, so a wrong match is easy to spot."
     },
+    "details": {
+      "type": "object",
+      "description": "What is behind the probability, in the model's own terms, such as an expected margin."
+    },
     "missing_inputs": {
       "type": "array",
       "items": { "type": "string" },

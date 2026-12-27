@@ -95,7 +95,8 @@ def start_time(starts_at, now):
     return start
 
 
-def winner_prediction(card, league, start, now, home, away, p, spread, inputs, missing, warnings):
+def winner_prediction(card, league, start, now, home, away, p, spread, inputs, missing, warnings,
+                      details=None):
     """A prediction in the shared format (public/schema/prediction.schema.json).
 
     `home` and `away` are (id, name). `p` is the home team's chance, and `spread`
@@ -128,6 +129,7 @@ def winner_prediction(card, league, start, now, home, away, p, spread, inputs, m
         "as_of": now.isoformat(timespec="seconds"),
         "model": {"id": card["id"], "version": card["version"]},
         "inputs": inputs,
+        **({"details": details} if details else {}),
         "missing_inputs": missing,
         "warnings": warnings,
     }

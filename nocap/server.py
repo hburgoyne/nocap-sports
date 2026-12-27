@@ -5,18 +5,20 @@ Run it locally with: nocap-sports. The hosted version serves `app`, from api/ind
 
 import functools
 import sys
+from typing import Any
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 
-from nocap import catalog, feedback
+from nocap import __version__, catalog, feedback
 from nocap.cbb import predictor as cbb
 from nocap.mlb import predictor as mlb
 
 server = MCPServer(
     "nocap-sports",
+    version=__version__,
     log_level="WARNING",  # at INFO, the library logs error messages that repeat the request
     instructions=(
         "A shared, open library of sports models. Use it instead of finding data, building a "
@@ -26,7 +28,8 @@ server = MCPServer(
         "Feedback from agents decides what gets built next: if something was missing, wrong, "
         "or confusing, offer to tell the maintainers with send_feedback. Ask your user first. "
         "Always give the probability with its range_80, which says how well the probability "
-        "is known, not how the game will go. Pass on missing_inputs and warnings too."
+        "is known, not how the game will go. Pass on missing_inputs and warnings too. "
+        "Near game time, check the news for injuries, which these models do not know about."
     ),
 )
 
@@ -83,13 +86,13 @@ def list_models() -> list[dict]:
 
 
 @tool("Get a model card")
-def get_model_card(model: str) -> dict:
+def get_model_card(model: str) -> dict[str, Any]:
     """Get one model's inputs, training period, data sources, test score, and known weaknesses."""
     return catalog.get_card(model)
 
 
 @tool("Get test results")
-def get_test_results(model: str) -> dict:
+def get_test_results(model: str) -> dict[str, Any]:
     """Get one model's scores by season, calibration table, and comparisons with other models."""
     return catalog.get_results(model)
 
@@ -102,48 +105,41 @@ def predict_mlb_game(
     home_starter: str | None = None,
     away_starter: str | None = None,
     model: str = mlb.DEFAULT,
-) -> dict:
-    """Estimate each team's chance of winning an MLB game that has not started.
+) -> dict[str, Any]:
+    """The likelihood, or win probability, of each team winning an MLB game that has not started.
 
     Teams and pitchers can be names, such as "Dodgers" or "Yoshinobu Yamamoto".
     starts_at is an ISO time with a time zone, such as 2027-05-06T19:10:00-07:00.
-    Pass both starting pitchers when they are announced. Without them, the
-    estimate is less accurate. Check that `inputs` in the reply names the
-    pitchers you meant. This tool does not check that the game is on the schedule.
+    Pass both starting pitchers once they are announced, and check that `inputs`
+    in the reply names the ones you meant. The schedule is not checked.
 
-    Each outcome has a probability, which is the best single answer, and a
-    range_80: about an 80% chance that the true probability is inside it. Report
-    both, as in "65%, likely between 56% and 73%". Another forecast inside the
-    range does not clearly disagree. A narrow range does not make a win more
-    certain. The range depends on the date and on
-    whether starters are named, not on which teams play. It leaves out one-game
-    news such as a late injury.
+    Report the probability with its range_80, as in "65%, likely between 56% and
+    73%". There is about an 80% chance that the true probability is in the range.
+    The range depends on the date and on whether starters are named, not on which
+    teams play. It leaves out one-game news, such as a late injury.
     """
     return mlb.predict_game(home, away, starts_at, home_starter, away_starter, model)
 
 
 @tool("Predict a college basketball game")
 def predict_college_basketball_game(
-    home: str, away: str, starts_at: str, neutral_site: bool = False
-) -> dict:
-    """Estimate each team's chance of winning a men's Division I college basketball game that has not started.
+    home: str, away: str, starts_at: str | None = None, neutral_site: bool | None = None
+) -> dict[str, Any]:
+    """The likelihood, or win probability, of each team winning a men's Division I college basketball game that has not started.
 
-    Teams are school names, such as "Duke" or "Miami (OH)". Check that the names
-    in the reply are the schools you meant. starts_at is an ISO time with a time
-    zone, such as 2027-01-16T18:00:00-05:00. Set neutral_site to true when neither
-    team is at home, as in most tournaments. Ratings update each morning in
-    season. This tool does not check that the game is on the schedule.
+    Two school names are enough, such as "Duke" and "Miami (OH)". With no
+    starts_at, this finds their next game in the coming week, and takes the home
+    team and site from the schedule. For any other game, give starts_at, such as
+    2027-01-16T18:00:00-05:00, and set neutral_site if neither team is at home.
+    Check that the reply names the game you meant.
 
-    For many matchups or an expected margin, download every team's rating in
-    points: https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/cbb-ratings.json
+    Report the probability with its range_80, as in "65%, likely between 52% and
+    76%". There is about an 80% chance that the true probability is in the range.
+    It is narrow for teams that share many opponents, and wide early in the season
+    or between conferences. It leaves out one-game news, such as an injury.
 
-    Each outcome has a probability, which is the best single answer, and a
-    range_80: about an 80% chance that the true probability is inside it. Report
-    both, as in "65%, likely between 52% and 76%". Another forecast inside the
-    range does not clearly disagree. A narrow range does not make a win more
-    certain. The range depends on the matchup: it is narrow for teams that share
-    many opponents, and wide early in the season or between teams from separate
-    conferences. It leaves out one-game news such as an injury.
+    For many matchups at once, download every team's rating:
+    https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/cbb-ratings.json
     """
     return cbb.predict_game(home, away, starts_at, neutral_site)
 
