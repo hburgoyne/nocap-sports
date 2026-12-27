@@ -1,6 +1,6 @@
 """Save predictions for the next two days of college games, and score finished ones.
 
-    python scripts/record_cbb.py ratings.json record/
+    python scripts/record_cbb.py ratings/ record/
 
 Run it after `backtest_cbb.py --ratings`, which downloads the schedule.
 """
@@ -17,10 +17,10 @@ from backtest_cbb import load
 from nocap.cbb import community, data, record
 
 
-def main(ratings_path, folder):
+def main(ratings_folder, folder):
     now = datetime.now(timezone.utc)
-    ratings = json.loads(Path(ratings_path).read_text())
-    season, folder = ratings["season"], Path(folder)
+    ratings = {path.stem: json.loads(path.read_text()) for path in sorted(Path(ratings_folder).glob("*.json"))}
+    season, folder = next(iter(ratings.values()))["season"], Path(folder)
     schedule = data.read_schedule(season)
 
     runs = folder / "cbb" / str(season)
@@ -42,7 +42,7 @@ def main(ratings_path, folder):
     summary = record.summarize(pd.concat(map(pd.read_csv, files)), schedule, now)
     (folder / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     (folder / "README.md").write_text(record.page(summary, season))
-    print(f"Predicted {upcoming["game_id"].nunique() if len(upcoming) else 0} games with {2 + len(contributed)} models. "
+    print(f"Predicted {upcoming["game_id"].nunique() if len(upcoming) else 0} games with {1 + len(ratings) + len(contributed)} models. "
           f"Scored {summary['games_scored']}, missed {summary['games_missed']}.")
 
 

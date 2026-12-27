@@ -3,7 +3,7 @@
 Needs CBBD_API_KEY. Raw data stays on this machine.
 
     python scripts/backtest_cbb.py            # test, then rewrite results and models
-    python scripts/backtest_cbb.py --ratings ratings.json   # only write current ratings
+    python scripts/backtest_cbb.py --ratings ratings/   # only write current ratings
 """
 
 import argparse
@@ -15,12 +15,29 @@ import numpy as np
 
 from nocap.catalog import MODELS_DIR, slug
 from nocap.cbb import backtest, data
-from nocap.cbb.ratings import Settings
+from nocap.cbb.predictor import DEFAULT
+from nocap.cbb.ratings import SETTINGS
 from nocap.scoring import calibration, compare, score
 
 TEST_SEASONS = range(2016, 2027)
+UNSEEN_SEASONS = range(2024, 2027)  # never used to choose anything. See docs/evaluation.md.
 VERSION = "0.1.0"
-DEFAULT = "cbb-team-ratings"
+BASELINE = "cbb-home-rate"
+SUMMARIES = {
+    "cbb-roster-ratings": "Rates every Division I team in points from scores, updated daily. Starts each season from who came back, who arrived, and how good they were.",
+    "cbb-team-ratings": "Our first ratings model. Knows how much of each roster came back, but nothing about new players.",
+    BASELINE: "Gives every home team the recent home win rate, and 50% at neutral sites. The baseline to beat.",
+}
+LIMITS = [
+    "Does not know about injuries, suspensions, lineups, travel, or rest.",
+    "Rosters are as the source lists them today, which may include players who joined or left during a season.",
+    "Covers games between two Division I teams only.",
+]
+WEAKNESSES = {
+    "cbb-roster-ratings": ["Does not rate players with no college minutes last season, such as freshmen.", *LIMITS],
+    "cbb-team-ratings": ["Counts every new player as unknown, including transfers.", "Gives every home team the same home advantage.", *LIMITS],
+    BASELINE: ["Ignores which teams are playing. Use it only as a comparison."],
+}
 GAME_CARD = {
     "sport": "basketball",
     "league": "NCAA Division I men",
@@ -52,27 +69,31 @@ def load(seasons):
     conferences = {
         s: {team: about["conference"] for team, about in data.read_teams(s).items()} for s in seasons
     }
-    returning = {s: data.returning(s, conferences[s]) for s in seasons[1:]}
-    return games, conferences, returning
+    rosters = {s: data.rosters(s, conferences[s]) for s in seasons[1:]}
+    return games, conferences, rosters
 
 
-def publish_ratings(path):
+def publish_ratings(folder):
+    """Today's ratings from each of our models, one file each."""
     season = data.current_season(datetime.now(timezone.utc))
-    games, conferences, returning = load(range(data.FIRST_SEASON, season + 1))
-    _, ratings = backtest.rate(games, conferences, returning)
-    if ratings.season != season:
-        raise SystemExit("No games have been played this season yet.")
-    names = data.read_teams(season)
-    path.write_text(json.dumps({
-        "credit": "Data provided by CollegeBasketballData.com.",
-        "season": season,
-        "results_through": iso(int(games["date"].max())),
-        "teams": [{"id": slug(names[t]["name"]), **names[t], "rating": round(float(ratings.rating[i]), 2)}
-                  for t, i in ratings.index.items()],
-        # Row i holds the covariance of team i with teams 0 to i.
-        "covariance": [[round(float(v), 2) for v in row[: i + 1]] for i, row in enumerate(ratings.spread)],
-    }, separators=(",", ":")))
-    print(f"Ratings for {len(names)} teams through {iso(int(games['date'].max()))}.")
+    history = games, _, _ = load(range(data.FIRST_SEASON, season + 1))
+    names, through = data.read_teams(season), iso(int(games["date"].max()))
+    folder.mkdir(exist_ok=True)
+    for model, settings in SETTINGS.items():
+        _, ratings = backtest.rate(*history, settings)
+        if ratings.season != season:
+            raise SystemExit("No games have been played this season yet.")
+        (folder / f"{model}.json").write_text(json.dumps({
+            "credit": "Data provided by CollegeBasketballData.com.",
+            "model": model,
+            "season": season,
+            "results_through": through,
+            "teams": [{"id": slug(names[t]["name"]), **names[t], "rating": round(float(ratings.rating[i]), 2),
+                       "home_edge": round(float(ratings.home_edge(t)), 2)} for t, i in ratings.index.items()],
+            # Row i holds the covariance of team i with teams 0 to i.
+            "covariance": [[round(float(v), 2) for v in row[: i + 1]] for i, row in enumerate(ratings.spread)],
+        }, separators=(",", ":")))
+    print(f"Ratings for {len(names)} teams through {through}.")
 
 
 def period(games):
@@ -81,17 +102,12 @@ def period(games):
 
 def card(name, games, tested, summary):
     fit_games = games[games["season"] > games["season"].max() - backtest.FIT_SEASONS]
-    baseline = name != DEFAULT
     return {
         "schema_version": "0.1",
         "id": name,
         "version": VERSION,
         "author": {"name": "No Cap", "url": "https://github.com/hburgoyne/nocap-sports"},
-        "summary": (
-            "Gives every home team the recent home win rate, and 50% at neutral sites. The baseline to beat."
-            if baseline else
-            "Rates every Division I team in points from scores, updated daily, and tracks how well each pair of teams can be compared."
-        ),
+        "summary": SUMMARIES[name],
         **GAME_CARD,
         "training_period": period(fit_games),
         "data_sources": DATA_SOURCES,
@@ -101,29 +117,26 @@ def card(name, games, tested, summary):
             "sample_size": len(tested),
             "metric": "log_loss",
             "score": summary[name]["overall"]["log_loss"],
-            "baseline": {"name": "cbb-home-rate", "score": summary["cbb-home-rate"]["overall"]["log_loss"]},
+            "baseline": {"name": BASELINE, "score": summary[BASELINE]["overall"]["log_loss"]},
             "reproduce": "python scripts/backtest_cbb.py",
             "details": "nocap/models/cbb-results.json",
         },
         "uncertainty": {
-            "scale": "none measured: a comparison only" if baseline else
+            "scale": "none measured: a comparison only" if name == BASELINE else
             "variance in points squared, for every pair of teams, in the daily ratings file",
         },
-        "known_weaknesses": ["Ignores which teams are playing. Use it only as a comparison."] if baseline else [
-            "Does not know about injuries, suspensions, lineups, travel, or rest.",
-            "Gives every home team the same home advantage.",
-            "Early in the season it leans on last year's rating and on how much of the roster returned. It does not know how good new players are.",
-            "Rosters are as the source lists them today, which may include players who joined or left during a season.",
-            "Covers games between two Division I teams only.",
-        ],
+        "known_weaknesses": WEAKNESSES[name],
+        **({} if name == BASELINE else {"experiments": "experiments/cbb.md"}),
         "license": "MIT",
     }
 
 
 def scores(tested, name):
-    y = tested["home_win"]
+    y, unseen = tested["home_win"], tested["season"].isin(UNSEEN_SEASONS)
     return {
         "overall": score(tested[name], y),
+        **({"unseen_seasons": {"seasons": [min(UNSEEN_SEASONS), max(UNSEEN_SEASONS)], "games": int(unseen.sum()),
+                               **score(tested[name][unseen], y[unseen])}} if unseen.any() else {}),
         "by_season": {
             str(s): {"games": len(g), **score(g[name], g["home_win"])} for s, g in tested.groupby("season")
         },
@@ -143,22 +156,39 @@ def main():
     if args.ratings:
         return publish_ratings(args.ratings)
 
-    settings = Settings()
-    games, conferences, returning = load(range(data.FIRST_SEASON, max(TEST_SEASONS) + 1))
-    rated, _ = backtest.rate(games, conferences, returning, settings)
+    history = games, _, _ = load(range(data.FIRST_SEASON, max(TEST_SEASONS) + 1))
     upcoming = max(TEST_SEASONS) + 1
-    tested, weights = backtest.walk_forward(games, rated, TEST_SEASONS, settings.noise)
-    _, latest = backtest.walk_forward(games, rated, [upcoming], settings.noise)
+    tested = games[games["season"].isin(TEST_SEASONS)].copy()
+    tested[BASELINE] = backtest.baseline(games)[tested.index]
+    details = {}
+    for name, settings in SETTINGS.items():
+        rated, _ = backtest.rate(*history, settings)
+        results, weights = backtest.walk_forward(games, rated, [*TEST_SEASONS, upcoming], settings.noise)
+        tested[name] = results["p"]
+        details[name] = {
+            "by_how_well_known": backtest.by_how_well_known(results, weights, settings.noise),
+            "uncertainty_test": [
+                backtest.coverage(*history, weights, settings, TEST_SEASONS, start) for start in (0, 70)
+            ],
+        }
+        write(MODELS_DIR / name / "weights.json", {
+            "home": round(float(weights[upcoming][0]), 5),
+            "gap": round(float(weights[upcoming][1]), 5),
+            "noise": settings.noise,
+            "drift": settings.drift,
+        })
+    write(MODELS_DIR / BASELINE / "weights.json", {"home_win_rate": round(float(backtest.home_rate(games, upcoming)), 5)})
 
-    summary = {name: scores(tested, name) for name in backtest.MODELS}
-    summary[DEFAULT]["comparisons"] = [compare(tested, DEFAULT, "cbb-home-rate")]
-    summary[DEFAULT]["by_how_well_known"] = backtest.by_how_well_known(tested, weights, settings.noise)
-    summary[DEFAULT]["uncertainty_test"] = [
-        backtest.coverage(games, conferences, returning, weights, settings, TEST_SEASONS, start)
-        for start in (0, 70)
+    summary = {name: scores(tested, name) for name in (BASELINE, *SETTINGS)}
+    unseen = tested[tested["season"].isin(UNSEEN_SEASONS)]
+    for name in SETTINGS:
+        summary[name] |= {"comparisons": [compare(tested, name, BASELINE)], **details[name]}
+    summary[DEFAULT]["comparisons"] += [
+        compare(tested, DEFAULT, "cbb-team-ratings"),
+        {**compare(unseen, DEFAULT, "cbb-team-ratings"), "seasons": [min(UNSEEN_SEASONS), max(UNSEEN_SEASONS)]},
     ]
     for name, entry in summary.items():
-        print(name, entry["overall"])
+        print(name, entry["overall"], entry["unseen_seasons"], entry.get("comparisons"), entry.get("uncertainty_test"))
 
     write(MODELS_DIR / "cbb-results.json", {
         "question": "Which team wins? Probability for the home team, set before the game.",
@@ -167,14 +197,6 @@ def main():
         "games": len(tested),
         "models": summary,
     })
-    write(MODELS_DIR / DEFAULT / "weights.json", {
-        "home": round(float(latest[upcoming][0]), 5),
-        "gap": round(float(latest[upcoming][1]), 5),
-        "noise": settings.noise,
-        "drift": settings.drift,
-    })
-    recent = games[(games["season"] > upcoming - 1 - backtest.FIT_SEASONS) & (games["at_home"] == 1)]
-    write(MODELS_DIR / "cbb-home-rate" / "weights.json", {"home_win_rate": round(float(recent["home_win"].mean()), 5)})
     for name in summary:
         write(MODELS_DIR / name / "card.json", card(name, games, tested, summary))
 

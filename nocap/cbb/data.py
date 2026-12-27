@@ -64,18 +64,39 @@ def download(seasons):
                 path.write_text(json.dumps(_get(source, season=season)))
 
 
-def returning(season, teams):
-    """Share of each Division I team's minutes last season played by players on its roster this season."""
+def rosters(season, teams, quality=lambda row: row.get("netRating")):
+    """What is known about each Division I team's players before a season.
+
+    `back` is the share of last season's minutes played by players still here.
+    `from` maps other schools to the minutes their players bring, where 1 is a
+    full team's worth. `skill_back` and `skill_new` add up how much better each
+    player was than his teammates, in points per 100 possessions times that share.
+    """
     minutes = json.loads((RAW / f"{season - 1}-minutes.json").read_text())
-    rosters = json.loads((RAW / f"{season}-rosters.json").read_text())
-    here = {t["teamId"]: {p["id"] for p in t["players"]} for t in rosters if t["players"]}
-    total, back = {}, {}
+    listed = json.loads((RAW / f"{season}-rosters.json").read_text())
+    here = {t["teamId"]: {p["id"] for p in t["players"]} for t in listed if t["players"]}
+    total, level, last = {}, {}, {}
     for row in minutes:
         team, played = row["teamId"], row["minutes"] or 0
-        total[team] = total.get(team, 0) + played
-        if row["athleteId"] in here.get(team, ()):
-            back[team] = back.get(team, 0) + played
-    return {t: back.get(t, 0) / total[t] for t in total if t in teams and t in here and total[t] > 0}
+        if played:
+            good = min(max(quality(row) or 0, -40), 40)  # a few minutes can give wild numbers
+            total[team] = total.get(team, 0) + played
+            level[team] = level.get(team, 0) + played * good
+            last.setdefault(row["athleteId"], []).append((played, team, good))
+    full = pd.Series([total[t] for t in teams if t in total]).median()
+    facts = {}
+    for team in teams:
+        if team not in here or team not in total:
+            continue
+        fact = facts[team] = {"back": 0.0, "from": {}, "skill_back": 0.0, "skill_new": 0.0}
+        for player in here[team] & last.keys():
+            fact["back"] += sum(played for played, old, _ in last[player] if old == team) / total[team]
+            played, old, good = max(last[player])
+            share = played / full
+            if old != team:
+                fact["from"][old] = fact["from"].get(old, 0) + share
+            fact["skill_back" if old == team else "skill_new"] += share * (good - level[old] / total[old])
+    return facts
 
 
 def current_season(today):

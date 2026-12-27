@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from nocap.catalog import MODELS_DIR, get_card, list_models, load, slug
-from nocap.cbb.predictor import DEFAULT, estimate
+from nocap.cbb.predictor import estimate
 from nocap.scoring import calibration, compare, score
 
 BASELINE = "cbb-home-rate"
@@ -22,6 +22,7 @@ AHEAD = timedelta(days=2)  # scheduled jobs can run hours late, so predict early
 def predict_upcoming(schedule, ratings, now, contributed=()):
     """One row per model for every game that starts in the next two days.
 
+    `ratings` holds each of our models' ratings files, by model id.
     `contributed` holds (model id, version, function) for each contributed
     model. The function turns these games into (p, low, high) for the home team.
     """
@@ -29,7 +30,8 @@ def predict_upcoming(schedule, ratings, now, contributed=()):
     soon = schedule[(schedule["status"] == "scheduled") & starts.between(now + LEAD, now + AHEAD)]
     soon = soon.sort_values(["startDate", "id"])
     home_rate = load(MODELS_DIR / BASELINE / "weights.json")["home_win_rate"]
-    versions = {model: get_card(model)["version"] for model in (DEFAULT, BASELINE)}
+    versions = {model: get_card(model)["version"] for model in (*ratings, BASELINE)}
+    through = min(rated["results_through"] for rated in ratings.values())
     others = {}
     for model, version, predict in contributed if len(soon) else ():
         try:
@@ -42,8 +44,10 @@ def predict_upcoming(schedule, ratings, now, contributed=()):
     for i, game in enumerate(soon.to_dict("records")):
         home, away, neutral = slug(game["homeTeam"]), slug(game["awayTeam"]), bool(game["neutralSite"])
         day = pd.Timestamp(game["startDate"]).tz_convert("America/New_York").date()
-        p, spread = estimate(home, away, day, neutral, ratings)
-        guesses = {DEFAULT: (p, *spread), BASELINE: (0.5 if neutral else home_rate, None, None)}
+        guesses = {BASELINE: (0.5 if neutral else home_rate, None, None)}
+        for model, rated in ratings.items():
+            p, spread = estimate(home, away, day, neutral, rated)
+            guesses[model] = (p, *spread)
         guesses |= {model: predictions[i] for model, predictions in others.items()}
         for model, (p, low, high) in guesses.items():
             rows.append({
@@ -51,7 +55,7 @@ def predict_upcoming(schedule, ratings, now, contributed=()):
                 "starts_at": game["startDate"], "home": home, "away": away, "neutral_site": neutral,
                 "model": model, "version": versions[model],
                 "home_win_probability": p, "low_80": low, "high_80": high,
-                "results_through": ratings["results_through"],
+                "results_through": through,
             })
     return pd.DataFrame(rows)
 

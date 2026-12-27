@@ -12,7 +12,7 @@ from nocap.stats import range80
 
 # A scheduled job replaces this file each morning. See .github/workflows/college.yml.
 RATINGS_URL = "https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/cbb-ratings.json"
-DEFAULT = "cbb-team-ratings"
+DEFAULT = "cbb-roster-ratings"
 # Other names for a school, as ids.
 NICKNAMES = {
     "albany": "ualbany", "appalachian-state": "app-state", "california-state-long-beach": "long-beach-state",
@@ -57,10 +57,11 @@ def _find_team(query, names):
 
 def estimate(home, away, day, neutral_site, ratings):
     """The home team's chance of winning and its 80% range, for two team ids."""
-    weights = load(MODELS_DIR / DEFAULT / "weights.json")
+    weights = load(MODELS_DIR / ratings.get("model", DEFAULT) / "weights.json")
     order = [team["id"] for team in ratings["teams"]]
     h, a = order.index(home), order.index(away)
     gap = ratings["teams"][h]["rating"] - ratings["teams"][a]["rating"]
+    gap += 0 if neutral_site else ratings["teams"][h].get("home_edge", 0)
     spread = ratings["covariance"]
     days = max((day - date.fromisoformat(ratings["results_through"])).days, 0)
     variance = spread[h][h] + spread[a][a] - 2 * spread[max(h, a)][min(h, a)]
