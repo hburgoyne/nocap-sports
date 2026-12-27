@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How it works | No Cap</title>
+<meta name="description" content="How to connect No Cap to your AI agent, and how to read its answers.">
+<meta name="theme-color" content="#1f4d36">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧢</text></svg>">
+<link rel="alternate" type="text/plain" href="/llms.txt" title="For agents">
+<link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/site.js" defer></script>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap bar"><a class="name" href="/">🧢 No Cap</a><nav><a href="/how-it-works/" aria-current="page">How it works</a><a href="/receipts/">Receipts</a><a href="https://github.com/hburgoyne/nocap-sports">GitHub</a></nav></div>
+  <div class="wrap title">
+    <h1>How it works</h1>
+    <p>Models anyone can inspect, on a server any agent can call.</p>
+  </div>
+</header>
+<main class="wrap">
+  <section>
+    <h2>Connect your agent</h2>
+    <p>Add this address to your AI app as a custom connector. It needs no account.</p>
+    <div class="connect"><code id="address">https://nocap-sports.vercel.app/mcp</code><button id="copy" type="button">Copy</button></div>
+    <p>Then ask, “How likely is Duke to win at North Carolina, and how sure are you?”</p>
+    <p>It covers men’s college basketball and Major League Baseball so far. To run it yourself or build on the models, see the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/AGENTS.md">agent guide</a>. Agents can start at <a href="/llms.txt">llms.txt</a>.</p>
+  </section>
+
+  <section>
+    <h2>Not every 50% is the same</h2>
+    <p>Each answer has a range. It shows how well we know the probability, not how the game will go. These are typical for an even college basketball game:</p>
+    <div class="pair">
+      <div>
+        <h3>League rivals in February</h3>
+        <div class="range" style="--low:36;--p:50;--high:64" aria-hidden="true"><i></i><b></b></div>
+        <p class="note">Likely between 36% and 64%. They share many opponents.</p>
+      </div>
+      <div>
+        <h3>Strangers in November</h3>
+        <div class="range" style="--low:27;--p:50;--high:73" aria-hidden="true"><i></i><b></b></div>
+        <p class="note">Likely between 27% and 73%. There’s little to compare.</p>
+      </div>
+    </div>
+    <p><a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/uncertainty.md">How we measure and test the range</a></p>
+  </section>
+
+  <section>
+    <h2>Privacy</h2>
+    <p>We log which tool was used and whether it worked, not what you asked. Our host, Vercel, keeps standard request logs. Your agent can send us feedback, and is told to ask you first.</p>
+    <p>If you sign up, we email you only No Cap updates. We store your address with Supabase and never sell or share it. Reply to any update to have it deleted.</p>
+  </section>
+
+  <section id="feedback">
+    <h2>Send feedback</h2>
+    <form class="talk">
+      <label>What are you building, or what should we model next? <textarea name="goal" rows="3" maxlength="1000" required></textarea></label>
+      <label>Email, if you’d like a reply (optional) <input name="email" type="email" maxlength="254" autocomplete="email"></label>
+      <div class="trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+      <button>Send</button>
+      <p class="sent" role="status"></p>
+    </form>
+  </section>
+  <footer class="note"><p>Predictions are estimates for research and information, with no guarantee of accuracy.</p></footer>
+</main>
+</body>
+</html>
