@@ -48,8 +48,26 @@ def find(query, names, kind, hint):
     raise NotCovered(f"No {kind} found for {query!r}. {hint}")
 
 
+def statuses():
+    """Each model's place in the library. docs/model-status.md has the rules."""
+    return load(MODELS_DIR / "status.json")
+
+
+def primary(league):
+    """The model our tools answer with, for a league such as "cbb"."""
+    return next(m for m, about in statuses().items() if m.startswith(f"{league}-") and about["status"] == "primary")
+
+
+def runs_on(model, day):
+    """Whether the daily job still runs this model. A retired one stops after `runs_until`."""
+    about = statuses()[model]
+    return about["status"] != "deprecated" or day.isoformat() <= about.get("runs_until", "")
+
+
 def list_models():
-    return [load(path) for path in sorted(MODELS_DIR.glob("*/card.json"))]
+    known = statuses()
+    cards = [load(path) for path in sorted(MODELS_DIR.glob("*/card.json"))]
+    return [{**card, "status": known[card["id"]]} for card in cards]
 
 
 def get_card(model):

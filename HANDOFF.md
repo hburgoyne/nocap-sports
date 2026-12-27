@@ -70,7 +70,7 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 - **The `record` branch is never force-pushed.** Its history is the proof that predictions came first.
 - **A new model joins the record as a file in `nocap/cbb/community/`,** with a card written by `scripts/test_model.py`. Every model is scored on the same games, and the page warns that with many models one will look best by luck.
 - **Read contributed code before merging it.** It runs in the daily job. The harness hides results until a model has predicted, but code could still read the raw files. The data key and the GitHub token are kept from the step that runs it. Rerun the final test yourself, because outside pull requests cannot use the key.
-- **Contributed models are recorded, not served.** The prediction tool answers with our default until another model earns that place.
+- **`nocap/models/status.json` decides which models run and which one answers.** The rules are in [docs/model-status.md](docs/model-status.md). Next reviews: 2027-02-01, and after the season.
 - **A daily run rebuilds everything from 2005.** It takes a few minutes, and a missed or corrected day fixes itself.
 
 ## Traps

@@ -5,11 +5,12 @@
 """
 
 import argparse
+from datetime import date
 
 import pandas as pd
 from backtest_cbb import DATA_SOURCES, GAME_CARD, TEST_SEASONS, load, period, scores, write
 
-from nocap.catalog import MODELS_DIR
+from nocap.catalog import MODELS_DIR, statuses
 from nocap.cbb import backtest, community, data
 from nocap.scoring import compare, score
 
@@ -72,6 +73,9 @@ def main():
         **({"built_from": about["built_from"]} if "built_from" in about else {}),
         "license": "MIT",
     })
+    known = statuses()
+    known.setdefault(model, {"status": "proposed", "since": date.today().isoformat()})
+    write(MODELS_DIR / "status.json", known)
     print(f"Wrote {MODELS_DIR / model}")
 
 
