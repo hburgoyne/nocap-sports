@@ -21,7 +21,7 @@ Record every source here before using it: what it is, its license, and any credi
 - **Used for:** the college basketball models, seasons 2005-2027
 - **Where we get it:** its API, with a free key limited to 1,000 calls a month. A full history costs about 180 calls, and a daily update costs seven
 - **Unknown:** we found no statement of where it gets its data
-- **Derived files:** `nocap/models/cbb-*`, and `cbb-ratings.json` on the `ratings` branch
+- **Derived files:** `nocap/models/cbb-*`, and `cbb-ratings.json` on the `ratings` branch, which also lists the coming week's games
 
 > Data provided by CollegeBasketballData.com.
 

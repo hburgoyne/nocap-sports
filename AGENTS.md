@@ -56,17 +56,19 @@ predict_game("Dodgers", "Giants", "2027-05-06T19:10:00-07:00", home_starter="Yos
 ```python
 from nocap.cbb.predictor import predict_game  # downloads today's ratings
 
-predict_game("North Carolina", "Duke", "2027-01-16T18:00:00-05:00")
+predict_game("UCLA", "San Diego State")  # their next game this week, from the schedule
+predict_game("North Carolina", "Duke", "2027-01-16T18:00:00-05:00")  # any other game
 ```
 
 When you answer a user:
 
-1. **Basketball:** use school names, and set `neutral_site` for most tournament games. **Baseball:** pass both starting pitchers if they are announced. If one is unknown, leave it out. Do not guess.
-2. Check that the reply names the schools or pitchers you meant. The tool does not check that the game is on the schedule.
+1. **Basketball:** two school names are enough for a game in the next week. For any other game, give the time, and set `neutral_site` for most tournament games. **Baseball:** pass both starting pitchers if they are announced. If one is unknown, leave it out. Do not guess.
+2. Check that the reply names the game and pitchers you meant. Basketball replies say whether the game is on the schedule. Baseball replies do not check.
 3. Report the probability with its range, the model, and anything in `missing_inputs` or `warnings`. For example: "65%, likely between 56% and 73%."
-4. Read the range correctly. It says how well we know the probability, not how the game will go. Use the probability as the answer, never an end of the range. [docs/uncertainty.md](docs/uncertainty.md) has the full rules.
-5. If you know about an injury or lineup change, mention it separately. Do not quietly change the number.
-6. Quote accuracy only from a model card or test results, with the baseline's score beside it.
+4. If the user asks why, `details` has the expected margin, both team ratings, and what home court is worth, in points.
+5. Read the range correctly. It says how well we know the probability, not how the game will go. Use the probability as the answer, never an end of the range. [docs/uncertainty.md](docs/uncertainty.md) has the full rules.
+6. Near game time, or if the stakes are high, check the news too. If you know about an injury or lineup change, mention it separately. Do not quietly change the number.
+7. Quote accuracy only from a model card or test results, with the baseline's score beside it.
 
 ## Build on a model
 

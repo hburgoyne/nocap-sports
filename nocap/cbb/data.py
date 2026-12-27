@@ -14,6 +14,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from nocap.catalog import slug
+
 RAW = Path(__file__).resolve().parents[2] / "data" / "raw" / "cbb"
 URL = "https://api.collegebasketballdata.com"
 MOST_ROWS = 3000  # the API silently stops here
@@ -108,6 +110,18 @@ def read_schedule(season):
     games = pd.DataFrame(json.loads((RAW / f"{season}.json").read_text()))
     # Teams outside Division I have no conference here.
     return games[games["homeConference"].notna() & games["awayConference"].notna()]
+
+
+def upcoming(season, now, days=7):
+    """The next week's games, so that a prediction needs only two team names."""
+    games = read_schedule(season)
+    starts = pd.to_datetime(games["startDate"], utc=True)
+    soon = games[(games["status"] == "scheduled") & starts.between(now, now + pd.Timedelta(days=days))]
+    return [
+        {"home": slug(g["homeTeam"]), "away": slug(g["awayTeam"]), "starts_at": g["startDate"],
+         "neutral_site": bool(g["neutralSite"])}
+        for g in soon.sort_values(["startDate", "id"]).to_dict("records")
+    ]
 
 
 def read_teams(season):

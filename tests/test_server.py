@@ -41,11 +41,15 @@ def use(connection, work):
 @pytest.mark.parametrize("where", ["local", "hosted"])
 def test_agent_can_use_the_server(where, web):
     async def work(session):
-        tools = {tool.name for tool in (await session.list_tools()).tools}
+        tools = (await session.list_tools()).tools
+        assert all(tool.output_schema for tool in tools)
+        assert session.server_info.version
+        tools = {tool.name for tool in tools}
         card = await session.call_tool("get_model_card", {"model": "mlb-runs-starters"})
         late = await session.call_tool("predict_mlb_game", {
             "home": "Dodgers", "away": "Giants", "starts_at": "2026-04-01T19:10:00-07:00",
         })
+        assert card.structured_content["id"] == "mlb-runs-starters"
         return tools, card.content[0].text, late.content[0].text
 
     if where == "local":

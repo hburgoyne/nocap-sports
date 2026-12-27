@@ -66,6 +66,7 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 - **Failed ideas stay out of the main code.** They live in `experiments/cbb.py`, and the log says what each one did.
 - **Ratings live on their own branch.** A push to `main` redeploys the site, and daily commits would bury the history. The server downloads the file and keeps it for an hour.
 - **The model stores uncertainty for every pair of teams,** not one number per team. This fit past margins better, and it is what makes the range depend on the matchup.
+- **Two names are enough for a game in the next week.** The daily ratings file carries that schedule, so a prediction needs no second lookup. `updated_at` in the same file tells a quiet week from a missed update.
 - **The live record looks two days ahead.** Scheduled jobs can start hours late: the first one ran six hours after its set time. The last prediction saved before a game counts.
 - **The `record` branch is never force-pushed.** Its history is the proof that predictions came first.
 - **A new model joins the record as a file in `nocap/cbb/community/`,** with a card written by `scripts/test_model.py`. Every model is scored on the same games, and the page warns that with many models one will look best by luck.
@@ -85,7 +86,7 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 
 ## Next steps, in order
 
-1. **Agent test.** On 2026-12-25, 10 agents that had been told about the tool each answered one question. All 10 gave the right numbers with a range, and none misread the range. Still untested: whether agents that have never heard of No Cap choose it, and whether they do better than agents without it.
+1. **Agent test.** On 2026-12-25, 10 agents that had been told about the tool each answered one question. All 10 gave the right numbers with a range, and none misread the range. On 2026-12-27, Muse, an agent from outside Anthropic, tested the hosted server with no hints. It got a sound answer and said it would use No Cap first once connected, but it would never have found it alone. Repeat calls cost it roughly 10 to 20 times fewer tokens than searching, by its own estimate. **Being found is now the main gap:** next, list the server in the public MCP registry.
 2. **NBA win probability,** using the same rating method. The data source still has to be settled.
 3. **MLB ratings that update during the season,** once the lockout ends. This needs daily results under a license that allows it, which Retrosheet does not provide.
 4. **Better models.** The best untried ideas are at the end of each [experiment log](experiments/). For college, start with box scores.

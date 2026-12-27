@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "nocap-sports"
-version = "0.3.0"
+dynamic = ["version"]
 description = "Open sports probability models with receipts, built for AI agents."
 readme = "README.md"
 license = "MIT"
@@ -19,6 +19,9 @@ nocap-sports = "nocap.server:main"
 
 [project.urls]
 Repository = "https://github.com/hburgoyne/nocap-sports"
+
+[tool.hatch.version]
+path = "nocap/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["nocap"]

@@ -2,7 +2,7 @@
 
 import json
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -204,3 +204,44 @@ def test_missing_ratings_give_a_clear_error(monkeypatch):
     monkeypatch.setattr(predictor.urllib.request, "urlopen", offline)
     with pytest.raises(ValueError, match="could not be downloaded"):
         predictor.current_ratings()
+
+
+def scheduled(neutral=False, **more):
+    game = {"home": "michigan", "away": "usc", "starts_at": "2026-12-29T19:00:00.000Z", "neutral_site": neutral}
+    return published(SCHOOLS) | {"upcoming": [game], "updated_at": "2026-12-25T15:00:00+00:00"} | more
+
+
+def test_two_names_find_the_next_game_and_who_is_at_home():
+    result = predict("USC", "Michigan", scheduled(), at=None)
+    assert result["event"]["participants"][0]["id"] == "michigan"
+    assert result["event"]["starts_at"].startswith("2026-12-29T19:00")
+    assert result["inputs"]["on_schedule"] and not result["warnings"] and not result["missing_inputs"]
+    assert predict("USC", "Michigan", scheduled(neutral=True), at=None)["inputs"]["neutral_site"]
+
+
+def test_unscheduled_games_need_a_time():
+    with pytest.raises(ValueError, match="no game scheduled in the next 7 days"):
+        predict("USC", "Miami", scheduled(), at=None)
+    assert not predict("USC", "Miami", scheduled())["inputs"]["on_schedule"]
+
+
+def test_a_wrong_site_is_flagged():
+    at = "2026-12-29T14:00:00-05:00"
+    assert "Michigan's home court" in predict("USC", "Michigan", scheduled(), at=at)["warnings"][0]
+    assert not predict("Michigan", "USC", scheduled(), at=at)["warnings"]
+    assert not predict("USC", "Michigan", scheduled(neutral=True), at=at)["warnings"]
+
+
+def test_old_ratings_are_flagged_and_a_break_in_the_schedule_is_not():
+    quiet = predict("USC", "Michigan", scheduled(results_through="2026-12-20"), at=None)
+    assert not quiet["warnings"] and "2026-12-20" in quiet["inputs"]["ratings"]
+    late = (NOW - timedelta(days=2)).isoformat()
+    assert "missed their daily update" in predict("USC", "Michigan", scheduled(updated_at=late), at=None)["warnings"][0]
+
+
+def test_details_explain_the_number():
+    rated = published(SCHOOLS, [0, 0, 10] + [0] * 9)
+    details = predict("Michigan", "USC", rated, neutral_site=True)["details"]
+    assert details["expected_home_margin"] == 10 and details["home_court_points"] == 0
+    assert details["team_ratings"] == {"michigan": 10, "usc": 0}
+    assert details["typical_rating_error"] == pytest.approx(4.1, abs=0.2)
