@@ -1,0 +1,13 @@
+saved_at,game_id,starts_at,home,away,neutral_site,model,version,home_win_probability,low_80,high_80,results_through
+2026-12-27T00:45:07+00:00,373275,2026-12-28T22:00:00.000Z,old-dominion,charleston-southern,False,cbb-team-ratings,0.1.0,0.85825,0.74189,0.92730,2026-12-23
+2026-12-27T00:45:07+00:00,373275,2026-12-28T22:00:00.000Z,old-dominion,charleston-southern,False,cbb-home-rate,0.1.0,0.64596,,,2026-12-23
+2026-12-27T00:45:07+00:00,373274,2026-12-29T00:00:00.000Z,kentucky,gardner-webb,False,cbb-team-ratings,0.1.0,0.99214,0.98361,0.99624,2026-12-23
+2026-12-27T00:45:07+00:00,373274,2026-12-29T00:00:00.000Z,kentucky,gardner-webb,False,cbb-home-rate,0.1.0,0.64596,,,2026-12-23
+2026-12-27T00:45:07+00:00,376180,2026-12-29T00:00:00.000Z,ole-miss,jackson-state,False,cbb-team-ratings,0.1.0,0.99546,0.99070,0.99778,2026-12-23
+2026-12-27T00:45:07+00:00,376180,2026-12-29T00:00:00.000Z,ole-miss,jackson-state,False,cbb-home-rate,0.1.0,0.64596,,,2026-12-23
+2026-12-27T00:45:07+00:00,373280,2026-12-29T00:30:00.000Z,mississippi-state,campbell,False,cbb-team-ratings,0.1.0,0.92743,0.86083,0.96351,2026-12-23
+2026-12-27T00:45:07+00:00,373280,2026-12-29T00:30:00.000Z,mississippi-state,campbell,False,cbb-home-rate,0.1.0,0.64596,,,2026-12-23
+2026-12-27T00:45:07+00:00,376179,2026-12-29T00:30:00.000Z,texas-tech,mississippi-valley-state,False,cbb-team-ratings,0.1.0,0.99733,0.99444,0.99872,2026-12-23
+2026-12-27T00:45:07+00:00,376179,2026-12-29T00:30:00.000Z,texas-tech,mississippi-valley-state,False,cbb-home-rate,0.1.0,0.64596,,,2026-12-23
+2026-12-27T00:45:07+00:00,376188,2026-12-29T00:30:00.000Z,central-arkansas,stetson,False,cbb-team-ratings,0.1.0,0.90649,0.81780,0.95441,2026-12-23
+2026-12-27T00:45:07+00:00,376188,2026-12-29T00:30:00.000Z,central-arkansas,stetson,False,cbb-home-rate,0.1.0,0.64596,,,2026-12-23
