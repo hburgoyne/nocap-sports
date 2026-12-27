@@ -74,7 +74,7 @@ This scores 2016-2026, shows 2024-2026 on its own, and writes the model card. On
 
 ## 3. Open a pull request
 
-Include your file, the two files the final test wrote, and a section in [experiments/cbb.md](../experiments/cbb.md) with everything you tried, **including what did not help**. Say how many times you ran the final test. We read the code, run the test again, and merge it if:
+Include your file, the files the final test wrote, and a section in [experiments/cbb.md](../experiments/cbb.md) with everything you tried, **including what did not help**. Say how many times you ran the final test. We read the code, run the test again, and merge it if:
 
 - it beats `cbb-home-rate`
 - it uses nothing from after each prediction
@@ -86,7 +86,7 @@ After that, it predicts every game each morning. To improve it, change `version`
 
 ## What to expect
 
-- The prediction tool answers with our default model. A contributed model that does better over enough live games can become the default.
+- Your model starts as **proposed**. The prediction tool answers with the primary model. Yours can take its place by clearly beating it over at least 1,000 live games. [The rules, including when models retire](model-status.md).
 - We test the probabilities. We do not yet test the ranges of contributed models, and the card says so.
 - With many models, one will look best by luck. Look at the margin of error in `summary.json` before you believe a ranking.
 - Baseball models are added a different way. See [AGENTS.md](../AGENTS.md#build-on-a-model).

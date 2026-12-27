@@ -16,20 +16,22 @@ Win probability, set before the game.
 
 | Model | Use it for |
 |---|---|
-| `cbb-roster-ratings` | The default. Team strength in points, transfers, home edges, and how well each pair of teams can be compared |
-| `cbb-team-ratings` | Our first model, kept so the live record can compare the two |
+| `cbb-roster-ratings` | The primary model. Team strength in points, transfers, home edges, and how well each pair of teams can be compared |
+| `cbb-team-ratings` | Deprecated. Runs through April 2027 so the live record can compare the two |
 | `cbb-home-rate` | A baseline to compare with, not for real predictions |
 
 **Major League Baseball,** with ratings that stop at the end of the 2026 season:
 
 | Model | Use it for |
 |---|---|
-| `mlb-runs-starters` | The default. Team quality plus both starting pitchers |
-| `mlb-ensemble` | An example of combining models. Not more accurate than the default |
-| `mlb-team-elo` | A simpler model that uses only wins and losses |
+| `mlb-runs-starters` | The primary model. Team quality plus both starting pitchers |
+| `mlb-ensemble` | Deprecated. Combines models, but is no more accurate |
+| `mlb-team-elo` | Deprecated. Uses only wins and losses, and is less accurate |
 | `mlb-home-rate` | A baseline to compare with, not for real predictions |
 
 There is nothing for other sports, player stats, or games already under way, and the baseball models are untested on the postseason. Say so if a user asks for those.
+
+[docs/model-status.md](docs/model-status.md) says what each status means and how a model earns or loses it.
 
 ## Use a model
 

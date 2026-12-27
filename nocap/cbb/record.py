@@ -84,11 +84,12 @@ def summarize(saved, schedule, now):
     """Totals only. The data's terms do not clearly allow a list of every result."""
     counts, missed = settle(saved, schedule)
     baseline = counts[counts["model"] == BASELINE].set_index("game_id")["home_win_probability"]
-    models = []
+    models, cards = [], {card["id"]: card for card in list_models()}
     for (model, version), part in counts.groupby(["model", "version"]):
         part = part.assign(**{model: part["home_win_probability"], BASELINE: part["game_id"].map(baseline)})
-        author = next((card["author"]["name"] for card in list_models() if card["id"] == model), "")
-        entry = {"model": model, "version": version, "author": author, "games": len(part), **score(part[model], part["home_win"])}
+        card = cards.get(model, {"author": {"name": ""}, "status": {"status": ""}})
+        entry = {"model": model, "version": version, "status": card["status"]["status"],
+                 "author": card["author"]["name"], "games": len(part), **score(part[model], part["home_win"])}
         if model != BASELINE:
             entry["baseline_log_loss"] = score(part[BASELINE], part["home_win"])["log_loss"]
             entry["comparison"] = compare(part, model, BASELINE)
@@ -111,8 +112,8 @@ def page(summary, season):
         f"Predictions for men's college basketball, season ending {season}, saved before each game and scored after it.", "",
         f"**{summary['games_scored']:,} games scored, {summary['games_missed']:,} missed.** "
         f"Updated {summary['updated_at'][:10]}.", "",
-        "| Model | Version | Author | Games | Log loss | Accuracy |", "|---|---|---|---|---|---|",
-        *(f"| `{m['model']}` | {m['version']} | {m['author']} | {m['games']:,} | {m['log_loss']:.4f} | {m['accuracy']:.1%} |"
+        "| Model | Version | Status | Author | Games | Log loss | Accuracy |", "|---|---|---|---|---|---|---|",
+        *(f"| `{m['model']}` | {m['version']} | {m['status']} | {m['author']} | {m['games']:,} | {m['log_loss']:.4f} | {m['accuracy']:.1%} |"
           for m in summary["models"]),
         "",
         "Lower log loss is better, and it is the main measure. Compare models only on the same games: "
@@ -123,6 +124,7 @@ def page(summary, season):
         "- For each game, the last prediction saved at least 15 minutes before the start counts.",
         "- A game with no prediction in time counts as missed. It is never filled in later.",
         "- A changed model gets a new version number and its own row.",
+        "- [How models become primary, and when they retire](https://github.com/hburgoyne/nocap-sports/blob/main/docs/model-status.md).",
         "- With many models, one will look best by luck. Check the margin of error before you believe a ranking.",
         "- Anyone can [add a model](https://github.com/hburgoyne/nocap-sports/blob/main/docs/add-a-model.md).",
         "- Only games between two Division I teams count.", "",

@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from nocap.catalog import MODELS_DIR, slug
+from nocap.catalog import MODELS_DIR, runs_on, slug
 from nocap.cbb import backtest, data
 from nocap.cbb.predictor import DEFAULT
 from nocap.cbb.ratings import SETTINGS
@@ -75,13 +75,15 @@ def load(seasons):
 
 def publish_ratings(folder):
     """Today's ratings from each of our models, one file each."""
-    season = data.current_season(datetime.now(timezone.utc))
+    now = datetime.now(timezone.utc)
+    season = data.current_season(now)
     history = games, _, _ = load(range(data.FIRST_SEASON, season + 1))
     names, through = data.read_teams(season), iso(int(games["date"].max()))
-    now = datetime.now(timezone.utc)
     upcoming = data.upcoming(season, now)
     folder.mkdir(exist_ok=True)
     for model, settings in SETTINGS.items():
+        if not runs_on(model, now.date()):
+            continue
         _, ratings = backtest.rate(*history, settings)
         if ratings.season != season:
             raise SystemExit("No games have been played this season yet.")

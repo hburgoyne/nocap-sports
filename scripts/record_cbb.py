@@ -14,6 +14,7 @@ import pandas as pd
 
 from backtest_cbb import load
 
+from nocap.catalog import runs_on
 from nocap.cbb import community, data, record
 
 
@@ -30,7 +31,7 @@ def main(ratings_folder, folder):
         history = load(range(data.FIRST_SEASON, season + 1))
         for name in community.names():
             about = community.card(name)
-            if about:  # tested on past seasons, so it has earned a row
+            if about and runs_on(about["id"], now.date()):  # tested on past seasons, so it has earned a row
                 contributed.append((about["id"], about["version"], community.upcoming(name, season, *history)))
     upcoming = record.predict_upcoming(schedule, ratings, now, contributed)
     if len(upcoming):

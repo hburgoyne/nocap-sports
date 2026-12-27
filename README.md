@@ -32,13 +32,13 @@ Tested on 59,836 games between Division I teams, 2015-16 through 2025-26, includ
 
 | Model | Log loss |
 |---|---|
-| `cbb-roster-ratings` (default) | **0.5254** |
-| `cbb-team-ratings` | 0.5280 |
+| `cbb-roster-ratings` (primary) | **0.5254** |
+| `cbb-team-ratings` (deprecated) | 0.5280 |
 | `cbb-home-rate` (baseline) | 0.6547 |
 
 **The range depends on the matchup.** Two league rivals in February can be compared closely. Two teams from separate leagues in November cannot, even if both games are near 50%.
 
-The default adds transfers and each team's own home edge. Its settings were chosen on seasons through 2023. On 2024-2026, which it had never seen, it beat the older model by more: 0.5269 against 0.5308.
+The primary model adds transfers and each team's own home edge. Its settings were chosen on seasons through 2023. On 2024-2026, which it had never seen, it beat the older model by more: 0.5269 against 0.5308.
 
 **Limits:** the model does not know about injuries, lineups, or how good freshmen are.
 
@@ -50,12 +50,12 @@ Tested on 27,621 regular-season games from 2015 to 2026. Before each season, the
 
 | Model | Log loss | If ratings were updated daily |
 |---|---|---|
-| `mlb-runs-starters` (default) | **0.6812** | 0.6769 |
-| `mlb-ensemble` | 0.6817 | 0.6771 |
-| `mlb-team-elo` | 0.6834 | 0.6793 |
+| `mlb-runs-starters` (primary) | **0.6812** | 0.6769 |
+| `mlb-ensemble` (deprecated) | 0.6817 | 0.6771 |
+| `mlb-team-elo` (deprecated) | 0.6834 | 0.6793 |
 | `mlb-home-rate` (baseline) | 0.6910 | 0.6910 |
 
-Baseball is hard to predict, so good models beat the baseline by small amounts. The default did so in all 12 seasons, and its probabilities hold up: teams given about a 57% chance won about 57% of the time.
+Baseball is hard to predict, so good models beat the baseline by small amounts. The primary model did so in all 12 seasons, and its probabilities hold up: teams given about a 57% chance won about 57% of the time.
 
 **Every probability comes with a range,** such as 65%, likely between 56% and 73%. The range says how well we know the probability, not how the game will go. [How to read it](docs/uncertainty.md).
 
@@ -76,6 +76,7 @@ The basketball test, `python scripts/backtest_cbb.py`, needs a [free data key](h
 - [Add your model](docs/add-a-model.md): one file, your name, and a row in the live record
 - [HANDOFF.md](HANDOFF.md): current state, past decisions, and what comes next
 - [How to read the uncertainty](docs/uncertainty.md)
+- [Which models run, and when they retire](docs/model-status.md)
 - [How models are tested](docs/evaluation.md)
 - What we tried, including what failed: [basketball](experiments/cbb.md) and [baseball](experiments/mlb.md)
 - [Data sources](docs/data-sources.md)

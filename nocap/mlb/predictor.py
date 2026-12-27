@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from nocap.catalog import MODELS_DIR, NotCovered, find, get_card, load, start_time, winner_prediction
+from nocap.catalog import MODELS_DIR, NotCovered, find, get_card, load, primary, start_time, winner_prediction
 from nocap.mlb import models
 from nocap.mlb.ratings import Ratings
 from nocap.mlb.uncertainty import is_late
@@ -10,7 +10,7 @@ from nocap.stats import range80
 
 RATINGS = MODELS_DIR / "mlb-ratings.json"
 RESULTS = MODELS_DIR / "mlb-results.json"
-DEFAULT = "mlb-runs-starters"
+DEFAULT = primary("mlb")
 
 TEAMS = {
     "ANA": "Los Angeles Angels", "ARI": "Arizona Diamondbacks", "ATH": "Athletics",
@@ -85,6 +85,8 @@ def predict_game(
     elif starters:
         warnings.append(f"{model} does not use starting pitchers, so they were ignored.")
         starters = {}
+    if card["status"]["status"] == "deprecated":
+        warnings.append(f"{model} is deprecated. {DEFAULT} is the primary model.")
     if not 4 <= start.month <= 9:
         warnings.append("Tested on regular-season games only, not spring training or the postseason.")
 

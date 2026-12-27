@@ -6,13 +6,13 @@ import time
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
-from nocap.catalog import MODELS_DIR, NotCovered, get_card, load, slug, start_time, winner_prediction
+from nocap.catalog import MODELS_DIR, NotCovered, get_card, load, primary, slug, start_time, winner_prediction
 from nocap.cbb import model
 from nocap.stats import range80
 
 # A scheduled job replaces this file each morning. See .github/workflows/college.yml.
 RATINGS_URL = "https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/cbb-ratings.json"
-DEFAULT = "cbb-roster-ratings"
+DEFAULT = primary("cbb")
 STALE = timedelta(hours=40)  # the daily job can start seven hours late
 # Other names for a school, as ids.
 NICKNAMES = {

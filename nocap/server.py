@@ -68,7 +68,8 @@ def tool(title, read_only=True):
 def list_models() -> list[dict]:
     """List every model with its author, summary, test score, and baseline score.
 
-    The prediction tools answer with the default model for each sport. Lower log loss is better. Compare it only within a sport.
+    The prediction tools answer with the primary model for each sport. Proposed
+    models are being tested against it, and deprecated ones are no longer recommended. Lower log loss is better. Compare it only within a sport.
     """
     return [
         {
@@ -78,7 +79,7 @@ def list_models() -> list[dict]:
             "log_loss": card["evaluation"]["score"],
             "baseline_log_loss": card["evaluation"]["baseline"]["score"],
             "games_tested": card["evaluation"]["sample_size"],
-            "default": card["id"] in (mlb.DEFAULT, cbb.DEFAULT),
+            **card["status"],
         }
         for card in catalog.list_models()
     ]

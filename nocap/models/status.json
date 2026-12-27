@@ -1,0 +1,36 @@
+{
+  "cbb-roster-ratings": {
+    "status": "primary",
+    "since": "2026-12-27",
+    "reason": "Beat cbb-team-ratings on 2024-2026, seasons it had never seen."
+  },
+  "cbb-team-ratings": {
+    "status": "deprecated",
+    "since": "2026-12-27",
+    "runs_until": "2027-04-30",
+    "reason": "Replaced by cbb-roster-ratings. Runs through the season so the two can be compared on live games."
+  },
+  "cbb-home-rate": {
+    "status": "baseline",
+    "since": "2026-12-26"
+  },
+  "mlb-runs-starters": {
+    "status": "primary",
+    "since": "2026-12-27",
+    "reason": "The best score of our baseball models."
+  },
+  "mlb-ensemble": {
+    "status": "deprecated",
+    "since": "2026-12-27",
+    "reason": "No more accurate than mlb-runs-starters, and more complex."
+  },
+  "mlb-team-elo": {
+    "status": "deprecated",
+    "since": "2026-12-27",
+    "reason": "Less accurate than mlb-runs-starters."
+  },
+  "mlb-home-rate": {
+    "status": "baseline",
+    "since": "2026-12-25"
+  }
+}
