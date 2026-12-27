@@ -1,8 +1,8 @@
-name: College basketball ratings
+name: College basketball
 
 on:
   schedule:
-    - cron: "23 10 * 1-4,11,12 *" # each morning in season, after the last game
+    - cron: "37 8 * 1-4,11,12 *" # each morning in season. GitHub can start it hours late
   workflow_dispatch:
 
 permissions:
@@ -16,6 +16,11 @@ jobs:
     timeout-minutes: 30
     env:
       CBBD_API_KEY: ${{ secrets.CBBD_API_KEY }}
+      REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+      GIT_AUTHOR_NAME: nocap-bot
+      GIT_AUTHOR_EMAIL: actions@github.com
+      GIT_COMMITTER_NAME: nocap-bot
+      GIT_COMMITTER_EMAIL: actions@github.com
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -46,11 +51,18 @@ jobs:
           path: past.enc
           key: cbb-past-${{ steps.season.outputs.season }}
 
-      # Only derived ratings leave this job. They replace the one commit on the
-      # ratings branch, which Vercel is told to ignore.
+      # Only what we derive leaves this job. Ratings replace the one commit on the
+      # ratings branch. Vercel is told to ignore both branches below.
       - run: |
-          mkdir out && mv ratings.json out/cbb-ratings.json && cd out
+          mkdir out && cp ratings.json out/cbb-ratings.json && cd out
           echo '{"git":{"deploymentEnabled":false}}' > vercel.json
-          git init -q -b ratings && git add .
-          git -c user.name=nocap-ratings -c user.email=actions@github.com commit -qm "College basketball ratings"
-          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ratings
+          git init -q -b ratings && git add . && git commit -qm "College basketball ratings"
+          git push -q -f "$REMOTE" ratings
+      # The record only grows: no force push, so a saved prediction cannot be replaced.
+      - run: |
+          git clone -q --depth 1 -b record "$REMOTE" record || git init -q -b record record
+          echo '{"git":{"deploymentEnabled":false}}' > record/vercel.json
+          python scripts/record_cbb.py ratings.json record
+          cd record && git add .
+          git diff --cached --quiet || git commit -qm "College basketball, $(date -u +%F)"
+          git push -q "$REMOTE" record

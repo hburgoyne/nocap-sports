@@ -75,7 +75,8 @@ def winner_prediction(card, league, start, now, home, away, p, spread, inputs, m
     `home` and `away` are (id, name). `p` is the home team's chance, and `spread`
     is its 80% range.
     """
-    low, high = (float(x) for x in spread)
+    # Rounding must not turn a near-certain game into a certain one.
+    p, low, high = (min(max(float(x), 0.001), 0.999) for x in (p, *spread))
     (home_id, home_name), (away_id, away_name) = home, away
     return {
         "schema_version": "0.1",

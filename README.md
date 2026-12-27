@@ -35,6 +35,8 @@ Tested on 59,836 games between Division I teams, 2015-16 through 2025-26, includ
 
 **Limits:** the model does not know about injuries, lineups, or how good new players are.
 
+**Live record:** [predictions saved before each game](https://github.com/hburgoyne/nocap-sports/tree/record), and how they scored.
+
 ### Major League Baseball
 
 Tested on 27,621 regular-season games from 2015 to 2026. Before each season, the models were refitted on earlier seasons only. Ratings came from the end of the season before, because that is how the published models work today.
