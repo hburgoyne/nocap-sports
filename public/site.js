@@ -34,3 +34,17 @@ for (const form of document.forms) form.addEventListener("submit", async (event)
   }
   button.disabled = false;
 });
+
+// On the homepage, point at a line in the chart to see that team's answer.
+const field = document.querySelector(".field");
+const pick = (event) => {
+  const line = event.target.closest("g");
+  if (!line) return;
+  field.querySelector(".on")?.classList.remove("on");
+  line.classList.add("on");
+  for (const [id, value] of [["team", line.dataset.team], ["p", `${line.dataset.p}%`], ["low", line.dataset.low], ["high", line.dataset.high]]) {
+    document.getElementById(id).textContent = value;
+  }
+};
+field?.addEventListener("pointermove", pick);
+field?.addEventListener("pointerdown", pick);
