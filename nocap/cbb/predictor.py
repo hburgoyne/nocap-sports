@@ -128,6 +128,8 @@ def predict_game(home, away, starts_at=None, neutral_site=None, now=None, rating
             )
         home, away, starts_at = game["home"], game["away"], game["starts_at"]
         neutral_site = game["neutral_site"]
+        if not game["time_set"]:
+            warnings.append("The start time is not set yet. Trust only the date.")
     start = start_time(starts_at, now)
     if start.year + (start.month >= 7) != ratings["season"]:
         raise NotCovered(

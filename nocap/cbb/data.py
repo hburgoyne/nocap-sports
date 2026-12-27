@@ -113,14 +113,15 @@ def read_schedule(season):
 
 
 def upcoming(season, now, days=7):
-    """The next week's games, so that a prediction needs only two team names."""
+    """The next week's games in Eastern time, so that a prediction needs only two team names."""
     games = read_schedule(season)
     starts = pd.to_datetime(games["startDate"], utc=True)
+    games = games.assign(starts=starts.dt.tz_convert("America/New_York"))
     soon = games[(games["status"] == "scheduled") & starts.between(now, now + pd.Timedelta(days=days))]
     return [
-        {"home": slug(g["homeTeam"]), "away": slug(g["awayTeam"]), "starts_at": g["startDate"],
-         "neutral_site": bool(g["neutralSite"])}
-        for g in soon.sort_values(["startDate", "id"]).to_dict("records")
+        {"home": slug(g["homeTeam"]), "away": slug(g["awayTeam"]), "starts_at": g["starts"].isoformat(),
+         "neutral_site": bool(g["neutralSite"]), "time_set": not g["startTimeTbd"]}
+        for g in soon.sort_values(["starts", "id"]).to_dict("records")
     ]
 
 
