@@ -113,7 +113,7 @@ def rate(settings=None, rosters=None, points=None, learn=None, noise=None, early
             known = set(ratings.index)
             ratings.start_season(season, W["conferences"][season], facts.get(season, {}))
             opening = day
-            if points:
+            if points and known:
                 for team, more in points(season, known).items():
                     ratings.rating[ratings.index[team]] += more
             if league:
