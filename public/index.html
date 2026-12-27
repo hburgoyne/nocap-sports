@@ -3,227 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>No Cap: open sports models with receipts</title>
-<meta name="description" content="An open library of sports probability models, built for AI agents. Every model ships with its code, data sources, and a test record you can rerun.">
+<title>No Cap: open sports models for AI agents</title>
+<meta name="description" content="Open sports models for AI agents. Ask who will win, and get a tested probability and how sure it is.">
 <meta name="theme-color" content="#1f4d36">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧢</text></svg>">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="For agents">
 <link rel="preload" href="/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
-<style>
-  @font-face { font-family: Archivo; src: url(/fonts/archivo.woff2) format("woff2"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
-  :root { color-scheme: light dark; --forest: #1f4d36; --pale: #dcebe0; --mist: #a9c6b3; --page: #f3f7f4; --panel: #fff; --ink: #15241b; --soft: #52675a; --line: #cfdcd3; --accent: #1f4d36; --band: #b4d0be; --on: #fff; }
-  @media (prefers-color-scheme: dark) { :root { --page: #0f1a14; --panel: #17261d; --ink: #e6efe9; --soft: #a0b5a7; --line: #2b3f33; --accent: #9ccbad; --band: #35614a; --on: #0f1a14; } }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.6 Archivo, system-ui, sans-serif; }
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 22px; }
-  h1, h2, .answer { font-stretch: 118%; font-weight: 750; letter-spacing: -.02em; }
-  h1 { font-size: clamp(38px, 6.2vw, 62px); line-height: 1.04; margin: 0 0 18px; }
-  h2 { font-size: 26px; line-height: 1.2; margin: 0 0 12px; }
-  h3 { font-size: 17px; font-weight: 650; margin: 0 0 6px; }
-  p { margin: 0 0 16px; max-width: 62ch; }
-  a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
-  .note { color: var(--soft); font-size: 15px; line-height: 1.55; }
-
-  .hero { background: var(--forest); color: #fff; --soft: var(--mist); --accent: #fff; --band: #5e9075; --line: #47735b; }
-  .bar { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; }
-  .name { font-weight: 700; font-size: 19px; }
-  .bar a { font-size: 16px; }
-  .lead { display: grid; gap: 52px; padding: 44px 0 60px; }
-  .sub { font-size: 20px; line-height: 1.45; color: var(--pale); margin-bottom: 30px; }
-
-  label { display: block; font-weight: 600; margin: 0 0 16px; }
-  input, textarea { display: block; width: 100%; margin-top: 6px; padding: 12px 14px; font: inherit; font-weight: 400; color: var(--ink); background: var(--panel); border: 1px solid var(--soft); border-radius: 6px; }
-  ::placeholder { color: var(--soft); opacity: 1; }
-  button { padding: 12px 20px; font: inherit; font-weight: 650; color: var(--on); background: var(--accent); border: 0; border-radius: 6px; cursor: pointer; }
-  button:hover { opacity: .88; }
-  button:disabled { opacity: .6; cursor: default; }
-  .hero input { color: #fff; background: #173c2a; border-color: #7fa68d; }
-  .hero button { color: var(--forest); }
-  .hero label { margin-bottom: 8px; }
-  .row { display: flex; gap: 8px; max-width: 460px; }
-  .row input { flex: 1; min-width: 0; margin: 0; }
-  .hero .note { margin: 10px 0 0; }
-  .sent { margin: 12px 0 0; }
-  .sent:empty { display: none; }
-  .trap { position: absolute; left: -9999px; }
-  :is(a, input, textarea, button, summary):focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
-
-  .ask { font-size: 20px; line-height: 1.4; margin: 0 0 14px; }
-  .call { display: block; margin: 0 0 30px; padding-left: 14px; border-left: 2px solid var(--band); color: var(--pale); font: 14px/1.6 ui-monospace, Menlo, Consolas, monospace; overflow-wrap: anywhere; }
-  .answer { font-size: clamp(84px, 13vw, 132px); line-height: .85; letter-spacing: -.045em; margin: 0 0 22px -.04em; }
-  .hero .range { height: 46px; }
-  .hero .scale + .note { margin-top: 16px; font-size: 17px; color: var(--pale); }
-  .range { position: relative; height: 30px; margin: 14px 0 6px; border-bottom: 1px solid var(--line); background: linear-gradient(var(--line), var(--line)) 50% 100% / 1px 100% no-repeat; }
-  .range i { position: absolute; inset: 7px auto 7px calc(var(--low) * 1%); width: calc((var(--high) - var(--low)) * 1%); background: var(--band); }
-  .range b { position: absolute; inset: 0 auto 0 calc(var(--p) * 1% - 2px); width: 4px; background: var(--accent); }
-  .scale { display: flex; justify-content: space-between; color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; }
-
-  section { padding: 60px 0 0; }
-  .connect { display: flex; align-items: center; gap: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 8px 8px 8px 16px; margin: 0 0 16px; max-width: 620px; }
-  .connect code { flex: 1; min-width: 0; overflow-wrap: anywhere; font: 15px/1.4 ui-monospace, Menlo, Consolas, monospace; }
-  .pair { display: grid; gap: 34px; margin: 26px 0 20px; }
-  .pair p { margin: 0; }
-  table { width: 100%; border-collapse: collapse; }
-  th, td { text-align: left; padding: 11px 0; border-bottom: 1px solid var(--line); }
-  th { color: var(--soft); font-size: 15px; font-weight: 500; }
-  th:last-child, td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
-  .best td { font-weight: 700; color: var(--accent); }
-  details { margin-top: 60px; }
-  summary { color: var(--accent); font-weight: 600; cursor: pointer; width: fit-content; }
-  details form { margin-top: 20px; max-width: 520px; }
-  footer { border-top: 1px solid var(--line); margin-top: 32px; padding: 24px 0 56px; }
-
-  @media (max-width: 480px) {
-    .call { font-size: 13px; padding-left: 12px; }
-    .connect { flex-direction: column; align-items: stretch; padding: 14px 10px 10px; }
-    .connect code { font-size: 14px; padding: 0 4px; }
-  }
-  @media (min-width: 820px) {
-    .lead { grid-template-columns: 1.1fr 1fr; gap: 72px; padding: 72px 0 88px; }
-    .pair { grid-template-columns: 1fr 1fr; gap: 56px; }
-    section { padding-top: 80px; }
-  }
-</style>
+<link rel="stylesheet" href="/style.css">
+<script src="/site.js" defer></script>
 </head>
-<body>
-<header class="hero">
-  <div class="wrap">
-    <div class="bar"><span class="name">🧢 No Cap</span><a href="https://github.com/hburgoyne/nocap-sports">GitHub</a></div>
-    <div class="lead">
-      <div>
-        <h1>Open sports models with receipts</h1>
-        <p class="sub">Win probabilities your AI agent can call. Each one says how sure it is, and every model shows its test scores.</p>
-        <form>
-          <label for="email">Get an email when we add new models</label>
-          <div class="row"><input id="email" name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com" required><button>Sign up</button></div>
-          <div class="trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
-          <p class="sent" role="status"></p>
-          <p class="note">Only No Cap updates. We never sell or share your email. Reply to any update to have it deleted.</p>
-        </form>
-      </div>
-      <div>
-        <p class="ask">“How likely is Duke to win at North Carolina on March 6?”</p>
-        <code class="call">predict_college_basketball_game(<br>&nbsp;&nbsp;home="North Carolina", away="Duke",<br>&nbsp;&nbsp;starts_at="2027-03-06T18:00:00-05:00")</code>
-        <p class="answer">80%</p>
-        <div class="range" style="--low:65;--p:80;--high:90" aria-hidden="true"><i></i><b></b></div>
-        <div class="scale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
-        <p class="note">Likely between 65% and 90%. A real answer from December 26, 2026.</p>
-      </div>
+<body class="hero home">
+<header><div class="wrap bar"><span class="name">🧢 No Cap</span><nav><a href="/how-it-works/">How it works</a><a href="/receipts/">Receipts</a><a href="https://github.com/hburgoyne/nocap-sports">GitHub</a></nav></div></header>
+<main class="wrap">
+  <div class="lead">
+    <div>
+      <h1>Open sports models for AI agents</h1>
+      <p class="sub">Ask your AI who will win. No Cap gives it a tested probability, and says how sure it is.</p>
+      <form>
+        <label for="email">Get an email when we add new models</label>
+        <div class="row"><input id="email" name="email" type="email" maxlength="254" autocomplete="email" placeholder="you@example.com" required><button>Sign up</button></div>
+        <div class="trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
+        <p class="sent" role="status"></p>
+      </form>
+      <p class="label">Or connect your agent now, free</p>
+      <div class="connect"><code id="address">https://nocap-sports.vercel.app/mcp</code><button id="copy" type="button">Copy</button></div>
+    </div>
+    <div>
+      <p class="ask">“How likely is Duke to win at North Carolina?”</p>
+      <p class="answer">80%</p>
+      <div class="range" style="--low:65;--p:80;--high:90" aria-hidden="true"><i></i><b></b></div>
+      <div class="scale" aria-hidden="true"><span>0%</span><span>50%</span><span>100%</span></div>
+      <p>Likely between 65% and 90%</p>
     </div>
   </div>
-</header>
-
-<main class="wrap">
-  <section>
-    <h2>Connect your agent</h2>
-    <p>Add this address to your AI app as a custom connector. It’s free and needs no account.</p>
-    <div class="connect"><code id="address">https://nocap-sports.vercel.app/mcp</code><button id="copy" type="button">Copy</button></div>
-    <p class="note">Agents can start at <a href="/llms.txt">llms.txt</a>. You can also <a href="https://github.com/hburgoyne/nocap-sports/blob/main/AGENTS.md">run it yourself</a>. We log which tool was used and whether it worked, not what you asked. Your agent can send us feedback, and is told to ask you first. Our host, Vercel, keeps standard request logs.</p>
-  </section>
-
-  <section>
-    <h2>Not every 50% is the same</h2>
-    <p>The range shows how well we know the probability, not how the game will go. In college basketball, it depends on how well two teams can be compared.</p>
-    <div class="pair">
-      <div>
-        <h3>League rivals in February</h3>
-        <div class="range" style="--low:36;--p:50;--high:64" aria-hidden="true"><i></i><b></b></div>
-        <p class="note">Likely between 36% and 64%. They share many opponents.</p>
-      </div>
-      <div>
-        <h3>Strangers in November</h3>
-        <div class="range" style="--low:27;--p:50;--high:73" aria-hidden="true"><i></i><b></b></div>
-        <p class="note">Likely between 27% and 73%. There’s little to compare.</p>
-      </div>
-    </div>
-    <p class="note">Typical ranges for an even game. <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/uncertainty.md">How to read them</a>.</p>
-  </section>
-
-  <section>
-    <h2>The receipts</h2>
-    <p>We tested each model on past seasons, using only what was known before each game. Lower log loss is better, within a sport.</p>
-    <div class="pair">
-      <div>
-        <h3>Men’s college basketball, 59,836 games</h3>
-        <table>
-          <thead><tr><th scope="col">Model</th><th scope="col">Log loss</th></tr></thead>
-          <tbody>
-            <tr class="best"><td>Team ratings, updated daily</td><td>0.5280</td></tr>
-            <tr><td>Home team rate (baseline)</td><td>0.6547</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div>
-        <h3>Major League Baseball, 27,621 games</h3>
-        <table>
-          <thead><tr><th scope="col">Model</th><th scope="col">Log loss</th></tr></thead>
-          <tbody>
-            <tr class="best"><td>Teams and starting pitchers</td><td>0.6812</td></tr>
-            <tr><td>Average of two models</td><td>0.6817</td></tr>
-            <tr><td>Team wins and losses</td><td>0.6834</td></tr>
-            <tr><td>Home team rate (baseline)</td><td>0.6910</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-    <p>We also save college predictions before each game and score them after. See the <a href="https://github.com/hburgoyne/nocap-sports/tree/record">live record</a>.</p>
-    <p class="note">The baseball test used the pitchers who actually started, and announced starters sometimes change. See every season for <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/cbb-results.json">basketball</a> and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/mlb-results.json">baseball</a>, and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/evaluation.md">how we test</a>.</p>
-  </section>
-
-  <details>
-    <summary>Send feedback</summary>
-    <form>
-      <label>What are you building, or what should we model next? <textarea name="goal" rows="3" maxlength="1000" required></textarea></label>
-      <label>Email, if you’d like a reply (optional) <input name="email" type="email" maxlength="254" autocomplete="email"></label>
-      <div class="trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
-      <button>Send</button>
-      <p class="sent" role="status"></p>
-    </form>
-  </details>
-
-  <footer class="note">
-    <p><a href="https://github.com/hburgoyne/nocap-sports">Code on GitHub</a>, MIT licensed. Predictions are estimates for research and information, with no guarantee of accuracy.</p>
-    <p>College basketball data provided by <a href="https://collegebasketballdata.com">CollegeBasketballData.com</a>.</p>
-    <p>Baseball: The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at <a href="https://www.retrosheet.org">www.retrosheet.org</a>.</p>
-  </footer>
 </main>
-<script>
-  // This key is public. It can add a message, but not read, change, or delete one.
-  const TABLE = "https://gtcbcknepnygahribffn.supabase.co/rest/v1/feedback";
-  const KEY = "sb_publishable_tsUaiS9kmfvZsscS8T8o4w_ZTUMPMnm";
-  const copy = document.getElementById("copy");
-  copy.addEventListener("click", async () => {
-    const address = document.getElementById("address");
-    try {
-      await navigator.clipboard.writeText(address.textContent);
-      copy.textContent = "Copied";
-      setTimeout(() => { copy.textContent = "Copy"; }, 2000);
-    } catch {
-      getSelection().selectAllChildren(address);
-    }
-  });
-  for (const form of document.forms) form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const { email, goal = "", website } = Object.fromEntries(new FormData(form));
-    const button = form.querySelector("button"), sent = form.querySelector(".sent");
-    button.disabled = true;
-    sent.textContent = "Sending…";
-    try {
-      if (!website) {
-        const reply = await fetch(TABLE, {
-          method: "POST",
-          headers: { apikey: KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
-          body: JSON.stringify({ source: "page", email: email.trim() || null, goal: goal.trim() || null }),
-        });
-        if (!reply.ok) throw new Error(reply.status);
-      }
-      form.reset();
-      sent.textContent = "Thanks, we got it.";
-    } catch {
-      sent.textContent = "That didn’t send. Please try again in a little while.";
-    }
-    button.disabled = false;
-  });
-</script>
 </body>
 </html>

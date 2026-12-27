@@ -50,7 +50,7 @@ def test_model_card_is_sound(path):
         assert card["training_period"]["end"] < card["evaluation"]["test_period"]["start"]
 
 
-@pytest.mark.parametrize("page", ["README.md", "public/index.html"])
+@pytest.mark.parametrize("page", ["README.md", "public/receipts/index.html"])
 def test_page_shows_the_published_scores(page):
     text = (ROOT / page).read_text(encoding="utf-8")
     for path in CARDS:

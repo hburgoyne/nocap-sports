@@ -56,5 +56,5 @@ def test_gaps_mention_feedback_but_mistakes_do_not():
 
 
 def test_one_key_everywhere():
-    for path in ("public/index.html", ".github/workflows/keep-database.yml"):
+    for path in ("public/site.js", ".github/workflows/keep-database.yml"):
         assert feedback.KEY in (ROOT / path).read_text()
