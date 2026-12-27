@@ -43,8 +43,8 @@ def choose(schedule, ratings, now):
         # Alternate which side gets the first choice, so both halves of the curve fill evenly.
         placed = _place(lines, sides[:: 1 if i % 2 else -1])
         if placed and game["starts"] <= now + FEATURE_WITHIN:
-            # Feature a close game between two good teams.
-            appeal = min(teams[home]["rating"], teams[away]["rating"]) - 15 * abs(sides[0]["p"] - 0.5)
+            # Feature a game between two good teams with a likely winner, but not a sure one.
+            appeal = min(teams[home]["rating"], teams[away]["rating"]) - 30 * abs(placed["p"] - 0.7)
             if appeal > best:
                 featured, best = placed, appeal
 
