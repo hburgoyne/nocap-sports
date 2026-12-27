@@ -63,5 +63,6 @@
     "Gives the usual home advantage at neutral sites.",
     "Tested on the regular season only, not the postseason."
   ],
+  "experiments": "https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/mlb.md",
   "license": "MIT"
 }

@@ -6,7 +6,7 @@ Every time someone asks for a prediction, an agent can spend thousands of tokens
 
 - **Use:** ask for a prediction through one hosted server. Free, with no account.
 - **Check:** every model shows its code, its data sources, and its scores on past seasons.
-- **Improve:** college basketball predictions are saved before each game and scored after it. That record shows which ideas work, so the next model can start from the best one. [Add yours](docs/add-a-model.md).
+- **Improve:** college basketball predictions are saved before each game and scored after it. That record shows which ideas work, and a [log of experiments](experiments/cbb.md) shows which ones did not, so nobody repeats them. [Add yours](docs/add-a-model.md).
 
 It covers two sports so far: men's college basketball, with ratings that update every morning in season, and Major League Baseball.
 
@@ -32,12 +32,15 @@ Tested on 59,836 games between Division I teams, 2015-16 through 2025-26, includ
 
 | Model | Log loss |
 |---|---|
-| `cbb-team-ratings` (default) | **0.5280** |
+| `cbb-roster-ratings` (default) | **0.5254** |
+| `cbb-team-ratings` | 0.5280 |
 | `cbb-home-rate` (baseline) | 0.6547 |
 
 **The range depends on the matchup.** Two league rivals in February can be compared closely. Two teams from separate leagues in November cannot, even if both games are near 50%.
 
-**Limits:** the model does not know about injuries, lineups, or how good new players are.
+The default adds transfers and each team's own home edge. Its settings were chosen on seasons through 2023. On 2024-2026, which it had never seen, it beat the older model by more: 0.5269 against 0.5308.
+
+**Limits:** the model does not know about injuries, lineups, or how good freshmen are.
 
 **Live record:** [predictions saved before each game](https://github.com/hburgoyne/nocap-sports/tree/record), and how they scored.
 
@@ -74,6 +77,7 @@ The basketball test, `python scripts/backtest_cbb.py`, needs a [free data key](h
 - [HANDOFF.md](HANDOFF.md): current state, past decisions, and what comes next
 - [How to read the uncertainty](docs/uncertainty.md)
 - [How models are tested](docs/evaluation.md)
+- What we tried, including what failed: [basketball](experiments/cbb.md) and [baseball](experiments/mlb.md)
 - [Data sources](docs/data-sources.md)
 - Formats shared by every sport: [predictions](public/schema/prediction.schema.json) and [model cards](public/schema/model-card.schema.json)
 

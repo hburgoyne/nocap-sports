@@ -126,7 +126,7 @@ def card(name, games, tested, summary):
             "variance in points squared, for every pair of teams, in the daily ratings file",
         },
         "known_weaknesses": WEAKNESSES[name],
-        **({} if name == BASELINE else {"experiments": "experiments/cbb.md"}),
+        **({} if name == BASELINE else {"experiments": "https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/cbb.md"}),
         "license": "MIT",
     }
 

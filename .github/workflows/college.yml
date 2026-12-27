@@ -44,7 +44,7 @@ jobs:
         run: openssl enc -d -aes-256-cbc -pbkdf2 -pass env:CBBD_API_KEY -in past.enc | tar xz
         env:
           CBBD_API_KEY: ${{ secrets.CBBD_API_KEY }}
-      - run: python scripts/backtest_cbb.py --ratings ratings.json
+      - run: python scripts/backtest_cbb.py --ratings ratings/
         env:
           CBBD_API_KEY: ${{ secrets.CBBD_API_KEY }}
       - if: steps.past.outputs.cache-hit != 'true'
@@ -60,13 +60,13 @@ jobs:
           key: cbb-past-${{ steps.season.outputs.season }}
 
       # The homepage keeps its backup copy if this fails.
-      - run: python scripts/homepage_chart.py ratings.json homepage.json
+      - run: python scripts/homepage_chart.py ratings/cbb-roster-ratings.json homepage.json
         continue-on-error: true
 
       # Only what we derive leaves this job. Ratings replace the one commit on the
       # ratings branch. Vercel is told to ignore both branches below.
       - run: |
-          mkdir out && cp ratings.json out/cbb-ratings.json
+          mkdir out && cp ratings/cbb-roster-ratings.json out/cbb-ratings.json
           if [ -f homepage.json ]; then cp homepage.json out/; fi
           cd out
           echo '{"git":{"deploymentEnabled":false}}' > vercel.json
@@ -80,7 +80,7 @@ jobs:
           echo '{"git":{"deploymentEnabled":false}}' > record/vercel.json
         env:
           REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
-      - run: python scripts/record_cbb.py ratings.json record
+      - run: python scripts/record_cbb.py ratings/ record
       - run: |
           cd record && git add .
           git diff --cached --quiet || git commit -qm "College basketball, $(date -u +%F)"

@@ -1,6 +1,6 @@
 """Test a contributed college model. See docs/add-a-model.md. Needs CBBD_API_KEY.
 
-    python scripts/test_model.py my_model            # develop: scores 2010-2015
+    python scripts/test_model.py my_model            # develop: scores 2010-2023
     python scripts/test_model.py my_model --final    # once: scores 2016-2026 and writes its card
 """
 
@@ -10,10 +10,10 @@ import pandas as pd
 from backtest_cbb import DATA_SOURCES, GAME_CARD, TEST_SEASONS, load, period, scores, write
 
 from nocap.catalog import MODELS_DIR
-from nocap.cbb import community, data
+from nocap.cbb import backtest, community, data
 from nocap.scoring import compare, score
 
-PRACTICE_SEASONS = range(2010, 2016)
+PRACTICE_SEASONS = range(2010, 2024)
 BASELINE = "cbb-home-rate"
 
 
@@ -31,14 +31,14 @@ def main():
     tested[model] = pd.Series({row: p for row, (p, _, _) in answers.items()})
 
     # The baseline: the home win rate over the 10 seasons before, and 50% at neutral sites.
-    at_home = games[games["at_home"] == 1]
-    rates = {s: at_home.loc[at_home["season"].between(s - 10, s - 1), "home_win"].mean() for s in seasons}
-    tested[BASELINE] = tested["season"].map(rates).where(tested["at_home"] == 1, 0.5)
+    tested[BASELINE] = backtest.baseline(games)[tested.index]
 
     comparison = compare(tested, model, BASELINE)
     result, baseline = scores(tested, model), score(tested[BASELINE], tested["home_win"])["log_loss"]
     print(f"{len(tested):,} games, {min(seasons)}-{max(seasons)}")
     print(f"{model}: {result['overall']}")
+    if args.final:
+        print(f"On 2024-2026 only: {result['unseen_seasons']}")
     print(f"{BASELINE}: log loss {baseline}")
     print("Difference:", comparison)
     if not args.final:

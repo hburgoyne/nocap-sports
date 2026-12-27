@@ -12,7 +12,7 @@ concurrency: experiments
 jobs:
   experiment:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 30
     # Contributed models run in this job, so the data key and the token are given
     # only to the steps that need them.
     env:
@@ -37,16 +37,13 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: past.enc
-          key: cbb-exp1-${{ steps.season.outputs.season }}
+          key: cbb-past-${{ steps.season.outputs.season }}
           restore-keys: cbb-past-
       - if: hashFiles('past.enc') != ''
         run: openssl enc -d -aes-256-cbc -pbkdf2 -pass env:CBBD_API_KEY -in past.enc | tar xz
         env:
           CBBD_API_KEY: ${{ secrets.CBBD_API_KEY }}
-      - run: python scripts/backtest_cbb.py --ratings ratings.json
-        env:
-          CBBD_API_KEY: ${{ secrets.CBBD_API_KEY }}
-      - run: python scripts/fetch_extra.py
+      - run: python scripts/backtest_cbb.py --ratings ratings/
         env:
           CBBD_API_KEY: ${{ secrets.CBBD_API_KEY }}
       - if: steps.past.outputs.cache-hit != 'true'
@@ -59,8 +56,21 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: past.enc
-          key: cbb-exp1-${{ steps.season.outputs.season }}
+          key: cbb-past-${{ steps.season.outputs.season }}
 
-      - run: python scripts/peek.py
-        env:
-          CBBD_API_KEY: ${{ secrets.CBBD_API_KEY }}
+      # The homepage keeps its backup copy if this fails.
+      - run: python scripts/homepage_chart.py ratings/cbb-roster-ratings.json homepage.json
+        continue-on-error: true
+
+      - run: |
+          ls -la ratings homepage.json
+          git clone -q --depth 1 -b record https://github.com/hburgoyne/nocap-sports record
+          python scripts/record_cbb.py ratings/ record | sed 's/^/::notice::/'
+          cat record/README.md | sed 's/^/::notice::/'
+          ls -t record/cbb/2027/*.csv | head -1 | xargs grep -h "" | cut -d, -f3-13 | head -60 | sed 's/^/::notice::/'
+          python -c "
+          import json; r=json.load(open('ratings/cbb-roster-ratings.json')); t=json.load(open('ratings/cbb-team-ratings.json'))
+          old={x['id']:x['rating'] for x in t['teams']}
+          print('::notice::', r['results_through'], [(x['name'],x['rating'],old[x['id']],x['home_edge']) for x in sorted(r['teams'],key=lambda x:-x['rating'])[:25]])
+          e=sorted((x['home_edge'],x['name']) for x in r['teams']); print('::notice::',e[:5],e[-8:])"
+          pytest -q

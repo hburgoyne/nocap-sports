@@ -36,9 +36,8 @@ Every team has a rating in points, and the model tracks how much it could be wro
 | Early in the season | Late in the season |
 | Teams from separate conferences | Teams that share many opponents |
 | A school new to Division I | A school with a long record |
+| A team that lost most of its players | A team that brought them back |
 | A game weeks away | A game tomorrow |
-
-Roster turnover does not widen the range. On 2008-2015 it changed how good a team was likely to be, but not how hard the team was to predict.
 
 **How it is measured.** The ratings are a Kalman filter, which updates each rating and its uncertainty together after every game.
 
@@ -49,17 +48,17 @@ Roster turnover does not widen the range. On 2008-2015 it changed how good a tea
 | Best known | 2.8 points | 10.6 | 11.0 |
 | 2 | 3.0 | 10.7 | 11.0 |
 | 3 | 3.3 | 10.8 | 11.1 |
-| 4 | 3.8 | 10.9 | 11.5 |
-| Least known | 4.8 | 11.3 | 12.0 |
+| 4 | 3.8 | 10.9 | 11.3 |
+| Least known | 4.8 | 11.3 | 11.9 |
 
-A miss is how far the final margin was from the expected one. Most of it is luck. It grows across the groups as predicted, though every group runs 3% to 6% larger than expected.
+A miss is how far the final margin was from the expected one. Most of it is luck. It grows across the groups as predicted, though every group runs 3% to 5% larger than expected.
 
 Win totals are a stricter check. We set a range for each team's remaining regular-season wins, using the ratings on one day:
 
 | 80% ranges for win totals | Set on opening day | Set 10 weeks in |
 |---|---|---|
-| Treating probabilities as exact | held 54% | held 69% |
-| Including our uncertainty | held 82% | held 78% |
+| Treating probabilities as exact | held 56% | held 70% |
+| Including our uncertainty | held 84% | held 79% |
 
 ## Baseball: ranges depend on the date
 

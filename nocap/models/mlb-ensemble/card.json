@@ -77,6 +77,7 @@
     "Game logs do not separate a starter's innings from the bullpen's, so relief pitching blurs the starter ratings.",
     "The test uses the pitchers who actually started. Announced starters sometimes change."
   ],
+  "experiments": "https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/mlb.md",
   "license": "MIT",
   "built_from": [
     "mlb-team-elo@0.2.0",

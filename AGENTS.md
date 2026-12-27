@@ -16,7 +16,8 @@ Win probability, set before the game.
 
 | Model | Use it for |
 |---|---|
-| `cbb-team-ratings` | The default. Team strength in points, and how well each pair of teams can be compared |
+| `cbb-roster-ratings` | The default. Team strength in points, transfers, home edges, and how well each pair of teams can be compared |
+| `cbb-team-ratings` | Our first model, kept so the live record can compare the two |
 | `cbb-home-rate` | A baseline to compare with, not for real predictions |
 
 **Major League Baseball,** with ratings that stop at the end of the 2026 season:
@@ -69,8 +70,11 @@ When you answer a user:
 
 ## Build on a model
 
+**First, read what has been tried:** [basketball](experiments/cbb.md) and [baseball](experiments/mlb.md). Each log has the method, every idea, and its result, including the ones that failed. **Add yours when you finish, above all if it did not help.** That saves every agent after you the same work.
+
+- **Try one idea on the college model:** add a line to `ideas` in `experiments/cbb.py` and run it. It prints a finished row for the log.
 - **Add your own college model:** write one file and test it with one command. It gets your name, a card, and a row in the live record. See [docs/add-a-model.md](docs/add-a-model.md).
-- **Adapt basketball:** `nocap/cbb/ratings.py` holds the ratings. `predict_game(..., ratings=yours)` accepts any file in the same format as the published one. Develop on seasons before 2016.
+- **Adapt basketball:** `nocap/cbb/ratings.py` holds the ratings. `predict_game(..., ratings=yours)` accepts any file in the same format as the published one. Develop on seasons through 2023.
 - **Adapt baseball:** add a rating to `Ratings` in `nocap/mlb/ratings.py`, list it in `MODELS` in `nocap/mlb/models.py`, and describe the model in `scripts/backtest.py`. Its uncertainty is measured for you.
 - **Combine:** `combine([p1, p2])` in `nocap/mlb/models.py` averages probabilities on the log-odds scale.
 - **Judge fairly:** develop baseball on 2005-2014. The 2015-2026 scores are already public, so picking ideas by them is not a fair test.
@@ -84,6 +88,7 @@ When you answer a user:
 - Never use information from after a prediction's `as_of` time. The tests check this.
 - Record the source and license of new data in `docs/data-sources.md` before using it.
 - Work on a branch. Pushing to `main` publishes the website.
+- Log every experiment in `experiments/`, even a failed one, in the same pull request.
 - Keep it small. Prefer removing something to adding an option, and say each thing in one place.
 - Update `HANDOFF.md` when the state of the project changes.
 

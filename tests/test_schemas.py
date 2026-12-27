@@ -51,6 +51,14 @@ def test_model_card_is_sound(path):
     assert card["evaluation"]["score"] <= card["evaluation"]["baseline"]["score"]
 
 
+def test_cards_link_to_a_real_experiment_log():
+    """A model's card must lead to what was tried for it."""
+    for path in CARDS:
+        log = load(path).get("experiments")
+        if log:
+            assert (ROOT / log.split("/main/")[1]).exists()
+
+
 @pytest.mark.parametrize("page", ["README.md", "public/receipts/index.html"])
 def test_page_shows_the_published_scores(page):
     text = (ROOT / page).read_text(encoding="utf-8")

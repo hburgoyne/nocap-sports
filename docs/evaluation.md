@@ -21,11 +21,16 @@ These rules apply to every accuracy number published here.
 
 ## College basketball win probability
 
-- **Settings** were chosen on 2008-2015 with `scripts/tune_cbb.py`, which never loads later seasons. The test seasons were scored after that.
+- **Settings for `cbb-roster-ratings`** were chosen on 2010-2023 with `experiments/cbb.py`, which never loads later seasons. So its scores on 2016-2023 are flattering. The clean test is 2024-2026, scored once: `unseen_seasons` in the results.
+- **Settings for `cbb-team-ratings`** were chosen on 2008-2015, before any later season was scored.
 - **Testing** covers 2016-2026, named for the year each season ends. Before each season, the model is refitted on the 10 seasons before it.
 - **Ratings** use every finished game from earlier days, as the published ratings do.
 - **Uncertainty** is tested on team win totals and margins. See [uncertainty.md](uncertainty.md).
-- **Known optimism:** rosters come from today's records, which may list players who joined or left mid-season. Without rosters at all, log loss is 0.5294 instead of 0.5280, so this can matter only a little.
+- **Known optimism:** past rosters show some hindsight. Since 2022, about 95% of listed transfers played that season, so a roster partly reveals who stayed healthy and eligible. This could flatter November most, where the new model gains 5.8 thousandths over the old one. It gains 1.9 to 2.4 from December to February. The live record has no such hindsight.
+
+## Experiments
+
+Every idea goes in a log, whether or not it helped: [basketball](../experiments/cbb.md) and [baseball](../experiments/mlb.md). A failed idea that nobody wrote down gets tried again.
 
 ## Live record
 

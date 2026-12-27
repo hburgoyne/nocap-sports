@@ -65,6 +65,6 @@
     "Rosters are as the source lists them today, which may include players who joined or left during a season.",
     "Covers games between two Division I teams only."
   ],
-  "experiments": "experiments/cbb.md",
+  "experiments": "https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/cbb.md",
   "license": "MIT"
 }

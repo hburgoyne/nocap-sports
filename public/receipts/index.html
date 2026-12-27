@@ -30,7 +30,8 @@
         <table>
           <thead><tr><th scope="col">Model</th><th scope="col">Log loss</th></tr></thead>
           <tbody>
-            <tr class="best"><td>Team ratings, updated daily</td><td>0.5280</td></tr>
+            <tr class="best"><td>Team ratings with transfers</td><td>0.5254</td></tr>
+            <tr><td>Team ratings</td><td>0.5280</td></tr>
             <tr><td>Home team rate (baseline)</td><td>0.6547</td></tr>
           </tbody>
         </table>
@@ -50,6 +51,12 @@
     </div>
     <p>See every season for <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/cbb-results.json">basketball</a> and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/mlb-results.json">baseball</a>, and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/evaluation.md">how we test</a>.</p>
     <p class="note">The baseball test used the pitchers who actually started, and announced starters sometimes change.</p>
+  </section>
+
+  <section>
+    <h2>What didn’t work</h2>
+    <p>We log every idea we test, including the failures, so no agent has to try them again.</p>
+    <p>See the experiments for <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/cbb.md">basketball</a> and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/mlb.md">baseball</a>.</p>
   </section>
 
   <section>

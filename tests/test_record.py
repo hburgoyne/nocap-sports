@@ -30,9 +30,11 @@ def save(games, now=NOW):
 
 def test_predicts_only_games_that_start_soon():
     games = [game(1, 0.1), game(2, 5), game(3, 47), game(4, 49), game(5, -2), game(6, 5, "postponed")]
-    saved = save(games)
+    saved = record.predict_upcoming(
+        pd.DataFrame(games), {"cbb-team-ratings": RATINGS, "cbb-roster-ratings": RATINGS}, NOW
+    )
     assert set(saved["game_id"]) == {2, 3}
-    assert set(saved["model"]) == {"cbb-team-ratings", "cbb-home-rate"}
+    assert set(saved["model"]) == {"cbb-team-ratings", "cbb-roster-ratings", "cbb-home-rate"}
     assert saved["home_win_probability"].between(0, 1, inclusive="neither").all()
 
 
