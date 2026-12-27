@@ -1,6 +1,6 @@
 """Choose the games for the homepage chart.
 
-    python scripts/homepage_chart.py ratings.json homepage.json   # what the morning job does
+    python scripts/homepage_chart.py ratings/cbb-roster-ratings.json homepage.json   # what the morning job does
     python scripts/homepage_chart.py --embed homepage.json        # refresh the page's backup copy
 
 The page loads the first from the `ratings` branch. It shows the backup copy

@@ -44,12 +44,12 @@ def checked(predictions, games):
     return answers
 
 
-def replay(model, games, conferences, returning, seasons=()):
+def replay(model, games, conferences, rosters, seasons=()):
     """Show a model every game in order. Returns its predictions for `seasons`, by row of `games`."""
     answers, current = {}, None
     for (season, _), today in games.groupby(["season", "day"], sort=True):
         if season != current:
-            model.start_season(season, _teams(season, conferences, returning))
+            model.start_season(season, _teams(season, conferences, rosters))
             current = season
         if season in seasons:
             answers |= zip(today.index, checked(model.predict(today[KNOWN].copy()), today))
@@ -57,22 +57,22 @@ def replay(model, games, conferences, returning, seasons=()):
     return answers
 
 
-def upcoming(name, season, games, conferences, returning):
+def upcoming(name, season, games, conferences, rosters):
     """A function that predicts scheduled games, using every result so far."""
 
     def predict(scheduled):
         model = module(name).Model()
-        replay(model, games, conferences, returning)
+        replay(model, games, conferences, rosters)
         if games["season"].max() != season:
-            model.start_season(season, _teams(season, conferences, returning))
+            model.start_season(season, _teams(season, conferences, rosters))
         return checked(model.predict(data.describe(scheduled, season)[KNOWN]), scheduled)
 
     return predict
 
 
-def _teams(season, conferences, returning):
-    back = returning.get(season, {})
+def _teams(season, conferences, rosters):
+    known = rosters.get(season, {})
     return {
-        team: {"conference": conference, "returning": back.get(team)}
+        team: {"conference": conference, "returning": known[team]["back"] if team in known else None}
         for team, conference in conferences[season].items()
     }

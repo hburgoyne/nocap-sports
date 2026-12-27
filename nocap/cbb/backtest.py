@@ -8,37 +8,48 @@ from nocap.cbb.ratings import Ratings, Settings
 from nocap.stats import Z80, fit_logistic
 
 FIT_SEASONS = 10
-MODELS = ["cbb-home-rate", "cbb-team-ratings"]
 
 
-def rate(games, conferences, returning, settings=Settings()):
+def rate(games, conferences, rosters, settings=Settings()):
     """Expected margin and its variance for every game, from results before that day.
 
+    The margin includes the home team's own edge, but not the usual home advantage.
     """
     ratings, rows = Ratings(settings), []
     for (season, day), today in games.groupby(["season", "day"], sort=True):
-        ratings.start_season(season, conferences[season], returning.get(season, {}))
+        ratings.start_season(season, conferences[season], rosters.get(season, {}))
         ratings.move_to(day)
         today = list(zip(today.index, today["home"], today["away"], today["at_home"], today["margin"]))
-        rows += [(i, *ratings.compare(home, away)) for i, home, away, _, _ in today]
+        for i, home, away, at_home, _ in today:
+            gap, variance = ratings.compare(home, away)
+            rows.append((i, gap + at_home * ratings.home_edge(home), variance))
         for _, home, away, at_home, margin in today:
             ratings.update(home, away, at_home, margin)
     table = pd.DataFrame(rows, columns=["game", "gap", "variance"]).set_index("game")
     return table.loc[games.index], ratings
 
 
+def home_rate(games, season):
+    """The baseline: how often home teams won over the 10 seasons before."""
+    past = games["season"].between(season - FIT_SEASONS, season - 1) & (games["at_home"] == 1)
+    return games.loc[past, "home_win"].mean()
+
+
+def baseline(games):
+    rates = {s: home_rate(games, s) for s in games["season"].unique()}
+    return games["season"].map(rates).where(games["at_home"] == 1, 0.5)
+
+
 def walk_forward(games, rated, seasons, noise):
-    """Each model's probability for the home team, fitted on the 10 seasons before."""
+    """The home team's probability, `p`, with weights fitted on the 10 seasons before."""
     parts, weights = [], {}
     x = model.features(games["at_home"], rated["gap"], rated["variance"], noise)
     for season in seasons:
         past = games["season"].between(season - FIT_SEASONS, season - 1).to_numpy()
         now = (games["season"] == season).to_numpy()
         part = games[now].join(rated[now])
-        rate_at_home = games.loc[past & (games["at_home"] == 1), "home_win"].mean()
-        part["cbb-home-rate"] = np.where(part["at_home"] == 1, rate_at_home, 0.5)
         weights[season] = fit_logistic(x[past], games.loc[past, "home_win"])
-        part["cbb-team-ratings"] = model.probability(
+        part["p"] = model.probability(
             weights[season], part["at_home"], part["gap"], part["variance"], noise
         )
         parts.append(part)
@@ -49,7 +60,7 @@ def by_how_well_known(results, weights, noise, groups=5):
     """Compare expected and actual misses, from the best-known matchups to the least known."""
     home = results["season"].map(lambda s: weights[s][0] / weights[s][1])
     miss = results["margin"] - home * results["at_home"] - results["gap"]
-    p, y = results["cbb-team-ratings"], results["home_win"]
+    p, y = results["p"], results["home_win"]
     table = pd.DataFrame({
         "error": np.sqrt(results["variance"]), "expected": noise + results["variance"], "actual": miss**2,
         "p": np.maximum(p, 1 - p), "won": np.where(p > 0.5, y, 1 - y),
@@ -69,7 +80,7 @@ def by_how_well_known(results, weights, noise, groups=5):
     return rows
 
 
-def coverage(games, conferences, returning, weights, settings, seasons, start):
+def coverage(games, conferences, rosters, weights, settings, seasons, start):
     """How often teams' win totals land inside 80% ranges set on one day of the season.
 
     Ratings stop learning on that day. `start` is days after the season opens.
@@ -77,7 +88,7 @@ def coverage(games, conferences, returning, weights, settings, seasons, start):
     """
     ratings, rows = Ratings(settings), []
     for season, played in games.groupby("season"):
-        ratings.start_season(season, conferences[season], returning.get(season, {}))
+        ratings.start_season(season, conferences[season], rosters.get(season, {}))
         first, set_yet = played["day"].min() + start, False
         for day, today in played.groupby("day"):
             if day >= first and not set_yet and season in seasons:
@@ -102,6 +113,7 @@ def _win_totals(ratings, games, weights, noise):
     spread = ratings.spread
     variance = spread[home, home] + spread[away, away] - 2 * spread[home, away]
     gap = ratings.rating[home] - ratings.rating[away]
+    gap = gap + games["at_home"].to_numpy() * games["home"].map(ratings.home_edge).to_numpy()
     p = model.probability(weights, games["at_home"].to_numpy(), gap, variance, noise)
     luck, miss = p * (1 - p), games["home_win"].to_numpy() - p
     push = luck * model.slope(weights, noise)  # wins gained per point of rating error

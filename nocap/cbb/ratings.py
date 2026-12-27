@@ -13,14 +13,31 @@ import numpy as np
 
 @dataclass(frozen=True)
 class Settings:
-    # Chosen on 2008-2015 by scripts/tune_cbb.py.
+    """The defaults are `cbb-roster-ratings`. How each was chosen: experiments/cbb.md."""
+
     noise: float = 105.0  # variance of one game's margin around the expected margin
     home: float = 3.5  # home advantage, in points
     drift: float = 0.02  # variance each team gains per day in season
     keep: float = 0.7  # share of last season's rating, relative to its conference, that carries over
     summer: float = 12.0  # variance each team gains between seasons
+    turnover: float = 15.0  # extra summer variance for a team that lost everyone, against one that lost nobody
     newcomer: float = 40.0  # variance of a team with no history
-    continuity: float = 9.0  # points between a team that kept everyone and one that kept nobody
+    # Points a roster is worth before the season, against the average roster. See data.rosters.
+    back: float = 9.0  # for bringing back every minute of last season
+    arrived: float = 5.5  # for a full team's minutes arriving from other schools
+    origin: float = 0.4  # for each point their old teams were better than this one
+    skill_back: float = 0.4  # for each point returning players were better than their teammates
+    skill_new: float = 0.3  # the same, for players who arrived
+    # A team's own home advantage: its average surprise at home, trusted more with more games.
+    home_games: float = 80.0  # games before it counts for half. Infinity gives every team the same advantage.
+    home_memory: float = 0.8  # how much each past season's home games still count
+
+
+# The first model: it knows how many players came back, and nothing about the ones who arrived.
+TEAM_ONLY = Settings(
+    turnover=0, arrived=0, origin=0, skill_back=0, skill_new=0, home_games=float("inf")
+)
+SETTINGS = {"cbb-roster-ratings": Settings(), "cbb-team-ratings": TEAM_ONLY}
 
 
 class Ratings:
@@ -31,12 +48,13 @@ class Ratings:
         self.index = {}  # team id -> position in the arrays
         self.rating = np.zeros(0)
         self.spread = np.zeros((0, 0))
+        self.at_home = {}  # team id -> total surprise at home, in points, and number of games
 
-    def start_season(self, season, conferences, returning):
+    def start_season(self, season, conferences, rosters):
         """Carry ratings into a new season.
 
-        `conferences` maps each team to its new conference, and `returning` maps
-        teams to the share of last season's minutes that came back.
+        `conferences` maps each team to its new conference, and `rosters` maps
+        teams to what is known about their players (data.rosters).
         """
         if season == self.season:
             return
@@ -59,14 +77,33 @@ class Ratings:
             middle[count == 0] = middle[count > 0].min()
         move = np.where(known, s.keep, 0.0)
         carry = np.diag(move) + (1 - move)[:, None] * average
-        back = np.array([returning.get(t, np.nan) for t in teams])
-        usual = np.nanmean(back) if np.isfinite(back).any() else 0.0
-        self.rating = move * np.nan_to_num(rating) + (1 - move) * middle
-        self.rating += known * s.continuity * np.nan_to_num(back - usual)
+        lost = -_against_average([rosters[t]["back"] if t in rosters else np.nan for t in teams])
+        points = _against_average([self._roster_points(t, rosters.get(t)) for t in teams])
+        self.rating = move * np.nan_to_num(rating) + (1 - move) * middle + known * points
+        summer = s.summer + np.maximum(s.turnover * lost, -s.summer / 2)
         self.spread = carry @ spread @ carry.T
-        self.spread[np.diag_indices(len(teams))] += np.where(known, s.summer, s.newcomer)
+        self.spread[np.diag_indices(len(teams))] += np.where(known, summer, s.newcomer)
+        self.at_home = {t: (s.home_memory * total, s.home_memory * n) for t, (total, n) in self.at_home.items()}
         self.index = {t: i for i, t in enumerate(teams)}
         self.season, self.day = season, None
+
+    def _roster_points(self, team, roster):
+        if roster is None:
+            return np.nan
+        s, was = self.settings, lambda t: self.rating[self.index[t]]
+        better = sum(
+            share * (was(old) - was(team)) for old, share in roster["from"].items()
+            if old in self.index and team in self.index
+        )
+        return (
+            s.back * roster["back"] + s.arrived * sum(roster["from"].values()) + s.origin * better
+            + s.skill_back * roster["skill_back"] + s.skill_new * roster["skill_new"]
+        )
+
+    def home_edge(self, team):
+        """Points this team's home advantage is worth beyond everyone else's."""
+        total, n = self.at_home.get(team, (0.0, 0))
+        return total / (n + self.settings.home_games)
 
     def move_to(self, day):
         """Let time pass: every team may have changed since the last results."""
@@ -83,7 +120,18 @@ class Ratings:
     def update(self, home, away, at_home, margin):
         h, a = self.index[home], self.index[away]
         gap, variance = self.compare(home, away)
+        surprise = margin - self.settings.home * at_home - gap
+        edge = at_home * self.home_edge(home)
+        if at_home:
+            total, n = self.at_home.get(home, (0.0, 0))
+            self.at_home[home] = (total + surprise, n + 1)
         pull = self.spread[:, h] - self.spread[:, a]
         gain = pull / (self.settings.noise + variance)
-        self.rating += gain * (margin - self.settings.home * at_home - gap)
+        self.rating += gain * (surprise - edge)
         self.spread -= np.outer(gain, pull)
+
+
+def _against_average(values):
+    """Each value minus the average. Teams with no value get zero."""
+    values = np.array(values, dtype=float)
+    return np.nan_to_num(values - np.nanmean(values)) if np.isfinite(values).any() else np.zeros(len(values))

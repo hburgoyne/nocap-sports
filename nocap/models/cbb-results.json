@@ -13,6 +13,16 @@
         "brier": 0.23107,
         "accuracy": 0.6181
       },
+      "unseen_seasons": {
+        "seasons": [
+          2024,
+          2026
+        ],
+        "games": 17242,
+        "log_loss": 0.65487,
+        "brier": 0.23114,
+        "accuracy": 0.6173
+      },
       "by_season": {
         "2016": {
           "games": 5514,
@@ -141,11 +151,312 @@
         }
       ]
     },
+    "cbb-roster-ratings": {
+      "overall": {
+        "log_loss": 0.52541,
+        "brier": 0.17742,
+        "accuracy": 0.7274
+      },
+      "unseen_seasons": {
+        "seasons": [
+          2024,
+          2026
+        ],
+        "games": 17242,
+        "log_loss": 0.52689,
+        "brier": 0.17847,
+        "accuracy": 0.7226
+      },
+      "by_season": {
+        "2016": {
+          "games": 5514,
+          "log_loss": 0.51216,
+          "brier": 0.17195,
+          "accuracy": 0.7365
+        },
+        "2017": {
+          "games": 5520,
+          "log_loss": 0.51851,
+          "brier": 0.17439,
+          "accuracy": 0.7337
+        },
+        "2018": {
+          "games": 5501,
+          "log_loss": 0.51593,
+          "brier": 0.17336,
+          "accuracy": 0.7413
+        },
+        "2019": {
+          "games": 5597,
+          "log_loss": 0.5206,
+          "brier": 0.17533,
+          "accuracy": 0.7363
+        },
+        "2020": {
+          "games": 5328,
+          "log_loss": 0.52448,
+          "brier": 0.17667,
+          "accuracy": 0.7295
+        },
+        "2021": {
+          "games": 3944,
+          "log_loss": 0.54652,
+          "brier": 0.18689,
+          "accuracy": 0.7064
+        },
+        "2022": {
+          "games": 5475,
+          "log_loss": 0.52698,
+          "brier": 0.17786,
+          "accuracy": 0.7257
+        },
+        "2023": {
+          "games": 5715,
+          "log_loss": 0.53905,
+          "brier": 0.18219,
+          "accuracy": 0.7192
+        },
+        "2024": {
+          "games": 5726,
+          "log_loss": 0.53618,
+          "brier": 0.18118,
+          "accuracy": 0.7235
+        },
+        "2025": {
+          "games": 5764,
+          "log_loss": 0.51892,
+          "brier": 0.17558,
+          "accuracy": 0.7266
+        },
+        "2026": {
+          "games": 5752,
+          "log_loss": 0.52563,
+          "brier": 0.17866,
+          "accuracy": 0.7177
+        }
+      },
+      "by_month": {
+        "1": {
+          "games": 15610,
+          "log_loss": 0.56567,
+          "brier": 0.19273,
+          "accuracy": 0.7026
+        },
+        "2": {
+          "games": 14833,
+          "log_loss": 0.55889,
+          "brier": 0.19022,
+          "accuracy": 0.7039
+        },
+        "3": {
+          "games": 6853,
+          "log_loss": 0.56179,
+          "brier": 0.19063,
+          "accuracy": 0.7115
+        },
+        "4": {
+          "games": 66,
+          "log_loss": 0.55874,
+          "brier": 0.18789,
+          "accuracy": 0.7121
+        },
+        "11": {
+          "games": 11394,
+          "log_loss": 0.46119,
+          "brier": 0.15314,
+          "accuracy": 0.7681
+        },
+        "12": {
+          "games": 11080,
+          "log_loss": 0.46722,
+          "brier": 0.15547,
+          "accuracy": 0.7619
+        }
+      },
+      "postseason": {
+        "log_loss": 0.57982,
+        "brier": 0.1984,
+        "accuracy": 0.6909
+      },
+      "calibration": [
+        {
+          "from": 0.0,
+          "to": 0.1,
+          "games": 639,
+          "predicted": 0.0683,
+          "actual": 0.0454
+        },
+        {
+          "from": 0.1,
+          "to": 0.2,
+          "games": 2123,
+          "predicted": 0.1559,
+          "actual": 0.1616
+        },
+        {
+          "from": 0.2,
+          "to": 0.3,
+          "games": 3315,
+          "predicted": 0.2532,
+          "actual": 0.2558
+        },
+        {
+          "from": 0.3,
+          "to": 0.4,
+          "games": 4516,
+          "predicted": 0.3525,
+          "actual": 0.3793
+        },
+        {
+          "from": 0.4,
+          "to": 0.5,
+          "games": 5983,
+          "predicted": 0.4519,
+          "actual": 0.4595
+        },
+        {
+          "from": 0.5,
+          "to": 0.6,
+          "games": 7167,
+          "predicted": 0.5513,
+          "actual": 0.5486
+        },
+        {
+          "from": 0.6,
+          "to": 0.7,
+          "games": 8146,
+          "predicted": 0.6507,
+          "actual": 0.6376
+        },
+        {
+          "from": 0.7,
+          "to": 0.8,
+          "games": 9216,
+          "predicted": 0.7503,
+          "actual": 0.7293
+        },
+        {
+          "from": 0.8,
+          "to": 0.9,
+          "games": 9262,
+          "predicted": 0.8506,
+          "actual": 0.839
+        },
+        {
+          "from": 0.9,
+          "to": 1.0,
+          "games": 9469,
+          "predicted": 0.9489,
+          "actual": 0.9518
+        }
+      ],
+      "comparisons": [
+        {
+          "versus": "cbb-home-rate",
+          "log_loss_gain": 0.12931,
+          "interval_95": [
+            0.1255,
+            0.13317
+          ]
+        },
+        {
+          "versus": "cbb-team-ratings",
+          "log_loss_gain": 0.00262,
+          "interval_95": [
+            0.0021,
+            0.00311
+          ]
+        },
+        {
+          "versus": "cbb-team-ratings",
+          "log_loss_gain": 0.00391,
+          "interval_95": [
+            0.00284,
+            0.00501
+          ],
+          "seasons": [
+            2024,
+            2026
+          ]
+        }
+      ],
+      "by_how_well_known": [
+        {
+          "games": 11968,
+          "same_conference": 0.919,
+          "rating_error_points": 2.76,
+          "expected_miss_points": 10.61,
+          "actual_miss_points": 10.97,
+          "favorite_predicted": 0.7103,
+          "favorite_won": 0.7081
+        },
+        {
+          "games": 11967,
+          "same_conference": 0.973,
+          "rating_error_points": 2.98,
+          "expected_miss_points": 10.67,
+          "actual_miss_points": 10.98,
+          "favorite_predicted": 0.7172,
+          "favorite_won": 0.7044
+        },
+        {
+          "games": 11967,
+          "same_conference": 0.937,
+          "rating_error_points": 3.32,
+          "expected_miss_points": 10.77,
+          "actual_miss_points": 11.11,
+          "favorite_predicted": 0.7197,
+          "favorite_won": 0.7069
+        },
+        {
+          "games": 11967,
+          "same_conference": 0.297,
+          "rating_error_points": 3.81,
+          "expected_miss_points": 10.93,
+          "actual_miss_points": 11.35,
+          "favorite_predicted": 0.7598,
+          "favorite_won": 0.7483
+        },
+        {
+          "games": 11967,
+          "same_conference": 0.032,
+          "rating_error_points": 4.78,
+          "expected_miss_points": 11.32,
+          "actual_miss_points": 11.88,
+          "favorite_predicted": 0.7778,
+          "favorite_won": 0.7693
+        }
+      ],
+      "uncertainty_test": [
+        {
+          "days_into_season": 0,
+          "win_totals": 3918,
+          "inside_80_luck_only": 0.5567,
+          "inside_80_with_uncertainty": 0.8369
+        },
+        {
+          "days_into_season": 70,
+          "win_totals": 3915,
+          "inside_80_luck_only": 0.7004,
+          "inside_80_with_uncertainty": 0.7865
+        }
+      ]
+    },
     "cbb-team-ratings": {
       "overall": {
         "log_loss": 0.52804,
         "brier": 0.1784,
         "accuracy": 0.7254
+      },
+      "unseen_seasons": {
+        "seasons": [
+          2024,
+          2026
+        ],
+        "games": 17242,
+        "log_loss": 0.5308,
+        "brier": 0.17993,
+        "accuracy": 0.7211
       },
       "by_season": {
         "2016": {

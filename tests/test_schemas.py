@@ -51,6 +51,36 @@ def test_model_card_is_sound(path):
     assert card["evaluation"]["score"] <= card["evaluation"]["baseline"]["score"]
 
 
+def test_every_model_has_one_sound_status():
+    from nocap import catalog
+
+    known = catalog.statuses()
+    assert set(known) == {path.parent.name for path in CARDS}
+    for card in catalog.list_models():
+        validator("model-card").validate(card)
+        assert (card["status"]["status"] == "deprecated") <= ("reason" in card["status"])
+    for league in ("cbb", "mlb"):
+        ours = [about["status"] for model, about in known.items() if model.startswith(league)]
+        assert ours.count("primary") == 1 and ours.count("proposed") <= 5
+
+
+def test_a_deprecated_model_stops_after_its_last_day():
+    from datetime import date
+
+    from nocap.catalog import runs_on
+
+    assert runs_on("cbb-team-ratings", date(2027, 4, 30)) and not runs_on("cbb-team-ratings", date(2027, 5, 1))
+    assert runs_on("cbb-roster-ratings", date(2030, 1, 1)) and not runs_on("mlb-team-elo", date(2026, 12, 28))
+
+
+def test_cards_link_to_a_real_experiment_log():
+    """A model's card must lead to what was tried for it."""
+    for path in CARDS:
+        log = load(path).get("experiments")
+        if log:
+            assert (ROOT / log.split("/main/")[1]).exists()
+
+
 @pytest.mark.parametrize("page", ["README.md", "public/receipts/index.html"])
 def test_page_shows_the_published_scores(page):
     text = (ROOT / page).read_text(encoding="utf-8")

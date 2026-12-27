@@ -2,7 +2,7 @@
 
 Where the project stands and why, for whoever picks it up next. [AGENTS.md](AGENTS.md) covers setup and rules. Update this file whenever something here stops being true.
 
-**Last updated:** 2026-12-26
+**Last updated:** 2026-12-27
 
 ## Where things stand
 
@@ -37,7 +37,8 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 | `api/index.py`, `vercel.json` | Serve those tools at `/mcp` |
 | `scripts/tune.py` | Chooses rating settings on 2005-2014 only |
 | `scripts/backtest.py` | Runs the test and writes `nocap/models/` |
-| `scripts/tune_cbb.py`, `scripts/backtest_cbb.py` | The same for college basketball |
+| `scripts/backtest_cbb.py` | Tests college basketball, and writes the daily ratings |
+| `experiments/` | The log of every idea tried for each sport, and `cbb.py`, which reruns the college ones |
 
 ## Decisions and why
 
@@ -60,15 +61,16 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 
 ### College basketball
 
-- **Settings were chosen on 2008-2015, before 2016-2026 was scored.** Those later seasons are no longer unseen.
+- **Our two models share one code path.** They differ only in `Settings` (`nocap/cbb/ratings.py`). The tool serves `cbb-roster-ratings`. `cbb-team-ratings` runs only so the live record can compare them.
+- **2024-2026 has been scored once for the new model,** so it is no longer unseen. The live record is the next clean test.
+- **Failed ideas stay out of the main code.** They live in `experiments/cbb.py`, and the log says what each one did.
 - **Ratings live on their own branch.** A push to `main` redeploys the site, and daily commits would bury the history. The server downloads the file and keeps it for an hour.
 - **The model stores uncertainty for every pair of teams,** not one number per team. This fit past margins better, and it is what makes the range depend on the matchup.
-- **Rosters move ratings, not ranges.** A team that kept everyone rates 9 points above one that kept nobody. Extra uncertainty for high turnover did not help on 2008-2015.
 - **The live record looks two days ahead.** Scheduled jobs can start hours late: the first one ran six hours after its set time. The last prediction saved before a game counts.
 - **The `record` branch is never force-pushed.** Its history is the proof that predictions came first.
-- **A new model joins the record as a file in `nocap/cbb/community/`,** with a card written by `scripts/test_model.py`. Ours can use the same path. Every model is scored on the same games, and the page warns that with many models one will look best by luck.
+- **A new model joins the record as a file in `nocap/cbb/community/`,** with a card written by `scripts/test_model.py`. Every model is scored on the same games, and the page warns that with many models one will look best by luck.
 - **Read contributed code before merging it.** It runs in the daily job. The harness hides results until a model has predicted, but code could still read the raw files. The data key and the GitHub token are kept from the step that runs it. Rerun the final test yourself, because outside pull requests cannot use the key.
-- **Contributed models are recorded, not served.** The prediction tool answers with our default until another model earns that place.
+- **`nocap/models/status.json` decides which models run and which one answers.** The rules are in [docs/model-status.md](docs/model-status.md). Next reviews: 2027-02-01, and after the season.
 - **A daily run rebuilds everything from 2005.** It takes a few minutes, and a missed or corrected day fixes itself.
 
 ## Traps
@@ -86,11 +88,5 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 1. **Agent test.** On 2026-12-25, 10 agents that had been told about the tool each answered one question. All 10 gave the right numbers with a range, and none misread the range. Still untested: whether agents that have never heard of No Cap choose it, and whether they do better than agents without it.
 2. **NBA win probability,** using the same rating method. The data source still has to be settled.
 3. **MLB ratings that update during the season,** once the lockout ends. This needs daily results under a license that allows it, which Retrosheet does not provide.
-4. **A second college model for the live record,** added the way anyone else would. Ideas: rate incoming transfers and freshmen, widen the range for heavy roster turnover in recent seasons, and correct margins that miss 3% to 6% more than expected.
-5. **MLB uncertainty that differs by team.** Already tried, using ratings frozen before each season:
-   - *Pitchers with short track records:* no harder to pin down than veterans.
-   - *Star pitchers:* they looked twice as uncertain, but it was a bias. The ratings pull them too far toward average.
-   - *Roster turnover:* teams with many new regulars looked harder to predict, by an amount that could still be chance. It would move a range by about one point, and we have no source for new rosters.
-   - *Fresher ratings:* the biggest effect. Ratings updated within the month have about half the error, so step 3 will help most.
-6. **Better starter ratings.** Retrosheet play-by-play files would separate starters from the bullpen. Also, in 2005-2014, pitchers with no earlier starts did worse than the model's average, by about 3 points of win probability.
-7. **A second question type,** such as runs scored, to try the `count` format on a real model.
+4. **Better models.** The best untried ideas are at the end of each [experiment log](experiments/). For college, start with box scores.
+5. **A second question type,** such as runs scored, to try the `count` format on a real model.

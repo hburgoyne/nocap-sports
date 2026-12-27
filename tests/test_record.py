@@ -25,14 +25,16 @@ def game(number, hours, status="scheduled", points=(None, None), teams=("Duke", 
 
 
 def save(games, now=NOW):
-    return record.predict_upcoming(pd.DataFrame(games), RATINGS, now)
+    return record.predict_upcoming(pd.DataFrame(games), {"cbb-team-ratings": RATINGS}, now)
 
 
 def test_predicts_only_games_that_start_soon():
     games = [game(1, 0.1), game(2, 5), game(3, 47), game(4, 49), game(5, -2), game(6, 5, "postponed")]
-    saved = save(games)
+    saved = record.predict_upcoming(
+        pd.DataFrame(games), {"cbb-team-ratings": RATINGS, "cbb-roster-ratings": RATINGS}, NOW
+    )
     assert set(saved["game_id"]) == {2, 3}
-    assert set(saved["model"]) == {"cbb-team-ratings", "cbb-home-rate"}
+    assert set(saved["model"]) == {"cbb-team-ratings", "cbb-roster-ratings", "cbb-home-rate"}
     assert saved["home_win_probability"].between(0, 1, inclusive="neither").all()
 
 
@@ -95,7 +97,7 @@ def test_contributed_models_get_rows_and_a_broken_one_is_skipped(capsys):
         raise RuntimeError("secret raw data")
 
     contributed = [("cbb-good", "0.1.0", good), ("cbb-broken", "0.1.0", broken)]
-    saved = record.predict_upcoming(pd.DataFrame([game(1, 5), game(2, 6)]), RATINGS, NOW, contributed)
+    saved = record.predict_upcoming(pd.DataFrame([game(1, 5), game(2, 6)]), {"cbb-team-ratings": RATINGS}, NOW, contributed)
     assert set(saved["model"]) == {"cbb-team-ratings", "cbb-home-rate", "cbb-good"}
     assert (saved[saved["model"] == "cbb-good"]["home_win_probability"] == 0.7).all()
     printed = capsys.readouterr().out

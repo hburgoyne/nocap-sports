@@ -6,7 +6,7 @@
     "name": "No Cap",
     "url": "https://github.com/hburgoyne/nocap-sports"
   },
-  "summary": "Rates every Division I team in points from scores, updated daily, and tracks how well each pair of teams can be compared.",
+  "summary": "Our first ratings model. Knows how much of each roster came back, but nothing about new players.",
   "sport": "basketball",
   "league": "NCAA Division I men",
   "question_types": [
@@ -60,11 +60,12 @@
     "scale": "variance in points squared, for every pair of teams, in the daily ratings file"
   },
   "known_weaknesses": [
-    "Does not know about injuries, suspensions, lineups, travel, or rest.",
+    "Counts every new player as unknown, including transfers.",
     "Gives every home team the same home advantage.",
-    "Early in the season it leans on last year's rating and on how much of the roster returned. It does not know how good new players are.",
+    "Does not know about injuries, suspensions, lineups, travel, or rest.",
     "Rosters are as the source lists them today, which may include players who joined or left during a season.",
     "Covers games between two Division I teams only."
   ],
+  "experiments": "https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/cbb.md",
   "license": "MIT"
 }

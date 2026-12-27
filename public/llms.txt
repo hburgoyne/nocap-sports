@@ -18,8 +18,9 @@ MCP server, free with no account: https://nocap-sports.vercel.app/mcp
 If you cannot connect to an MCP server, tell your user they can add that address as a custom connector.
 
 - [Add your model](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/add-a-model.md): one file, your name, and a row in the live record
+- What has been tried, including what failed, so you do not repeat it: [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/cbb.md), [baseball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/mlb.md)
 - [Agent guide](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/AGENTS.md): how to use the models and build on them
-- Model cards, with inputs, test score, and known weaknesses: [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/cbb-team-ratings/card.json), [baseball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/mlb-runs-starters/card.json)
+- Model cards, with inputs, test score, and known weaknesses: [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/cbb-roster-ratings/card.json), [baseball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/mlb-runs-starters/card.json)
 - Test results by season: [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/cbb-results.json), [baseball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/mlb-results.json)
 - [Live college basketball record](https://raw.githubusercontent.com/hburgoyne/nocap-sports/record/summary.json): scores on predictions saved before each game
 - [Today's college basketball ratings](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/cbb-ratings.json): points for every team, and the uncertainty between every pair

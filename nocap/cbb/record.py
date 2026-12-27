@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from nocap.catalog import MODELS_DIR, get_card, list_models, load, slug
-from nocap.cbb.predictor import DEFAULT, estimate
+from nocap.cbb.predictor import estimate
 from nocap.scoring import calibration, compare, score
 
 BASELINE = "cbb-home-rate"
@@ -22,6 +22,7 @@ AHEAD = timedelta(days=2)  # scheduled jobs can run hours late, so predict early
 def predict_upcoming(schedule, ratings, now, contributed=()):
     """One row per model for every game that starts in the next two days.
 
+    `ratings` holds each of our models' ratings files, by model id.
     `contributed` holds (model id, version, function) for each contributed
     model. The function turns these games into (p, low, high) for the home team.
     """
@@ -29,7 +30,8 @@ def predict_upcoming(schedule, ratings, now, contributed=()):
     soon = schedule[(schedule["status"] == "scheduled") & starts.between(now + LEAD, now + AHEAD)]
     soon = soon.sort_values(["startDate", "id"])
     home_rate = load(MODELS_DIR / BASELINE / "weights.json")["home_win_rate"]
-    versions = {model: get_card(model)["version"] for model in (DEFAULT, BASELINE)}
+    versions = {model: get_card(model)["version"] for model in (*ratings, BASELINE)}
+    through = min(rated["results_through"] for rated in ratings.values())
     others = {}
     for model, version, predict in contributed if len(soon) else ():
         try:
@@ -42,8 +44,10 @@ def predict_upcoming(schedule, ratings, now, contributed=()):
     for i, game in enumerate(soon.to_dict("records")):
         home, away, neutral = slug(game["homeTeam"]), slug(game["awayTeam"]), bool(game["neutralSite"])
         day = pd.Timestamp(game["startDate"]).tz_convert("America/New_York").date()
-        p, spread = estimate(home, away, day, neutral, ratings)
-        guesses = {DEFAULT: (p, *spread), BASELINE: (0.5 if neutral else home_rate, None, None)}
+        guesses = {BASELINE: (0.5 if neutral else home_rate, None, None)}
+        for model, rated in ratings.items():
+            p, spread = estimate(home, away, day, neutral, rated)
+            guesses[model] = (p, *spread)
         guesses |= {model: predictions[i] for model, predictions in others.items()}
         for model, (p, low, high) in guesses.items():
             rows.append({
@@ -51,7 +55,7 @@ def predict_upcoming(schedule, ratings, now, contributed=()):
                 "starts_at": game["startDate"], "home": home, "away": away, "neutral_site": neutral,
                 "model": model, "version": versions[model],
                 "home_win_probability": p, "low_80": low, "high_80": high,
-                "results_through": ratings["results_through"],
+                "results_through": through,
             })
     return pd.DataFrame(rows)
 
@@ -80,11 +84,12 @@ def summarize(saved, schedule, now):
     """Totals only. The data's terms do not clearly allow a list of every result."""
     counts, missed = settle(saved, schedule)
     baseline = counts[counts["model"] == BASELINE].set_index("game_id")["home_win_probability"]
-    models = []
+    models, cards = [], {card["id"]: card for card in list_models()}
     for (model, version), part in counts.groupby(["model", "version"]):
         part = part.assign(**{model: part["home_win_probability"], BASELINE: part["game_id"].map(baseline)})
-        author = next((card["author"]["name"] for card in list_models() if card["id"] == model), "")
-        entry = {"model": model, "version": version, "author": author, "games": len(part), **score(part[model], part["home_win"])}
+        card = cards.get(model, {"author": {"name": ""}, "status": {"status": ""}})
+        entry = {"model": model, "version": version, "status": card["status"]["status"],
+                 "author": card["author"]["name"], "games": len(part), **score(part[model], part["home_win"])}
         if model != BASELINE:
             entry["baseline_log_loss"] = score(part[BASELINE], part["home_win"])["log_loss"]
             entry["comparison"] = compare(part, model, BASELINE)
@@ -107,8 +112,8 @@ def page(summary, season):
         f"Predictions for men's college basketball, season ending {season}, saved before each game and scored after it.", "",
         f"**{summary['games_scored']:,} games scored, {summary['games_missed']:,} missed.** "
         f"Updated {summary['updated_at'][:10]}.", "",
-        "| Model | Version | Author | Games | Log loss | Accuracy |", "|---|---|---|---|---|---|",
-        *(f"| `{m['model']}` | {m['version']} | {m['author']} | {m['games']:,} | {m['log_loss']:.4f} | {m['accuracy']:.1%} |"
+        "| Model | Version | Status | Author | Games | Log loss | Accuracy |", "|---|---|---|---|---|---|---|",
+        *(f"| `{m['model']}` | {m['version']} | {m['status']} | {m['author']} | {m['games']:,} | {m['log_loss']:.4f} | {m['accuracy']:.1%} |"
           for m in summary["models"]),
         "",
         "Lower log loss is better, and it is the main measure. Compare models only on the same games: "
@@ -119,6 +124,7 @@ def page(summary, season):
         "- For each game, the last prediction saved at least 15 minutes before the start counts.",
         "- A game with no prediction in time counts as missed. It is never filled in later.",
         "- A changed model gets a new version number and its own row.",
+        "- [How models become primary, and when they retire](https://github.com/hburgoyne/nocap-sports/blob/main/docs/model-status.md).",
         "- With many models, one will look best by luck. Check the margin of error before you believe a ranking.",
         "- Anyone can [add a model](https://github.com/hburgoyne/nocap-sports/blob/main/docs/add-a-model.md).",
         "- Only games between two Division I teams count.", "",

@@ -106,6 +106,7 @@ def card(name, games, tested, summary, spread):
             **{k: round(v, 5) for k, v in spread.items()},
         },
         "known_weaknesses": weaknesses,
+        "experiments": "https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/mlb.md",
         "license": "MIT",
     }
     if name == models.ENSEMBLE:

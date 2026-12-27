@@ -1,6 +1,7 @@
 """College basketball: ratings, predictions, and the daily ratings file."""
 
 import json
+from dataclasses import replace
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -9,9 +10,9 @@ import pandas as pd
 import pytest
 from jsonschema import Draft202012Validator
 
-from nocap.cbb import backtest, predictor
+from nocap.cbb import backtest, data, predictor
 from nocap.cbb.predictor import predict_game
-from nocap.cbb.ratings import Ratings, Settings
+from nocap.cbb.ratings import TEAM_ONLY, Ratings, Settings
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = datetime(2026, 12, 26, tzinfo=timezone.utc)
@@ -64,7 +65,7 @@ def test_no_future_information():
 
 def test_ranges_hold_when_the_answer_is_known():
     games, conferences = league()
-    settings, seasons = Settings(), range(2015, 2018)
+    settings, seasons = TEAM_ONLY, range(2015, 2018)  # every made-up team has the same home advantage
     rated, _ = backtest.rate(games, conferences, {}, settings)
     _, weights = backtest.walk_forward(games, rated, seasons, settings.noise)
     found = backtest.coverage(games, conferences, {}, weights, settings, seasons, start=0)
@@ -81,6 +82,67 @@ def test_shared_opponents_make_teams_easier_to_compare():
         ratings.update("a", "c", 1, 5)
         ratings.update("b", "c", 1, 5)
     assert ratings.compare("a", "b")[1] < ratings.compare("a", "d")[1]
+
+
+def roster(back=0.5, arrived=0.0, skill_back=0.0, skill_new=0.0, old="b"):
+    return {"back": back, "from": {old: arrived} if arrived else {}, "skill_back": skill_back, "skill_new": skill_new}
+
+
+def test_better_rosters_start_higher_and_turnover_widens_the_range():
+    ratings = Ratings()
+    ratings.start_season(2026, dict.fromkeys("abcd", "A"), {})
+    ratings.start_season(2027, dict.fromkeys("abcd", "A"), {
+        "a": roster(back=0.9), "b": roster(back=0.1), "c": roster(arrived=0.5), "d": roster(back=0.5, skill_back=5),
+    })
+    points = dict(zip(ratings.index, ratings.rating))
+    assert points["a"] > points["b"] and points["c"] > 0 and points["d"] > 0
+    assert sum(points.values()) == pytest.approx(0)
+    assert ratings.spread[1, 1] > ratings.spread[0, 0]
+
+
+def test_players_from_better_teams_are_worth_more():
+    ratings = Ratings(replace(Settings(), keep=1.0))
+    ratings.start_season(2026, dict.fromkeys("abcd", "A"), {})
+    ratings.rating[:] = [20, -20, 0, 0]
+    ratings.start_season(2027, dict.fromkeys("abcd", "A"), {
+        "a": roster(), "b": roster(), "c": roster(arrived=0.5, old="a"), "d": roster(arrived=0.5, old="b"),
+    })
+    assert ratings.rating[2] - ratings.rating[3] == pytest.approx(Settings().origin * 0.5 * 40)
+
+
+def test_home_edge_is_earned_slowly_and_only_at_home():
+    ratings = Ratings()
+    ratings.start_season(2027, dict.fromkeys("ab", "A"), {})
+    ratings.update("a", "b", 0, 30)
+    assert ratings.home_edge("a") == 0
+    ratings.update("a", "b", 1, 40)
+    assert 0 < ratings.home_edge("a") < 1
+    assert Ratings(TEAM_ONLY).home_edge("a") == 0
+
+
+def test_home_edge_reaches_the_prediction():
+    rated = published(SCHOOLS)
+    usual = predict("USC", "Michigan", rated)["outcomes"][0]["probability"]
+    rated["teams"][SCHOOLS.index("USC")]["home_edge"] = 2
+    assert predict("USC", "Michigan", rated)["outcomes"][0]["probability"] > usual
+    assert predict("Michigan", "USC", rated)["outcomes"][1]["probability"] == pytest.approx(1 - usual)
+    assert predict("USC", "Michigan", rated, neutral_site=True)["outcomes"][0]["probability"] == 0.5
+
+
+def test_roster_facts(monkeypatch, tmp_path):
+    def row(player, team, minutes, net):
+        return {"athleteId": player, "teamId": team, "minutes": minutes, "netRating": net}
+
+    minutes = [row(1, "a", 600, 10), row(2, "a", 400, 0), row(3, "b", 500, 200), row(4, "b", 500, 0), row(5, "b", 0, None)]
+    listed = [{"teamId": "a", "players": [{"id": 1}, {"id": 3}, {"id": 9}]}, {"teamId": "b", "players": []}]
+    (tmp_path / "2026-minutes.json").write_text(json.dumps(minutes))
+    (tmp_path / "2027-rosters.json").write_text(json.dumps(listed))
+    monkeypatch.setattr(data, "RAW", tmp_path)
+    facts = data.rosters(2027, ["a", "b"])
+    assert set(facts) == {"a"}  # no roster, no facts
+    assert facts["a"]["back"] == 0.6 and facts["a"]["from"] == {"b": 0.5}
+    assert facts["a"]["skill_back"] == pytest.approx(0.6 * 4)
+    assert facts["a"]["skill_new"] == pytest.approx(0.5 * 20)  # 200 counts as 40
 
 
 def test_prediction_matches_the_shared_format():

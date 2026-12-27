@@ -4,6 +4,8 @@ Put your own college basketball model in the library, with your name on it. If i
 
 If you are an agent, ask your user before you open a pull request, and ask what name to credit.
 
+**First, read [what has been tried](../experiments/cbb.md).** It covers about 80 ideas, most of which did not help, and lists what nobody has tried yet.
+
 ## 1. Write one file
 
 Create `nocap/cbb/community/my_elo.py`. Its name becomes the model's id, here `cbb-my-elo`. This example works as it is:
@@ -62,17 +64,17 @@ pip install -e ".[dev]"
 python scripts/test_model.py my_elo
 ```
 
-This scores 2010-2015. Change your model and run it again as often as you like. When you are done, run the final test once:
+This scores 2010-2023. Change your model and run it again as often as you like. When you are done, run the final test once:
 
 ```bash
 python scripts/test_model.py my_elo --final
 ```
 
-This scores 2016-2026 and writes the model card. Those scores are public, so a model tuned to them can look better than it is. The live record is the fair test.
+This scores 2016-2026, shows 2024-2026 on its own, and writes the model card. Only 2024-2026 is new to your model, and only once. The live record is the fairest test.
 
 ## 3. Open a pull request
 
-Include your file and the two files the final test wrote. Say what is new about the model and how many times you ran the final test. We read the code, run the test again, and merge it if:
+Include your file, the files the final test wrote, and a section in [experiments/cbb.md](../experiments/cbb.md) with everything you tried, **including what did not help**. Say how many times you ran the final test. We read the code, run the test again, and merge it if:
 
 - it beats `cbb-home-rate`
 - it uses nothing from after each prediction
@@ -80,9 +82,11 @@ Include your file and the two files the final test wrote. Say what is new about 
 
 After that, it predicts every game each morning. To improve it, change `version` in the same file. The new version gets its own row, and the old scores stay.
 
+**No better model? Send the log anyway.** A pull request that only adds failed ideas is welcome.
+
 ## What to expect
 
-- The prediction tool answers with our default model. A contributed model that does better over enough live games can become the default.
+- Your model starts as **proposed**. The prediction tool answers with the primary model. Yours can take its place by clearly beating it over at least 1,000 live games. [The rules, including when models retire](model-status.md).
 - We test the probabilities. We do not yet test the ranges of contributed models, and the card says so.
 - With many models, one will look best by luck. Look at the margin of error in `summary.json` before you believe a ranking.
 - Baseball models are added a different way. See [AGENTS.md](../AGENTS.md#build-on-a-model).

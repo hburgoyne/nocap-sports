@@ -60,5 +60,6 @@
   "known_weaknesses": [
     "Ignores which teams are playing. Use it only as a comparison."
   ],
+  "experiments": "https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/mlb.md",
   "license": "MIT"
 }
