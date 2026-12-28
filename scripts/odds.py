@@ -78,9 +78,10 @@ def study(league, games):
     key = ["home_team", "away_team", "home_score", "away_score"]
     games = games.assign(played=pd.to_datetime(games["date"].astype(str)))
     pairs = games.reset_index().merge(odds[[*key, "dated", "closing"]], on=key)
-    late = (pairs["dated"] - pairs["played"]).dt.days
-    pairs = pairs[late.isin([0, 1])].drop_duplicates("index", keep=False).set_index("index")
-    return pairs["closing"].reindex(games.index)
+    pairs["late"] = (pairs["dated"] - pairs["played"]).dt.days
+    pairs = pairs[pairs["late"].isin([0, 1])].sort_values("late")
+    pairs = pairs.drop_duplicates([*key, "dated", "closing"])  # one game for each row, the nearest date first
+    return pairs.groupby("index")["closing"].mean().reindex(games.index)  # some games are listed twice
 
 
 def by_ratings(league):
