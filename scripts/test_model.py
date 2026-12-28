@@ -8,14 +8,13 @@ import argparse
 from datetime import date
 
 import pandas as pd
-from backtest_cbb import DATA_SOURCES, GAME_CARD, TEST_SEASONS, load, period, scores, write
+from basketball import period, scores, write
 
+from nocap.basketball import backtest
 from nocap.catalog import MODELS_DIR, statuses
-from nocap.cbb import backtest, community, data
+from nocap.cbb import community, data
+from nocap.cbb.models import BASELINE, DATA_SOURCES, FIT_SEASONS, GAME_CARD, PRACTICE_SEASONS, TEST_SEASONS, UNSEEN_SEASONS
 from nocap.scoring import compare, score
-
-PRACTICE_SEASONS = range(2010, 2024)
-BASELINE = "cbb-home-rate"
 
 
 def main():
@@ -25,17 +24,17 @@ def main():
     args = parser.parse_args()
     seasons = TEST_SEASONS if args.final else PRACTICE_SEASONS
 
-    history = games, _, _ = load(range(data.FIRST_SEASON, max(seasons) + 1))
+    history = games, _, _ = data.load(range(data.FIRST_SEASON, max(seasons) + 1))
     module, model = community.module(args.name), community.model_id(args.name)
     answers = community.replay(module.Model(), *history, seasons)
     tested = games.loc[list(answers)].copy()
     tested[model] = pd.Series({row: p for row, (p, _, _) in answers.items()})
 
     # The baseline: the home win rate over the 10 seasons before, and 50% at neutral sites.
-    tested[BASELINE] = backtest.baseline(games)[tested.index]
+    tested[BASELINE] = backtest.baseline(games, FIT_SEASONS)[tested.index]
 
     comparison = compare(tested, model, BASELINE)
-    result, baseline = scores(tested, model), score(tested[BASELINE], tested["home_win"])["log_loss"]
+    result, baseline = scores(tested, model, UNSEEN_SEASONS), score(tested[BASELINE], tested["home_win"])["log_loss"]
     print(f"{len(tested):,} games, {min(seasons)}-{max(seasons)}")
     print(f"{model}: {result['overall']}")
     if args.final:

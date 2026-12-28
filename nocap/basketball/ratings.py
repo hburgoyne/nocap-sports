@@ -13,7 +13,7 @@ import numpy as np
 
 @dataclass(frozen=True)
 class Settings:
-    """The defaults are `cbb-roster-ratings`. How each was chosen: experiments/cbb.md."""
+    """The defaults are `cbb-roster-ratings`. Each league's models are in its models.py."""
 
     noise: float = 105.0  # variance of one game's margin around the expected margin
     home: float = 3.5  # home advantage, in points
@@ -31,13 +31,7 @@ class Settings:
     # A team's own home advantage: its average surprise at home, trusted more with more games.
     home_games: float = 80.0  # games before it counts for half. Infinity gives every team the same advantage.
     home_memory: float = 0.8  # how much each past season's home games still count
-
-
-# The first model: it knows how many players came back, and nothing about the ones who arrived.
-TEAM_ONLY = Settings(
-    turnover=0, arrived=0, origin=0, skill_back=0, skill_new=0, home_games=float("inf")
-)
-SETTINGS = {"cbb-roster-ratings": Settings(), "cbb-team-ratings": TEAM_ONLY}
+    tired: float = 0.0  # points a team loses when it also played the day before
 
 
 class Ratings:
@@ -49,6 +43,7 @@ class Ratings:
         self.rating = np.zeros(0)
         self.spread = np.zeros((0, 0))
         self.at_home = {}  # team id -> total surprise at home, in points, and number of games
+        self.last_played = {}  # team id -> day of its latest game
 
     def start_season(self, season, conferences, rosters):
         """Carry ratings into a new season.
@@ -105,6 +100,14 @@ class Ratings:
         total, n = self.at_home.get(team, (0.0, 0))
         return total / (n + self.settings.home_games)
 
+    def edge(self, home, away, at_home):
+        """Points for the home team that are about this game, not about how good the teams are."""
+        points = at_home * self.home_edge(home)
+        if self.settings.tired:
+            home_tired, away_tired = (self.last_played.get(team) == self.day - 1 for team in (home, away))
+            points += self.settings.tired * (away_tired - home_tired)
+        return points
+
     def move_to(self, day):
         """Let time pass: every team may have changed since the last results."""
         if self.day is not None and day > self.day:
@@ -120,15 +123,16 @@ class Ratings:
     def update(self, home, away, at_home, margin):
         h, a = self.index[home], self.index[away]
         gap, variance = self.compare(home, away)
-        surprise = margin - self.settings.home * at_home - gap
-        edge = at_home * self.home_edge(home)
+        edge = self.edge(home, away, at_home)
+        surprise = margin - self.settings.home * at_home - gap - edge
         if at_home:
             total, n = self.at_home.get(home, (0.0, 0))
-            self.at_home[home] = (total + surprise, n + 1)
+            self.at_home[home] = (total + surprise + self.home_edge(home), n + 1)
         pull = self.spread[:, h] - self.spread[:, a]
         gain = pull / (self.settings.noise + variance)
-        self.rating += gain * (surprise - edge)
+        self.rating += gain * surprise
         self.spread -= np.outer(gain, pull)
+        self.last_played |= {home: self.day, away: self.day}
 
 
 def _against_average(values):

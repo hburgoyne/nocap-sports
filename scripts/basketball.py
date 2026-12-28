@@ -1,0 +1,187 @@
+"""Test our models for one basketball league, or publish its ratings for today.
+
+    python scripts/basketball.py cbb                      # test, then rewrite results and models
+    python scripts/basketball.py cbb --ratings ratings/   # only write current ratings
+
+Needs the league's data key: see its data.py. Raw data stays on this machine.
+"""
+
+import argparse
+import importlib
+import json
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+
+from nocap.basketball import backtest, schedule
+from nocap.catalog import MODELS_DIR, primary, runs_on, slug
+from nocap.scoring import calibration, compare, score
+
+
+def parts(league):
+    """A league's data.py and models.py."""
+    return tuple(importlib.import_module(f"nocap.{league}.{part}") for part in ("data", "models"))
+
+
+def write(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8")
+
+
+def iso(date):
+    return f"{date // 10000}-{date // 100 % 100:02d}-{date % 100:02d}"
+
+
+def publish_ratings(league, folder):
+    """Today's ratings from each of our models, one file each."""
+    now = datetime.now(timezone.utc)
+    data, about = parts(league)
+    season = schedule.current_season(now)
+    history = games, _, _ = data.load(range(data.FIRST_SEASON, season + 1))
+    listed = data.read_schedule(season)
+    names, through = schedule.teams(listed), iso(int(games["date"].max()))
+    upcoming = schedule.upcoming(listed, now)
+    folder.mkdir(exist_ok=True)
+    for model, settings in about.SETTINGS.items():
+        if not runs_on(model, now.date()):
+            continue
+        _, ratings = backtest.rate(*history, settings)
+        if ratings.season != season:
+            return print("No games have been played this season yet.")
+        (folder / f"{model}.json").write_text(json.dumps({
+            "credit": about.CREDIT,
+            "model": model,
+            "season": season,
+            "updated_at": now.isoformat(timespec="seconds"),
+            "results_through": through,
+            "upcoming": upcoming,
+            "teams": [{"id": slug(names[t]["name"]), **names[t], "rating": round(float(ratings.rating[i]), 2),
+                       "home_edge": round(float(ratings.home_edge(t)), 2),
+                       "last_played": day_iso(ratings.last_played.get(t))} for t, i in ratings.index.items()],
+            # Row i holds the covariance of team i with teams 0 to i.
+            "covariance": [[round(float(v), 2) for v in row[: i + 1]] for i, row in enumerate(ratings.spread)],
+        }, separators=(",", ":")))
+    print(f"Ratings for {len(names)} teams through {through}.")
+
+
+def day_iso(day):
+    return None if day is None else str(np.datetime64("2000-01-01") + int(day))
+
+
+def period(games):
+    return {"start": iso(int(games["date"].min())), "end": iso(int(games["date"].max()))}
+
+
+def card(league, name, games, tested, summary):
+    _, about = parts(league)
+    baseline = name == about.BASELINE
+    fit_games = games[games["season"] > games["season"].max() - about.FIT_SEASONS]
+    return {
+        "schema_version": "0.1",
+        "id": name,
+        "version": about.VERSION,
+        "author": {"name": "No Cap", "url": "https://github.com/hburgoyne/nocap-sports"},
+        "summary": about.SUMMARIES[name],
+        **about.GAME_CARD,
+        "training_period": period(fit_games),
+        "data_sources": about.DATA_SOURCES,
+        "evaluation": {
+            "method": "walk_forward",
+            "test_period": period(tested),
+            "sample_size": len(tested),
+            "metric": "log_loss",
+            "score": summary[name]["overall"]["log_loss"],
+            "baseline": {"name": about.BASELINE, "score": summary[about.BASELINE]["overall"]["log_loss"]},
+            "reproduce": f"python scripts/basketball.py {league}",
+            "details": f"nocap/models/{league}-results.json",
+        },
+        "uncertainty": {
+            "scale": "none measured: a comparison only" if baseline else
+            "variance in points squared, for every pair of teams, in the daily ratings file",
+        },
+        "known_weaknesses": about.WEAKNESSES[name],
+        **({} if baseline else {"experiments": f"https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/{league}.md"}),
+        "license": "MIT",
+    }
+
+
+def scores(tested, name, unseen_seasons):
+    y, unseen = tested["home_win"], tested["season"].isin(unseen_seasons)
+    return {
+        "overall": score(tested[name], y),
+        **({"unseen_seasons": {"seasons": [min(unseen_seasons), max(unseen_seasons)], "games": int(unseen.sum()),
+                               **score(tested[name][unseen], y[unseen])}} if unseen.any() else {}),
+        "by_season": {
+            str(s): {"games": len(g), **score(g[name], g["home_win"])} for s, g in tested.groupby("season")
+        },
+        "by_month": {
+            str(m): {"games": len(g), **score(g[name], g["home_win"])}
+            for m, g in tested.groupby(tested["date"] // 100 % 100)
+        },
+        "postseason": score(tested[name][tested["postseason"]], y[tested["postseason"]]),
+        "calibration": calibration(tested[name], y, edges=np.linspace(0, 1, 11)),
+    }
+
+
+def test(league):
+    data, about = parts(league)
+    default, baseline = primary(league), about.BASELINE
+    test_seasons, unseen_seasons = about.TEST_SEASONS, about.UNSEEN_SEASONS
+    history = games, _, _ = data.load(range(data.FIRST_SEASON, max(test_seasons) + 1))
+    upcoming = max(test_seasons) + 1
+    tested = games[games["season"].isin(test_seasons)].copy()
+    tested[baseline] = backtest.baseline(games, about.FIT_SEASONS)[tested.index]
+    details = {}
+    for name, settings in about.SETTINGS.items():
+        rated, _ = backtest.rate(*history, settings)
+        results, weights = backtest.walk_forward(games, rated, [*test_seasons, upcoming], settings.noise, about.FIT_SEASONS)
+        tested[name] = results["p"]
+        details[name] = {
+            "by_how_well_known": backtest.by_how_well_known(results, weights, settings.noise),
+            "uncertainty_test": [
+                backtest.coverage(*history, weights, settings, test_seasons, start) for start in (0, 70)
+            ],
+        }
+        write(MODELS_DIR / name / "weights.json", {
+            "home": round(float(weights[upcoming][0]), 5),
+            "gap": round(float(weights[upcoming][1]), 5),
+            "noise": settings.noise,
+            "drift": settings.drift,
+            **({"tired": settings.tired} if settings.tired else {}),
+        })
+    write(MODELS_DIR / baseline / "weights.json", {"home_win_rate": round(float(backtest.home_rate(games, upcoming, about.FIT_SEASONS)), 5)})
+
+    summary = {name: scores(tested, name, unseen_seasons) for name in (baseline, *about.SETTINGS)}
+    unseen = tested[tested["season"].isin(unseen_seasons)]
+    for name in about.SETTINGS:
+        summary[name] |= {"comparisons": [compare(tested, name, baseline)], **details[name]}
+    for other in about.SETTINGS:
+        if other != default:
+            summary[default]["comparisons"] += [
+                compare(tested, default, other),
+                {**compare(unseen, default, other), "seasons": [min(unseen_seasons), max(unseen_seasons)]},
+            ]
+    for name, entry in summary.items():
+        print(name, entry["overall"], entry["unseen_seasons"], entry.get("comparisons"), entry.get("uncertainty_test"))
+
+    write(MODELS_DIR / f"{league}-results.json", {
+        "question": "Which team wins? Probability for the home team, set before the game.",
+        "ratings": "Updated after every day of games, as published.",
+        "test_seasons": [min(test_seasons), max(test_seasons)],
+        "games": len(tested),
+        "models": summary,
+    })
+    for name in summary:
+        write(MODELS_DIR / name / "card.json", card(league, name, games, tested, summary))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("league", choices=["cbb", "nba"])
+    parser.add_argument("--ratings", type=Path)
+    args = parser.parse_args()
+    if args.ratings:
+        publish_ratings(args.league, args.ratings)
+    else:
+        test(args.league)

@@ -1,0 +1,48 @@
+"""Our NBA model: its settings, and what its card says."""
+
+from nocap.basketball.ratings import Settings
+
+NAME = "NBA"
+SETTINGS = {
+    "nba-team-ratings": Settings(
+        noise=148.0, home=2.3, drift=0.04, keep=0.65, summer=6.0, newcomer=30.0,
+        home_games=40.0, home_memory=0.4, tired=1.8,
+    ),
+}
+BASELINE = "nba-home-rate"
+VERSION = "0.1.0"
+FIT_SEASONS = 5  # how far back the weights and the baseline look. Home advantage is shrinking
+PRACTICE_SEASONS = range(2008, 2023)
+TEST_SEASONS = range(2016, 2027)
+UNSEEN_SEASONS = range(2023, 2027)  # never used to choose anything. See docs/evaluation.md.
+CREDIT = "NBA results from BALLDONTLIE."
+
+# ---------- what the cards say ----------
+
+SUMMARIES = {
+    "nba-team-ratings": "Rates every NBA team in points from scores, updated daily. Knows each team's home edge and who played the night before.",
+    BASELINE: "Gives every home team the recent home win rate, and 50% at neutral sites. The baseline to beat.",
+}
+WEAKNESSES = {
+    "nba-team-ratings": [
+        "Does not know about players: injuries, rest, trades, or lineups. A star's absence can matter more than anything it does know.",
+        "Starts each season from last season's ratings, so summer signings and the draft are missed until games are played.",
+        "The data does not mark neutral sites. Regular-season games abroad count as home games unless you say otherwise.",
+    ],
+    BASELINE: ["Ignores which teams are playing. Use it only as a comparison."],
+}
+GAME_CARD = {
+    "sport": "basketball",
+    "league": "NBA",
+    "question_types": ["winner"],
+    "inputs": [
+        {"name": "home", "description": "Home team name, or either team at a neutral site", "required": True},
+        {"name": "away", "description": "Away team name", "required": True},
+        {"name": "neutral_site", "description": "True if neither team is at home", "required": False},
+    ],
+}
+DATA_SOURCES = [{
+    "name": "BALLDONTLIE game results",
+    "license": "Allows commercial use and models. It does not speak for the NBA. See docs/data-sources.md.",
+    "url": "https://www.balldontlie.io/",
+}]

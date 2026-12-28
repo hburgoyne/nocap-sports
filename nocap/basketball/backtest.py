@@ -1,19 +1,18 @@
-"""Walk-forward testing for college basketball: rate, predict, then learn from each day."""
+"""Walk-forward testing for basketball: rate, predict, then learn from each day."""
 
 import numpy as np
 import pandas as pd
 
-from nocap.cbb import model
-from nocap.cbb.ratings import Ratings, Settings
+from nocap.basketball import model
+from nocap.basketball.ratings import Ratings, Settings
 from nocap.stats import Z80, fit_logistic
-
-FIT_SEASONS = 10
 
 
 def rate(games, conferences, rosters, settings=Settings()):
     """Expected margin and its variance for every game, from results before that day.
 
-    The margin includes the home team's own edge, but not the usual home advantage.
+    The margin includes the home team's own edge and any tired legs, but not the
+    usual home advantage.
     """
     ratings, rows = Ratings(settings), []
     for (season, day), today in games.groupby(["season", "day"], sort=True):
@@ -22,30 +21,30 @@ def rate(games, conferences, rosters, settings=Settings()):
         today = list(zip(today.index, today["home"], today["away"], today["at_home"], today["margin"]))
         for i, home, away, at_home, _ in today:
             gap, variance = ratings.compare(home, away)
-            rows.append((i, gap + at_home * ratings.home_edge(home), variance))
+            rows.append((i, gap + ratings.edge(home, away, at_home), variance))
         for _, home, away, at_home, margin in today:
             ratings.update(home, away, at_home, margin)
     table = pd.DataFrame(rows, columns=["game", "gap", "variance"]).set_index("game")
     return table.loc[games.index], ratings
 
 
-def home_rate(games, season):
-    """The baseline: how often home teams won over the 10 seasons before."""
-    past = games["season"].between(season - FIT_SEASONS, season - 1) & (games["at_home"] == 1)
+def home_rate(games, season, window):
+    """The baseline: how often home teams won over the `window` seasons before."""
+    past = games["season"].between(season - window, season - 1) & (games["at_home"] == 1)
     return games.loc[past, "home_win"].mean()
 
 
-def baseline(games):
-    rates = {s: home_rate(games, s) for s in games["season"].unique()}
+def baseline(games, window):
+    rates = {s: home_rate(games, s, window) for s in games["season"].unique()}
     return games["season"].map(rates).where(games["at_home"] == 1, 0.5)
 
 
-def walk_forward(games, rated, seasons, noise):
-    """The home team's probability, `p`, with weights fitted on the 10 seasons before."""
+def walk_forward(games, rated, seasons, noise, window):
+    """The home team's probability, `p`, with weights fitted on the `window` seasons before."""
     parts, weights = [], {}
     x = model.features(games["at_home"], rated["gap"], rated["variance"], noise)
     for season in seasons:
-        past = games["season"].between(season - FIT_SEASONS, season - 1).to_numpy()
+        past = games["season"].between(season - window, season - 1).to_numpy()
         now = (games["season"] == season).to_numpy()
         part = games[now].join(rated[now])
         weights[season] = fit_logistic(x[past], games.loc[past, "home_win"])
@@ -83,19 +82,20 @@ def by_how_well_known(results, weights, noise, groups=5):
 def coverage(games, conferences, rosters, weights, settings, seasons, start):
     """How often teams' win totals land inside 80% ranges set on one day of the season.
 
-    Ratings stop learning on that day. `start` is days after the season opens.
-    `luck_only` treats the probabilities as exact.
+    Ratings stop learning on that day, and later games count as less certain, as
+    in the published ranges. `start` is days after the season opens. `luck_only`
+    treats the probabilities as exact.
     """
     ratings, rows = Ratings(settings), []
     for season, played in games.groupby("season"):
         ratings.start_season(season, conferences[season], rosters.get(season, {}))
         first, set_yet = played["day"].min() + start, False
         for day, today in played.groupby("day"):
+            ratings.move_to(day)
             if day >= first and not set_yet and season in seasons:
                 later = played[(played["day"] >= day) & ~played["postseason"]]
-                rows += _win_totals(ratings, later, weights[season], settings.noise)
+                rows += _win_totals(ratings, later, weights[season], settings)
                 set_yet = True
-            ratings.move_to(day)
             for game in zip(today["home"], today["away"], today["at_home"], today["margin"]):
                 ratings.update(*game)
     luck_only, inside = np.array(rows).T
@@ -107,7 +107,8 @@ def coverage(games, conferences, rosters, weights, settings, seasons, start):
     }
 
 
-def _win_totals(ratings, games, weights, noise):
+def _win_totals(ratings, games, weights, settings):
+    noise, days = settings.noise, games["day"].to_numpy() - ratings.day
     home = games["home"].map(ratings.index).to_numpy()
     away = games["away"].map(ratings.index).to_numpy()
     spread = ratings.spread
@@ -126,6 +127,9 @@ def _win_totals(ratings, games, weights, noise):
         pull = np.bincount(home, sign * push, len(ratings.rating))
         pull -= np.bincount(away, sign * push, len(ratings.rating))
         total, chance = (sign * miss).sum(), luck[sign != 0].sum()
-        reach = Z80 * np.sqrt([chance, chance + pull @ spread @ pull])
+        # Teams keep changing after today. The team's own changes carry from game to game.
+        later, when = push[sign != 0], days[sign != 0]
+        change = settings.drift * (later @ np.minimum.outer(when, when) @ later + (later**2 * when).sum())
+        reach = Z80 * np.sqrt([chance, chance + pull @ spread @ pull + change])
         rows.append(abs(total) <= reach)
     return rows

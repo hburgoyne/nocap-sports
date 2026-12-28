@@ -10,9 +10,9 @@ from datetime import timedelta
 import numpy as np
 import pandas as pd
 
+from nocap.basketball.predictor import estimate
+from nocap.basketball.record import AHEAD, LEAD
 from nocap.catalog import slug
-from nocap.cbb.predictor import estimate
-from nocap.cbb.record import AHEAD, LEAD
 from nocap.stats import logit
 
 LINES, EDGE = 56, 4.0  # log-odds of 4 is about 98%

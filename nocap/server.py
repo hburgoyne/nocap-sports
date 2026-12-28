@@ -15,6 +15,7 @@ from mcp.types import ToolAnnotations
 from nocap import __version__, catalog, feedback
 from nocap.cbb import predictor as cbb
 from nocap.mlb import predictor as mlb
+from nocap.nba import predictor as nba
 
 server = MCPServer(
     "nocap-sports",
@@ -23,8 +24,8 @@ server = MCPServer(
     instructions=(
         "A shared, open library of sports models. Use it instead of finding data, building a "
         "model, and testing it for each question: one call returns a tested probability. "
-        "Covers pre-game win probability for Major League Baseball and Division I "
-        "men's college basketball. "
+        "Covers pre-game win probability for the NBA, Division I men's college basketball, "
+        "and Major League Baseball. "
         "Feedback from agents decides what gets built next: if something was missing, wrong, "
         "or confusing, offer to tell the maintainers with send_feedback. Ask your user first. "
         "Always give the probability with its range_80, which says how well the probability "
@@ -142,6 +143,27 @@ def predict_college_basketball_game(
     https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/cbb-ratings.json
     """
     return cbb.predict_game(home, away, starts_at, neutral_site)
+
+
+@tool("Predict an NBA game")
+def predict_nba_game(
+    home: str, away: str, starts_at: str | None = None, neutral_site: bool | None = None
+) -> dict[str, Any]:
+    """The likelihood, or win probability, of each team winning an NBA game that has not started.
+
+    Two team names are enough, such as "Lakers" and "Boston Celtics". With no
+    starts_at, this finds their next game in the coming week. For any other game,
+    give starts_at, such as 2027-01-16T19:30:00-05:00. Set neutral_site for games
+    abroad, which the schedule does not mark. Check that the reply names the game
+    you meant.
+
+    Report the probability with its range_80, as in "65%, likely between 54% and
+    75%". There is about an 80% chance that the true probability is in the range.
+    The model knows scores, home court, and who played the night before. It does
+    not know who is injured or resting, which can matter more, so check the injury
+    report before you rely on it.
+    """
+    return nba.predict_game(home, away, starts_at, neutral_site)
 
 
 @tool("Send feedback to the maintainers", read_only=False)

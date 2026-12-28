@@ -10,7 +10,7 @@ from nocap.cbb import chart
 NOW = datetime(2026, 12, 27, 9, tzinfo=timezone.utc)
 COUNT = 100
 RATINGS = {
-    "season": 2027, "results_through": "2026-12-26",
+    "model": "cbb-roster-ratings", "season": 2027, "results_through": "2026-12-26",
     "teams": [{"id": f"team-{i}", "name": f"Team {i}", "rating": 30 - i / 2} for i in range(COUNT)],
     "covariance": [[8.0 if i == j else 0.0 for j in range(i + 1)] for i in range(COUNT)],
 }

@@ -14,6 +14,15 @@ Record every source here before using it: what it is, its license, and any credi
 
 > The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".
 
+### BALLDONTLIE
+
+- **Contents:** NBA schedules and scores
+- **Terms:** commercial use, model training, and derived products are allowed ([terms](https://www.balldontlie.io/terms.html), read 2026-12-27). It says it cannot grant rights on behalf of leagues or teams.
+- **Used for:** the NBA model, seasons 2003-2027
+- **What we publish:** ratings, predictions, and totals only. Raw files stay out of this repo.
+- **Limits:** the free plan allows five requests a minute, so the first download takes over an hour
+- **Derived files:** `nocap/models/nba-*`, and `nba-ratings.json` on the `ratings` branch
+
 ### CollegeBasketballData.com
 
 - **Contents:** men's college basketball scores, rosters, and player season totals

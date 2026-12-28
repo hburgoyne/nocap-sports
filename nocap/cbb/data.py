@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from nocap.catalog import slug
+from nocap.basketball import schedule
 
 RAW = Path(__file__).resolve().parents[2] / "data" / "raw" / "cbb"
 URL = "https://api.collegebasketballdata.com"
@@ -101,10 +101,6 @@ def rosters(season, teams, quality=lambda row: row.get("netRating")):
     return facts
 
 
-def current_season(today):
-    return today.year + (today.month >= 7)
-
-
 def read_schedule(season):
     """Every game of a season between two Division I teams, played or not."""
     games = pd.DataFrame(json.loads((RAW / f"{season}.json").read_text()))
@@ -112,59 +108,10 @@ def read_schedule(season):
     return games[games["homeConference"].notna() & games["awayConference"].notna()]
 
 
-def upcoming(season, now, days=7):
-    """The next week's games in Eastern time, so that a prediction needs only two team names."""
-    games = read_schedule(season)
-    starts = pd.to_datetime(games["startDate"], utc=True)
-    games = games.assign(starts=starts.dt.tz_convert("America/New_York"))
-    soon = games[(games["status"] == "scheduled") & starts.between(now, now + pd.Timedelta(days=days))]
-    return [
-        {"home": slug(g["homeTeam"]), "away": slug(g["awayTeam"]), "starts_at": g["starts"].isoformat(),
-         "neutral_site": bool(g["neutralSite"]), "time_set": not g["startTimeTbd"]}
-        for g in soon.sort_values(["starts", "id"]).to_dict("records")
-    ]
-
-
-def read_teams(season):
-    """Each Division I team's name and conference that season."""
-    games = read_schedule(season)
-    teams = {}
-    for side in ("away", "home"):
-        for team, name, conference in zip(
-            games[f"{side}TeamId"], games[f"{side}Team"], games[f"{side}Conference"]
-        ):
-            teams[team] = {"name": name, "conference": conference}
-    return teams
-
-
-def describe(games, season):
-    """What is known about each scheduled game before it starts. Dates are Eastern time."""
-    eastern = pd.to_datetime(games["startDate"], utc=True).dt.tz_convert("America/New_York")
-    return pd.DataFrame({
-        "date": eastern.dt.strftime("%Y%m%d").astype(int),
-        "day": eastern.dt.tz_localize(None).dt.normalize().sub(pd.Timestamp("2000-01-01")).dt.days,
-        "season": season,
-        "home": games["homeTeamId"], "away": games["awayTeamId"],
-        "home_conference": games["homeConference"], "away_conference": games["awayConference"],
-        "at_home": (~games["neutralSite"].astype(bool)).astype(int),
-        "postseason": games["seasonType"] == "postseason",
-    })
-
-
-def read_season(season):
-    """One row per finished game between two Division I teams, in date order."""
-    games = read_schedule(season)
-    # A tied score is an error in the data.
-    games = games[(games["status"] == "final") & (games["homePoints"] != games["awayPoints"])]
-    table = describe(games, season)
-    table["home_points"] = games["homePoints"].astype(int)
-    table["away_points"] = games["awayPoints"].astype(int)
-    table["margin"] = table["home_points"] - table["away_points"]
-    table["home_win"] = (table["margin"] > 0).astype(int)
-    table = table.drop_duplicates(["date", "home", "away"])
-    return table.sort_values(["date", "home"], kind="stable")
-
-
-def load_games(seasons):
+def load(seasons):
+    """Finished games, each season's conferences, and what was known about each roster."""
     download(seasons)
-    return pd.concat([read_season(s) for s in seasons]).reset_index(drop=True)
+    schedules = {s: read_schedule(s) for s in seasons}
+    games = pd.concat([schedule.finished(schedules[s], s) for s in seasons]).reset_index(drop=True)
+    conferences = {s: {t: about["conference"] for t, about in schedule.teams(schedules[s]).items()} for s in seasons}
+    return games, conferences, {s: rosters(s, conferences[s]) for s in seasons[1:]}

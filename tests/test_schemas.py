@@ -59,7 +59,7 @@ def test_every_model_has_one_sound_status():
     for card in catalog.list_models():
         validator("model-card").validate(card)
         assert (card["status"]["status"] == "deprecated") <= ("reason" in card["status"])
-    for league in ("cbb", "mlb"):
+    for league in ("cbb", "mlb", "nba"):
         ours = [about["status"] for model, about in known.items() if model.startswith(league)]
         assert ours.count("primary") == 1 and ours.count("proposed") <= 5
 

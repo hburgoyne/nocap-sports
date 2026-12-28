@@ -1,14 +1,14 @@
-"""Test an idea for the college basketball model against our current one.
+"""Test an idea for a basketball model against our current one.
 
-    python experiments/cbb.py                       # rerun every idea in the list
-    python experiments/cbb.py league rest           # only ideas whose names start with these words
-    python experiments/cbb.py --on cbb-team-ratings # start from an older model
+    python experiments/basketball.py cbb                       # rerun every idea in the list
+    python experiments/basketball.py nba league rest           # only ideas whose names start with these words
+    python experiments/basketball.py cbb --on cbb-team-ratings # start from an older model
 
-cbb.md says what each idea found. To try your own, add a line to `ideas`, run
-it, and log the row it prints, whether or not it helped.
+cbb.md and nba.md say what each idea found. To try your own, add a line to
+`ideas`, run it, and log the row it prints, whether or not it helped.
 
-Predicts 2010-2023 walk-forward. Later seasons are never loaded here: they are
-kept to check a finished model. Needs CBBD_API_KEY.
+Predicts each league's practice seasons walk-forward. Later seasons are never
+loaded here: they are kept to check a finished model. Needs the league's data key.
 """
 
 import os
@@ -26,25 +26,23 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from backtest_cbb import load  # noqa: E402
+from basketball import parts  # noqa: E402
 
-from nocap.cbb import data  # noqa: E402
-from nocap.cbb.predictor import DEFAULT  # noqa: E402
-from nocap.cbb.ratings import SETTINGS, Ratings  # noqa: E402
+from nocap.basketball.ratings import Ratings  # noqa: E402
+from nocap.catalog import primary  # noqa: E402
 from nocap.scoring import compare, log_loss  # noqa: E402
 from nocap.stats import expit, fit_logistic  # noqa: E402
 
-SEASONS = range(2010, 2024)
-W = {}  # games, conferences, rosters, and the starting model's results, shared by every process
+W = {}  # the league's data module and seasons, games, conferences, rosters, and the starting model's results, shared by every process
 
 
-def ideas(settings):
+def ideas(league, settings):
     """name: (options for `rate`, options for `predict`). `settings` belong to the starting model."""
 
     def s(**changes):
         return {"settings": replace(settings, **changes)}, {}
 
-    return {
+    only = {"cbb": {
         # Rosters
         "no-rosters": s(back=0, arrived=0, origin=0, skill_back=0, skill_new=0, turnover=0),
         "no-transfers": s(arrived=0, origin=0, skill_new=0),
@@ -59,9 +57,25 @@ def ideas(settings):
         "recruits": ({"points": recruits(1)}, {}),
         "recruits-double": ({"points": recruits(2)}, {}),
         "unknown-players": ({"points": unknown_players(0.3)}, {}),
-        # How sure we are
         "no-turnover": s(turnover=0),
         "more-turnover": s(turnover=25),
+        "home-in-league": ({}, {"extra": lambda g, r: g["at_home"] * (g["home_conference"] == g["away_conference"])}),
+    }, "nba": {
+        # Tired legs
+        "no-tired": s(tired=0),
+        "less-tired": s(tired=settings.tired - 0.75),
+        "more-tired": s(tired=settings.tired + 0.75),
+        # The postseason
+        "playoff-home": ({}, {"extra": lambda g, r: g["at_home"] * g["postseason"]}),
+        "late-season": ({}, {"extra": lambda g, r: r["gap"] / 10 * (~g["postseason"] & g["date"].floordiv(100).mod(100).isin([4, 5]))}),
+        "trades": ({"deadline": 3}, {}),
+        "trades-more": ({"deadline": 8}, {}),
+        "rest-advantage": ({}, {"extra": lambda g, r: (lambda h, a: (h.clip(upper=4) - a.clip(upper=4)) / 4)(*rest(g))}),
+        "third-game-in-four-nights": ({}, {"extra": lambda g, r: (lambda h, a: h - a)(*busy(g))}),
+    }}[league]
+    return only | {
+        "recent-noise-and-blowouts": ({"noise": recent_noise, "learn": halve_beyond(25)}, {}),
+        # How sure we are
         "league-shock": ({"league": 2}, {}),
         "early-drift-3x": ({"early": 3}, {}),
         "early-drift-6x": ({"early": 6}, {}),
@@ -72,36 +86,37 @@ def ideas(settings):
         "home-edge-30": s(home_games=30),
         "home-edge-200": s(home_games=200),
         "home-early": ({}, {"extra": lambda g, r: g["at_home"] * (g["date"] // 100 % 100 > 10)}),
-        "home-in-league": ({}, {"extra": lambda g, r: g["at_home"] * (g["home_conference"] == g["away_conference"])}),
         # What to learn from a result
         "blowouts-12": ({"learn": halve_beyond(12)}, {}),
         "blowouts-18": ({"learn": halve_beyond(18)}, {}),
         "blowouts-25": ({"learn": halve_beyond(25)}, {}),
-        "margin-per-point": ({"learn": lambda g: g["margin"] * (138 / (g["home_points"] + g["away_points"])) ** 0.5}, {}),
+        "margin-per-point": ({"learn": lambda g: g["margin"] * ((g["home_points"] + g["away_points"]).mean() / (g["home_points"] + g["away_points"])) ** 0.5}, {}),
         # Turning ratings into a probability
         "fit-3-seasons": ({}, {"window": 3}),
         "fit-5-seasons": ({}, {"window": 5}),
+        "fit-10-seasons": ({}, {"window": 10}),
         "fit-all-seasons": ({}, {"window": 20}),
         "favorites-curve": ({}, {"extra": lambda g, r: r["gap"] * r["gap"].abs() / (r["noise"] + r["variance"])}),
         "postseason": ({}, {"extra": lambda g, r: g["postseason"] * r["gap"] / 10}),
         "rest-days": ({}, {"extra": lambda g, r: (lambda h, a: (h - a) / 7)(*rest(g))}),
         "back-to-back": ({}, {"extra": lambda g, r: (lambda h, a: (h == 1) * 1.0 - (a == 1))(*rest(g))}),
         # The basic settings
-        "less-summer": s(summer=9), "more-summer": s(summer=15),
-        "less-kept": s(keep=0.65), "more-kept": s(keep=0.75),
-        "less-drift": s(drift=0.01), "more-drift": s(drift=0.04),
-        "less-noise": s(noise=100), "more-noise": s(noise=110),
-        "less-home": s(home=3.0), "more-home": s(home=4.0),
+        "less-summer": s(summer=settings.summer * 0.75), "more-summer": s(summer=settings.summer * 1.25),
+        "less-kept": s(keep=settings.keep - 0.05), "more-kept": s(keep=settings.keep + 0.05),
+        "less-drift": s(drift=settings.drift / 2), "more-drift": s(drift=settings.drift * 2),
+        "less-noise": s(noise=settings.noise - 5), "more-noise": s(noise=settings.noise + 5),
+        "less-home": s(home=settings.home - 0.5), "more-home": s(home=settings.home + 0.5),
     }
 
 
-def rate(settings=None, rosters=None, points=None, learn=None, noise=None, early=1, league=0):
+def rate(settings=None, rosters=None, points=None, learn=None, noise=None, early=1, league=0, deadline=0):
     """Expected margin, its variance, and the noise for every game, from earlier results.
 
     rosters: another measure of a player's quality. points: more preseason points
     for each team. learn: the margin to learn from. noise: each game's noise.
     early: how much faster teams change in the first 45 days. league: variance a
-    conference shares each summer.
+    conference shares each summer. deadline: variance each team gains in
+    mid-February, when trades stop.
     """
     settings = settings or W["settings"]
     games, ratings, rows = W["games"], Ratings(settings), []
@@ -112,7 +127,7 @@ def rate(settings=None, rosters=None, points=None, learn=None, noise=None, early
         if season != ratings.season:
             known = set(ratings.index)
             ratings.start_season(season, W["conferences"][season], facts.get(season, {}))
-            opening = day
+            opening, traded = day, False
             if points and known:
                 for team, more in points(season, known).items():
                     ratings.rating[ratings.index[team]] += more
@@ -121,11 +136,14 @@ def rate(settings=None, rosters=None, points=None, learn=None, noise=None, early
                 ratings.spread += league * (names[:, None] == names)
         if ratings.day is not None and day - opening < 45:
             ratings.spread[np.diag_indices(len(ratings.rating))] += settings.drift * (early - 1) * (day - ratings.day)
+        if deadline and not traded and today["date"].iloc[0] % 10000 // 100 == 2 and today["date"].iloc[0] % 100 >= 10:
+            ratings.spread[np.diag_indices(len(ratings.rating))] += deadline
+            traded = True
         ratings.move_to(day)
         today = list(zip(today.index, today["home"], today["away"], today["at_home"]))
         for i, home, away, at_home in today:
             gap, variance = ratings.compare(home, away)
-            rows.append((i, gap + at_home * ratings.home_edge(home), variance, noises[i]))
+            rows.append((i, gap + ratings.edge(home, away, at_home), variance, noises[i]))
         for i, home, away, at_home in today:
             ratings.settings = replace(settings, noise=noises[i])
             ratings.update(home, away, at_home, learned[i])
@@ -133,13 +151,13 @@ def rate(settings=None, rosters=None, points=None, learn=None, noise=None, early
     return pd.DataFrame(rows, columns=["game", "gap", "variance", "noise"]).set_index("game").loc[games.index]
 
 
-def predict(rated, window=10, extra=None):
+def predict(rated, window=None, extra=None):
     """Fit the weights on earlier seasons only, then predict each season. `extra` adds one input."""
-    games = W["games"]
+    games, window = W["games"], window or W["window"]
     scale = np.sqrt(rated["noise"] + rated["variance"])
     x = np.column_stack([games["at_home"] / scale, rated["gap"] / scale, *([extra(games, rated)] if extra else [])])
     p = pd.Series(np.nan, games.index)
-    for season in SEASONS:
+    for season in W["seasons"]:
         past = games["season"].between(season - window, season - 1).to_numpy()
         now = (games["season"] == season).to_numpy()
         p[now] = expit(x[now] @ fit_logistic(x[past], games.loc[past, "home_win"]))
@@ -158,14 +176,14 @@ def margin_loss(rated):
 
 
 def read_rosters(quality=lambda row: row.get("netRating")):
-    return {s: data.rosters(s, W["conferences"][s], quality) for s in range(data.FIRST_SEASON + 1, max(SEASONS) + 1)}
+    return {s: W["data"].rosters(s, W["conferences"][s], quality) for s in range(W["data"].FIRST_SEASON + 1, max(W["seasons"]) + 1)}
 
 
 def _new_players(season):
     """Each team's players with no college minutes last season."""
-    minutes = json.loads((data.RAW / f"{season - 1}-minutes.json").read_text())
+    minutes = json.loads((W["data"].RAW / f"{season - 1}-minutes.json").read_text())
     played = {row["athleteId"] for row in minutes if row["minutes"]}
-    listed = json.loads((data.RAW / f"{season}-rosters.json").read_text())
+    listed = json.loads((W["data"].RAW / f"{season}-rosters.json").read_text())
     return {t["teamId"]: {p["id"] for p in t["players"]} - played for t in listed if t["players"]}
 
 
@@ -179,9 +197,9 @@ def recruits(worth):
     """Points for each 0.1 of a new player's recruiting rating above 0.87, a typical rated recruit."""
 
     def points(season, known):
-        path = data.RAW / f"{season}-recruits.json"
+        path = W["data"].RAW / f"{season}-recruits.json"
         if not path.exists():
-            path.write_text(json.dumps(data._get("recruiting/players", year=season - 1)))
+            path.write_text(json.dumps(W["data"]._get("recruiting/players", year=season - 1)))
         rated = {r["athleteId"]: r["rating"] for r in json.loads(path.read_text()) if r.get("athleteId")}
         return _against_average({
             team: worth * sum(max((rated.get(p) or 0) - 0.87, 0) * 10 for p in new)
@@ -223,6 +241,13 @@ def _sides(games, value):
     return pd.concat(sides).sort_values("day", kind="stable")
 
 
+def busy(games):
+    """Whether each side is playing its third game in four nights."""
+    sides = _sides(games, 0)
+    third = (sides["day"] - sides.groupby(["season", "team"])["day"].shift(2) <= 3).astype(float)
+    return tuple(third[sides["side"] == s].loc[games.index] for s in ("home", "away"))
+
+
 def pace(games):
     """Points in the two teams' earlier games this season, against a usual game."""
     total = games["home_points"] + games["away_points"]
@@ -241,10 +266,10 @@ def rest(games):
 
 
 def run(name):
-    rating, prediction = ideas(W["settings"])[name]
+    rating, prediction = ideas(W["league"], W["settings"])[name]
     rated = rate(**rating) if rating else W["now"]
     table = W["games"].assign(new=predict(rated, **prediction), old=W["p"])
-    table = table[table["season"].isin(SEASONS)]
+    table = table[table["season"].isin(W["seasons"])]
     gain = log_loss(table["old"], table["home_win"]) - log_loss(table["new"], table["home_win"])
     better = int((gain.groupby(table["season"]).mean() > 0).sum())
     margin = (margin_loss(W["now"]) - margin_loss(rated))[table.index].mean()
@@ -254,25 +279,29 @@ def run(name):
         gain, (low, high) = found["log_loss_gain"] * 1000, (1000 * x for x in found["interval_95"])
         return f"{gain:+.2f} ({low:+.2f} to {high:+.2f})"
 
-    return f"| `{name}` | {show(table)} | {show(table[table['season'] >= 2021])} | {better} of {len(SEASONS)} | {margin * 1000:+.2f} |"
+    return f"| `{name}` | {show(table)} | {show(table[table['season'] > max(W['seasons']) - 3])} | {better} of {len(W['seasons'])} | {margin * 1000:+.2f} |"
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("league", choices=["cbb", "nba"])
     parser.add_argument("names", nargs="*")
-    parser.add_argument("--on", choices=SETTINGS, default=DEFAULT)
+    parser.add_argument("--on", help="the model to start from. The primary one if you leave this out")
     args = parser.parse_args()
 
-    settings = SETTINGS[args.on]
-    names = [n for n in ideas(settings) if not args.names or n.startswith(tuple(args.names))]
-    games, conferences, rosters = load(range(data.FIRST_SEASON, max(SEASONS) + 1))
+    data, about = parts(args.league)
+    args.on = args.on or primary(args.league)
+    settings, seasons = about.SETTINGS[args.on], about.PRACTICE_SEASONS
+    W.update(league=args.league, data=data, seasons=seasons, window=about.FIT_SEASONS)
+    names = [n for n in ideas(args.league, settings) if not args.names or n.startswith(tuple(args.names))]
+    games, conferences, rosters = data.load(range(data.FIRST_SEASON, max(seasons) + 1))
     W.update(settings=settings, games=games, conferences=conferences, rosters=rosters)
     W["now"] = rate()
     W["p"] = predict(W["now"])
-    tested = games["season"].isin(SEASONS)
+    tested = games["season"].isin(seasons)
     loss = log_loss(W["p"][tested], games.loc[tested, "home_win"]).mean()
     print(f"{args.on}: log loss {loss:.5f} on {int(tested.sum()):,} games.\n")
-    print("| Idea | Gain | Gain, 2021-2023 | Seasons better | Margin gain |\n|---|---|---|---|---|", flush=True)
+    print("| Idea | Gain | Gain, last 3 seasons | Seasons better | Margin gain |\n|---|---|---|---|---|", flush=True)
     with Pool() as pool:
         for row in pool.imap(run, names):
             print(row, flush=True)

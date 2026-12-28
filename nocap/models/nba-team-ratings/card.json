@@ -1,0 +1,69 @@
+{
+  "schema_version": "0.1",
+  "id": "nba-team-ratings",
+  "version": "0.1.0",
+  "author": {
+    "name": "No Cap",
+    "url": "https://github.com/hburgoyne/nocap-sports"
+  },
+  "summary": "Rates every NBA team in points from scores, updated daily. Knows each team's home edge and who played the night before.",
+  "sport": "basketball",
+  "league": "NBA",
+  "question_types": [
+    "winner"
+  ],
+  "inputs": [
+    {
+      "name": "home",
+      "description": "Home team name, or either team at a neutral site",
+      "required": true
+    },
+    {
+      "name": "away",
+      "description": "Away team name",
+      "required": true
+    },
+    {
+      "name": "neutral_site",
+      "description": "True if neither team is at home",
+      "required": false
+    }
+  ],
+  "training_period": {
+    "start": "2021-10-19",
+    "end": "2026-06-13"
+  },
+  "data_sources": [
+    {
+      "name": "BALLDONTLIE game results",
+      "license": "Allows commercial use and models. It does not speak for the NBA. See docs/data-sources.md.",
+      "url": "https://www.balldontlie.io/"
+    }
+  ],
+  "evaluation": {
+    "method": "walk_forward",
+    "test_period": {
+      "start": "2015-10-27",
+      "end": "2026-06-13"
+    },
+    "sample_size": 14164,
+    "metric": "log_loss",
+    "score": 0.61668,
+    "baseline": {
+      "name": "nba-home-rate",
+      "score": 0.68418
+    },
+    "reproduce": "python scripts/basketball.py nba",
+    "details": "nocap/models/nba-results.json"
+  },
+  "uncertainty": {
+    "scale": "variance in points squared, for every pair of teams, in the daily ratings file"
+  },
+  "known_weaknesses": [
+    "Does not know about players: injuries, rest, trades, or lineups. A star's absence can matter more than anything it does know.",
+    "Starts each season from last season's ratings, so summer signings and the draft are missed until games are played.",
+    "The data does not mark neutral sites. Regular-season games abroad count as home games unless you say otherwise."
+  ],
+  "experiments": "https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/nba.md",
+  "license": "MIT"
+}

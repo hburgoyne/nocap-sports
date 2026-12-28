@@ -1,0 +1,66 @@
+{
+  "schema_version": "0.1",
+  "id": "nba-home-rate",
+  "version": "0.1.0",
+  "author": {
+    "name": "No Cap",
+    "url": "https://github.com/hburgoyne/nocap-sports"
+  },
+  "summary": "Gives every home team the recent home win rate, and 50% at neutral sites. The baseline to beat.",
+  "sport": "basketball",
+  "league": "NBA",
+  "question_types": [
+    "winner"
+  ],
+  "inputs": [
+    {
+      "name": "home",
+      "description": "Home team name, or either team at a neutral site",
+      "required": true
+    },
+    {
+      "name": "away",
+      "description": "Away team name",
+      "required": true
+    },
+    {
+      "name": "neutral_site",
+      "description": "True if neither team is at home",
+      "required": false
+    }
+  ],
+  "training_period": {
+    "start": "2021-10-19",
+    "end": "2026-06-13"
+  },
+  "data_sources": [
+    {
+      "name": "BALLDONTLIE game results",
+      "license": "Allows commercial use and models. It does not speak for the NBA. See docs/data-sources.md.",
+      "url": "https://www.balldontlie.io/"
+    }
+  ],
+  "evaluation": {
+    "method": "walk_forward",
+    "test_period": {
+      "start": "2015-10-27",
+      "end": "2026-06-13"
+    },
+    "sample_size": 14164,
+    "metric": "log_loss",
+    "score": 0.68418,
+    "baseline": {
+      "name": "nba-home-rate",
+      "score": 0.68418
+    },
+    "reproduce": "python scripts/basketball.py nba",
+    "details": "nocap/models/nba-results.json"
+  },
+  "uncertainty": {
+    "scale": "none measured: a comparison only"
+  },
+  "known_weaknesses": [
+    "Ignores which teams are playing. Use it only as a comparison."
+  ],
+  "license": "MIT"
+}

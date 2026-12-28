@@ -1,0 +1,64 @@
+"""Save predictions for a league's next two days of games, and score finished ones.
+
+    python scripts/record.py cbb ratings/ record/
+
+Run it after `basketball.py LEAGUE --ratings`, which downloads the schedule.
+"""
+
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+import pandas as pd
+from basketball import parts
+
+from nocap.basketball import record
+from nocap.catalog import runs_on
+
+
+def main(league, ratings_folder, folder):
+    now, (data, about) = datetime.now(timezone.utc), parts(league)
+    ratings = {name: json.loads(path.read_text()) for name in about.SETTINGS
+               if (path := Path(ratings_folder) / f"{name}.json").exists()}
+    if not ratings:
+        return print("No ratings today, so nothing to predict.")
+    season, folder = next(iter(ratings.values()))["season"], Path(folder)
+    schedule = data.read_schedule(season)
+
+    runs = folder / league / str(season)
+    runs.mkdir(parents=True, exist_ok=True)
+    contributed = contributed_models(data, season, now) if league == "cbb" else []
+    upcoming = record.predict_upcoming(schedule, ratings, about.BASELINE, now, contributed)
+    if len(upcoming):
+        upcoming.to_csv(runs / f"{now:%Y-%m-%dT%H%M%SZ}.csv", index=False, float_format="%.5f")
+
+    files = sorted(runs.glob("*.csv"))
+    if not files:
+        return print("No games to predict yet.")
+    summary = record.summarize(pd.concat(map(pd.read_csv, files)), schedule, about.BASELINE, now)
+    summary = {"league": about.NAME, "season": season, "credit": about.CREDIT, **summary}
+    (folder / league / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
+    every = {path.parent.name: json.loads(path.read_text()) for path in sorted(folder.glob("*/summary.json"))}
+    (folder / "README.md").write_text(record.page(
+        {(name, s["league"], s["season"], s["credit"]): s for name, s in every.items()}
+    ))
+    print(f"Predicted {upcoming['game_id'].nunique() if len(upcoming) else 0} games with {1 + len(ratings) + len(contributed)} models. "
+          f"Scored {summary['games_scored']}, missed {summary['games_missed']}.")
+
+
+def contributed_models(data, season, now):
+    from nocap.cbb import community
+
+    if not community.names():
+        return []
+    history, found = data.load(range(data.FIRST_SEASON, season + 1)), []
+    for name in community.names():
+        card = community.card(name)
+        if card and runs_on(card["id"], now.date()):  # tested on past seasons, so it has earned a row
+            found.append((card["id"], card["version"], community.upcoming(name, season, *history)))
+    return found
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:])

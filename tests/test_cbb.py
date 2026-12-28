@@ -10,19 +10,22 @@ import pandas as pd
 import pytest
 from jsonschema import Draft202012Validator
 
-from nocap.cbb import backtest, data, predictor
-from nocap.cbb.predictor import predict_game
-from nocap.cbb.ratings import TEAM_ONLY, Ratings, Settings
+from nocap.basketball import backtest, predictor, schedule
+from nocap.basketball.ratings import Ratings, Settings
+from nocap.cbb import data
+from nocap.cbb.models import SETTINGS
+from nocap.cbb.predictor import LEAGUE, predict_game
 
 ROOT = Path(__file__).resolve().parents[1]
 NOW = datetime(2026, 12, 26, tzinfo=timezone.utc)
 SOON = "2027-01-16T18:00:00-05:00"
+TEAM_ONLY = SETTINGS["cbb-team-ratings"]
 
 
 def published(names, points=None, covariance=None):
     n = len(names)
     return {
-        "season": 2027, "results_through": "2026-12-25",
+        "model": "cbb-roster-ratings", "season": 2027, "results_through": "2026-12-25",
         "teams": [{"id": predictor.slug(x), "name": x, "rating": (points or [0] * n)[i]} for i, x in enumerate(names)],
         "covariance": covariance or [[8.0 if i == j else 0.0 for j in range(i + 1)] for i in range(n)],
     }
@@ -67,7 +70,7 @@ def test_ranges_hold_when_the_answer_is_known():
     games, conferences = league()
     settings, seasons = TEAM_ONLY, range(2015, 2018)  # every made-up team has the same home advantage
     rated, _ = backtest.rate(games, conferences, {}, settings)
-    _, weights = backtest.walk_forward(games, rated, seasons, settings.noise)
+    _, weights = backtest.walk_forward(games, rated, seasons, settings.noise, 10)
     found = backtest.coverage(games, conferences, {}, weights, settings, seasons, start=0)
     assert found["win_totals"] == 120
     assert 0.7 < found["inside_80_with_uncertainty"] < 0.92
@@ -200,10 +203,10 @@ def test_missing_ratings_give_a_clear_error(monkeypatch):
     def offline(*_, **__):
         raise OSError
 
-    monkeypatch.setattr(predictor, "_saved", {"at": 0.0, "ratings": None})
+    monkeypatch.setattr(LEAGUE, "saved", None)
     monkeypatch.setattr(predictor.urllib.request, "urlopen", offline)
     with pytest.raises(ValueError, match="could not be downloaded"):
-        predictor.current_ratings()
+        LEAGUE.current_ratings()
 
 
 def scheduled(neutral=False, **more):
@@ -219,15 +222,14 @@ def test_two_names_find_the_next_game_and_who_is_at_home():
     assert predict("USC", "Michigan", scheduled(neutral=True), at=None)["inputs"]["neutral_site"]
 
 
-def test_the_published_schedule_covers_the_next_week(monkeypatch):
+def test_the_published_schedule_covers_the_next_week():
     def game(number, start, status="scheduled", tbd=False):
         return {"id": number, "startDate": start, "status": status, "startTimeTbd": tbd, "neutralSite": False,
                 "homeTeam": "Miami (OH)", "awayTeam": "USC"}
 
     games = [game(1, "2026-12-30T03:00:00.000Z"), game(2, "2027-01-20T03:00:00.000Z"),
              game(3, "2026-12-27T03:00:00.000Z", "postponed"), game(4, "2026-12-31T05:00:00.000Z", tbd=True)]
-    monkeypatch.setattr(data, "read_schedule", lambda season: pd.DataFrame(games))
-    first, second = data.upcoming(2027, NOW)
+    first, second = schedule.upcoming(pd.DataFrame(games), NOW)
     assert first == {"home": "miami-oh", "away": "usc", "starts_at": "2026-12-29T22:00:00-05:00",
                      "neutral_site": False, "time_set": True}
     assert not second["time_set"]
@@ -259,3 +261,14 @@ def test_details_explain_the_number():
     assert details["expected_home_margin"] == 10 and details["home_court_points"] == 0
     assert details["team_ratings"] == {"michigan": 10, "usc": 0}
     assert details["typical_rating_error"] == pytest.approx(4.1, abs=0.2)
+
+
+def test_tired_legs_count_only_the_day_after_a_game():
+    ratings = Ratings(replace(Settings(), tired=2.0))
+    ratings.start_season(2027, dict.fromkeys("abc", "A"), {})
+    ratings.move_to(1)
+    ratings.update("a", "b", 0, 5)
+    ratings.move_to(2)
+    assert ratings.edge("a", "c", 0) == -2 and ratings.edge("c", "a", 0) == 2 and ratings.edge("a", "b", 0) == 0
+    ratings.move_to(3)
+    assert ratings.edge("a", "c", 0) == 0

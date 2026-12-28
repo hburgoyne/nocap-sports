@@ -32,5 +32,14 @@
   "mlb-home-rate": {
     "status": "baseline",
     "since": "2026-12-25"
+  },
+  "nba-team-ratings": {
+    "status": "primary",
+    "since": "2026-12-28",
+    "reason": "Our first NBA model."
+  },
+  "nba-home-rate": {
+    "status": "baseline",
+    "since": "2026-12-28"
   }
 }
