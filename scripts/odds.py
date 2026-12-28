@@ -70,6 +70,7 @@ def study(league, games):
     path = Path(__file__).resolve().parents[1] / "data" / "raw" / league / "closing.csv"
     if not path.exists():
         request = urllib.request.Request(STUDY.format(STUDY_FILES[league]), headers={"User-Agent": "nocap-sports"})
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(urllib.request.urlopen(request, timeout=60).read())
     odds = pd.read_csv(path).replace({"Los Angeles Clippers": "LA Clippers"})
     odds["day"] = pd.to_datetime(odds["date_utc"])
