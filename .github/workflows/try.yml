@@ -11,9 +11,3 @@ jobs:
         with: {python-version: "3.13"}
       - run: pip install -q -e ".[dev]"
       - run: python try.py
-      - uses: actions/cache/restore@v4
-        with: {path: past.enc, key: cbb-past-2027, restore-keys: cbb-past-}
-      - run: |
-          openssl enc -d -aes-256-cbc -pbkdf2 -pass env:CBBD_API_KEY -in past.enc | tar xz
-          python scripts/odds.py cbb
-        env: {CBBD_API_KEY: "${{ secrets.CBBD_API_KEY }}"}
