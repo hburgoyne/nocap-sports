@@ -1,20 +1,14 @@
 import sys; sys.path.insert(0,'scripts')
-import urllib.request,io,pandas as pd,numpy as np
-import odds
-from nocap.scoring import score,compare
-t,s=odds.by_ratings('cbb')
-r=urllib.request.Request("https://data.mendeley.com/public-files/datasets/5mygfmbjsj/files/2a432693-2967-4899-a424-16f813288087/file_downloaded",headers={"User-Agent":"nocap-sports"})
-d=pd.read_csv(io.BytesIO(urllib.request.urlopen(r).read())); d['dated']=pd.to_datetime(d.date_utc)
-t=t[t.season==2025].copy(); t['played']=pd.to_datetime(t.date.astype(str))
-m=t.reset_index(drop=True).reset_index().merge(d.rename(columns={'home_score':'home_points','away_score':'away_points'})[['dated','home_points','away_points','home_no_vig_close_prob','n_books']],on=['home_points','away_points'])
-m=m[(m.dated-m.played).dt.days.isin([0,1])]; m=m.drop_duplicates('index',keep=False); print('matched',len(m),'of',len(d))
-c=m[m.closing.notna()]; print('both',len(c),'mean abs diff',round((c.closing-c.home_no_vig_close_prob).abs().mean(),4),'corr',round(np.corrcoef(c.closing,c.home_no_vig_close_prob)[0,1],4))
-for k in ('ours','closing','home_no_vig_close_prob'): print(k,score(c[k],c.home_win))
-print(compare(c,'home_no_vig_close_prob','closing'))
-# books by season
-import json
-for y in (2024,2025,2026):
-    rows=json.loads(__import__('nocap.cbb.data',fromlist=['RAW']).RAW.joinpath(f'{y}-lines.json').read_text())
-    L=[(g['gameId'],l.get('provider'),l.get('homeMoneyline'),l.get('awayMoneyline'),l.get('spread'),l.get('spreadOpen')) for g in rows for l in g['lines'] or ()]
-    L=pd.DataFrame(L,columns=['g','p','h','a','s','o']); ok=L.dropna(subset=['h','a']); mg=odds.implied(ok.h)+odds.implied(ok.a)
-    print(y,L.p.value_counts().to_dict(),'both prices',len(ok),'margin ok',round(mg.between(1,1.15).mean(),3),'median margin',round(mg.median(),3),'spread differs from open',round((L.s!=L.o)[L.o.notna()].mean(),3))
+import odds, pandas as pd
+from nocap.mlb import data
+from nocap.mlb.predictor import TEAMS
+t,_=odds.mlb(); g=data.load_games(); g=g[g.season==2026]
+d=pd.read_csv('data/raw/mlb/closing.csv'); d['dated']=pd.to_datetime(d.date_utc); d=d[d.dated<'2026-09-28']
+g=g.assign(h=g.home.map(TEAMS),a=g.away.map(TEAMS),played=pd.to_datetime(g.date.astype(str)))
+print('study rows',len(d),'our games',len(g),'dup rows',d.duplicated(['home_team','away_team','home_score','away_score','date_utc']).sum())
+m=d.reset_index().merge(g,left_on=['home_team','away_team'],right_on=['h','a']); m['late']=(m.dated-m.played).dt.days
+near=m[m.late.isin([0,1])]; print('rows with a game by date',near['index'].nunique())
+same=near[(near.home_score==near.home_runs)&(near.away_score==near.away_runs)]; print('and same score',same['index'].nunique(), same.late.value_counts().to_dict())
+anyd=m[(m.home_score==m.home_runs)&(m.away_score==m.away_runs)]; print('same score any date',anyd['index'].nunique(),anyd.late.value_counts().head(8).to_dict())
+miss=d[~d.index.isin(same['index'])]; x=near[near['index'].isin(miss.index)]; print(len(miss)); print(x[['date_utc','date','home_team','away_team','home_score','away_score','home_runs','away_runs']].head(12).to_string()); print(miss.date_utc.str[:7].value_counts().to_dict())
+z=t.assign(c=t.closing.notna()); print(z.groupby(z.date//100%100).c.mean().round(2).to_dict())
