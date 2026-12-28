@@ -7,8 +7,6 @@ from nocap.basketball import model
 from nocap.basketball.ratings import Ratings, Settings
 from nocap.stats import Z80, fit_logistic
 
-FIT_SEASONS = 10
-
 
 def rate(games, conferences, rosters, settings=Settings()):
     """Expected margin and its variance for every game, from results before that day.
@@ -30,23 +28,23 @@ def rate(games, conferences, rosters, settings=Settings()):
     return table.loc[games.index], ratings
 
 
-def home_rate(games, season):
-    """The baseline: how often home teams won over the 10 seasons before."""
-    past = games["season"].between(season - FIT_SEASONS, season - 1) & (games["at_home"] == 1)
+def home_rate(games, season, window):
+    """The baseline: how often home teams won over the `window` seasons before."""
+    past = games["season"].between(season - window, season - 1) & (games["at_home"] == 1)
     return games.loc[past, "home_win"].mean()
 
 
-def baseline(games):
-    rates = {s: home_rate(games, s) for s in games["season"].unique()}
+def baseline(games, window):
+    rates = {s: home_rate(games, s, window) for s in games["season"].unique()}
     return games["season"].map(rates).where(games["at_home"] == 1, 0.5)
 
 
-def walk_forward(games, rated, seasons, noise):
-    """The home team's probability, `p`, with weights fitted on the 10 seasons before."""
+def walk_forward(games, rated, seasons, noise, window):
+    """The home team's probability, `p`, with weights fitted on the `window` seasons before."""
     parts, weights = [], {}
     x = model.features(games["at_home"], rated["gap"], rated["variance"], noise)
     for season in seasons:
-        past = games["season"].between(season - FIT_SEASONS, season - 1).to_numpy()
+        past = games["season"].between(season - window, season - 1).to_numpy()
         now = (games["season"] == season).to_numpy()
         part = games[now].join(rated[now])
         weights[season] = fit_logistic(x[past], games.loc[past, "home_win"])

@@ -76,7 +76,7 @@ def period(games):
 def card(league, name, games, tested, summary):
     _, about = parts(league)
     baseline = name == about.BASELINE
-    fit_games = games[games["season"] > games["season"].max() - backtest.FIT_SEASONS]
+    fit_games = games[games["season"] > games["season"].max() - about.FIT_SEASONS]
     return {
         "schema_version": "0.1",
         "id": name,
@@ -131,11 +131,11 @@ def test(league):
     history = games, _, _ = data.load(range(data.FIRST_SEASON, max(test_seasons) + 1))
     upcoming = max(test_seasons) + 1
     tested = games[games["season"].isin(test_seasons)].copy()
-    tested[baseline] = backtest.baseline(games)[tested.index]
+    tested[baseline] = backtest.baseline(games, about.FIT_SEASONS)[tested.index]
     details = {}
     for name, settings in about.SETTINGS.items():
         rated, _ = backtest.rate(*history, settings)
-        results, weights = backtest.walk_forward(games, rated, [*test_seasons, upcoming], settings.noise)
+        results, weights = backtest.walk_forward(games, rated, [*test_seasons, upcoming], settings.noise, about.FIT_SEASONS)
         tested[name] = results["p"]
         details[name] = {
             "by_how_well_known": backtest.by_how_well_known(results, weights, settings.noise),
@@ -150,7 +150,7 @@ def test(league):
             "drift": settings.drift,
             **({"tired": settings.tired} if settings.tired else {}),
         })
-    write(MODELS_DIR / baseline / "weights.json", {"home_win_rate": round(float(backtest.home_rate(games, upcoming)), 5)})
+    write(MODELS_DIR / baseline / "weights.json", {"home_win_rate": round(float(backtest.home_rate(games, upcoming, about.FIT_SEASONS)), 5)})
 
     summary = {name: scores(tested, name, unseen_seasons) for name in (baseline, *about.SETTINGS)}
     unseen = tested[tested["season"].isin(unseen_seasons)]

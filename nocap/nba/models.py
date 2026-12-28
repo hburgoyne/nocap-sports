@@ -11,6 +11,7 @@ SETTINGS = {
 }
 BASELINE = "nba-home-rate"
 VERSION = "0.1.0"
+FIT_SEASONS = 5  # how far back the weights and the baseline look. Home advantage is shrinking
 PRACTICE_SEASONS = range(2008, 2023)
 TEST_SEASONS = range(2016, 2027)
 UNSEEN_SEASONS = range(2023, 2027)  # never used to choose anything. See docs/evaluation.md.

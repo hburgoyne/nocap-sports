@@ -74,6 +74,7 @@ def ideas(league, settings):
         "third-game-in-four-nights": ({}, {"extra": lambda g, r: (lambda h, a: h - a)(*busy(g))}),
     }}[league]
     return only | {
+        "recent-noise-and-blowouts": ({"noise": recent_noise, "learn": halve_beyond(25)}, {}),
         # How sure we are
         "league-shock": ({"league": 2}, {}),
         "early-drift-3x": ({"early": 3}, {}),
@@ -93,6 +94,7 @@ def ideas(league, settings):
         # Turning ratings into a probability
         "fit-3-seasons": ({}, {"window": 3}),
         "fit-5-seasons": ({}, {"window": 5}),
+        "fit-10-seasons": ({}, {"window": 10}),
         "fit-all-seasons": ({}, {"window": 20}),
         "favorites-curve": ({}, {"extra": lambda g, r: r["gap"] * r["gap"].abs() / (r["noise"] + r["variance"])}),
         "postseason": ({}, {"extra": lambda g, r: g["postseason"] * r["gap"] / 10}),
@@ -149,9 +151,9 @@ def rate(settings=None, rosters=None, points=None, learn=None, noise=None, early
     return pd.DataFrame(rows, columns=["game", "gap", "variance", "noise"]).set_index("game").loc[games.index]
 
 
-def predict(rated, window=10, extra=None):
+def predict(rated, window=None, extra=None):
     """Fit the weights on earlier seasons only, then predict each season. `extra` adds one input."""
-    games = W["games"]
+    games, window = W["games"], window or W["window"]
     scale = np.sqrt(rated["noise"] + rated["variance"])
     x = np.column_stack([games["at_home"] / scale, rated["gap"] / scale, *([extra(games, rated)] if extra else [])])
     p = pd.Series(np.nan, games.index)
@@ -290,7 +292,7 @@ def main():
     data, about = parts(args.league)
     args.on = args.on or primary(args.league)
     settings, seasons = about.SETTINGS[args.on], about.PRACTICE_SEASONS
-    W.update(league=args.league, data=data, seasons=seasons)
+    W.update(league=args.league, data=data, seasons=seasons, window=about.FIT_SEASONS)
     names = [n for n in ideas(args.league, settings) if not args.names or n.startswith(tuple(args.names))]
     games, conferences, rosters = data.load(range(data.FIRST_SEASON, max(seasons) + 1))
     W.update(settings=settings, games=games, conferences=conferences, rosters=rosters)

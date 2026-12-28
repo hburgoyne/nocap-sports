@@ -10,6 +10,7 @@ SETTINGS = {
 NAME = "Men's college basketball"
 BASELINE = "cbb-home-rate"
 VERSION = "0.1.0"
+FIT_SEASONS = 10  # how far back the weights and the baseline look
 PRACTICE_SEASONS = range(2010, 2024)
 TEST_SEASONS = range(2016, 2027)
 UNSEEN_SEASONS = range(2024, 2027)  # never used to choose anything. See docs/evaluation.md.

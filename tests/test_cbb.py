@@ -70,7 +70,7 @@ def test_ranges_hold_when_the_answer_is_known():
     games, conferences = league()
     settings, seasons = TEAM_ONLY, range(2015, 2018)  # every made-up team has the same home advantage
     rated, _ = backtest.rate(games, conferences, {}, settings)
-    _, weights = backtest.walk_forward(games, rated, seasons, settings.noise)
+    _, weights = backtest.walk_forward(games, rated, seasons, settings.noise, 10)
     found = backtest.coverage(games, conferences, {}, weights, settings, seasons, start=0)
     assert found["win_totals"] == 120
     assert 0.7 < found["inside_80_with_uncertainty"] < 0.92

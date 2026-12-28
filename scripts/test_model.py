@@ -13,7 +13,7 @@ from basketball import period, scores, write
 from nocap.basketball import backtest
 from nocap.catalog import MODELS_DIR, statuses
 from nocap.cbb import community, data
-from nocap.cbb.models import BASELINE, DATA_SOURCES, GAME_CARD, PRACTICE_SEASONS, TEST_SEASONS, UNSEEN_SEASONS
+from nocap.cbb.models import BASELINE, DATA_SOURCES, FIT_SEASONS, GAME_CARD, PRACTICE_SEASONS, TEST_SEASONS, UNSEEN_SEASONS
 from nocap.scoring import compare, score
 
 
@@ -31,7 +31,7 @@ def main():
     tested[model] = pd.Series({row: p for row, (p, _, _) in answers.items()})
 
     # The baseline: the home win rate over the 10 seasons before, and 50% at neutral sites.
-    tested[BASELINE] = backtest.baseline(games)[tested.index]
+    tested[BASELINE] = backtest.baseline(games, FIT_SEASONS)[tested.index]
 
     comparison = compare(tested, model, BASELINE)
     result, baseline = scores(tested, model, UNSEEN_SEASONS), score(tested[BASELINE], tested["home_win"])["log_loss"]
