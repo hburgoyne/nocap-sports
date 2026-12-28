@@ -32,6 +32,7 @@ class Settings:
     home_games: float = 80.0  # games before it counts for half. Infinity gives every team the same advantage.
     home_memory: float = 0.8  # how much each past season's home games still count
     tired: float = 0.0  # points a team loses when it also played the day before
+    news: float = 0.0  # how much to count what a league's data says about players. 1 counts it in full
 
 
 class Ratings:

@@ -1,6 +1,6 @@
 """Predict one NBA game from today's published ratings."""
 
-from nocap.basketball.predictor import League
+from nocap.engine.predictor import League
 
 # Other names for a team, as ids. Any word that fits one team, such as "Lakers", also works.
 NICKNAMES = {

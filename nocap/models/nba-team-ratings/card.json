@@ -53,7 +53,7 @@
       "name": "nba-home-rate",
       "score": 0.68418
     },
-    "reproduce": "python scripts/basketball.py nba",
+    "reproduce": "python scripts/league.py nba",
     "details": "nocap/models/nba-results.json"
   },
   "uncertainty": {

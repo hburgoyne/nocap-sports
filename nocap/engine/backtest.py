@@ -1,10 +1,10 @@
-"""Walk-forward testing for basketball: rate, predict, then learn from each day."""
+"""Walk-forward testing for team ratings: rate, predict, then learn from each day."""
 
 import numpy as np
 import pandas as pd
 
-from nocap.basketball import model
-from nocap.basketball.ratings import Ratings, Settings
+from nocap.engine import model
+from nocap.engine.ratings import Ratings, Settings
 from nocap.stats import Z80, fit_logistic
 
 
@@ -12,20 +12,28 @@ def rate(games, conferences, rosters, settings=Settings()):
     """Expected margin and its variance for every game, from results before that day.
 
     The margin includes the home team's own edge and any tired legs, but not the
-    usual home advantage.
+    usual home advantage. News about players counts towards the margin, and is
+    taken out again before the ratings learn from the result.
     """
-    ratings, rows = Ratings(settings), []
+    ratings, rows, news = Ratings(settings), [], player_news(games, settings)
     for (season, day), today in games.groupby(["season", "day"], sort=True):
         ratings.start_season(season, conferences[season], rosters.get(season, {}))
         ratings.move_to(day)
         today = list(zip(today.index, today["home"], today["away"], today["at_home"], today["margin"]))
         for i, home, away, at_home, _ in today:
             gap, variance = ratings.compare(home, away)
-            rows.append((i, gap + ratings.edge(home, away, at_home), variance))
-        for _, home, away, at_home, margin in today:
-            ratings.update(home, away, at_home, margin)
+            rows.append((i, gap + ratings.edge(home, away, at_home) + news[i], variance))
+        for i, home, away, at_home, margin in today:
+            ratings.update(home, away, at_home, margin - news[i])
     table = pd.DataFrame(rows, columns=["game", "gap", "variance"]).set_index("game")
     return table.loc[games.index], ratings
+
+
+def player_news(games, settings):
+    """Points for the home team from news about players, where a league has any."""
+    if not settings.news:
+        return pd.Series(0.0, games.index)
+    return settings.news * (games["home_news"] - games["away_news"])
 
 
 def home_rate(games, season, window):
@@ -86,7 +94,7 @@ def coverage(games, conferences, rosters, weights, settings, seasons, start):
     in the published ranges. `start` is days after the season opens. `luck_only`
     treats the probabilities as exact.
     """
-    ratings, rows = Ratings(settings), []
+    ratings, rows, news = Ratings(settings), [], player_news(games, settings)
     for season, played in games.groupby("season"):
         ratings.start_season(season, conferences[season], rosters.get(season, {}))
         first, set_yet = played["day"].min() + start, False
@@ -94,9 +102,11 @@ def coverage(games, conferences, rosters, weights, settings, seasons, start):
             ratings.move_to(day)
             if day >= first and not set_yet and season in seasons:
                 later = played[(played["day"] >= day) & ~played["postseason"]]
+                if settings.news:
+                    later = later.assign(**_news_that_day(later))
                 rows += _win_totals(ratings, later, weights[season], settings)
                 set_yet = True
-            for game in zip(today["home"], today["away"], today["at_home"], today["margin"]):
+            for game in zip(today["home"], today["away"], today["at_home"], today["margin"] - news[today.index]):
                 ratings.update(*game)
     luck_only, inside = np.array(rows).T
     return {
@@ -107,6 +117,13 @@ def coverage(games, conferences, rosters, weights, settings, seasons, start):
     }
 
 
+def _news_that_day(later):
+    """Each team's news before its next game, held for the rest of the season."""
+    known = pd.concat([later.set_index(side)[["day", f"{side}_news"]].set_axis(["day", "news"], axis=1) for side in ("home", "away")])
+    known = known.sort_values("day", kind="stable").groupby(level=0)["news"].first()
+    return {f"{side}_news": later[side].map(known) for side in ("home", "away")}
+
+
 def _win_totals(ratings, games, weights, settings):
     noise, days = settings.noise, games["day"].to_numpy() - ratings.day
     home = games["home"].map(ratings.index).to_numpy()
@@ -115,6 +132,7 @@ def _win_totals(ratings, games, weights, settings):
     variance = spread[home, home] + spread[away, away] - 2 * spread[home, away]
     gap = ratings.rating[home] - ratings.rating[away]
     gap = gap + games["at_home"].to_numpy() * games["home"].map(ratings.home_edge).to_numpy()
+    gap = gap + player_news(games, settings).to_numpy()
     p = model.probability(weights, games["at_home"].to_numpy(), gap, variance, noise)
     luck, miss = p * (1 - p), games["home_win"].to_numpy() - p
     push = luck * model.slope(weights, noise)  # wins gained per point of rating error

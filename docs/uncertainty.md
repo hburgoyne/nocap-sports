@@ -71,6 +71,17 @@ All 30 teams play each other, so NBA ranges differ less from game to game than c
 
 These cover 330 win totals, so a few points either side of 80% could be chance. **The range does not include injuries.** If a star is out, the true probability can fall outside it.
 
+## NFL: few games, so wider doubt about teams
+
+Teams play once a week, so ratings stay uncertain all season. Near 50%, ranges reach about 18 points each way for the best-known matchups and 21 for the least known.
+
+| How we counted | Set on opening day | Set 10 weeks in |
+|---|---|---|
+| Probabilities treated as exact | held 61% | held 73% |
+| With our uncertainty | held 78% | held 80% |
+
+These cover 544 win totals. **The range does not include doubt about the players:** how good a new quarterback is, or whether a listed player will play.
+
 ## Baseball: ranges depend on the date
 
 - **The date.** Ratings come from last season, and from August on they are about twice as wrong about teams. A 50% estimate reaches about 9 points each way in April and 12 in August.

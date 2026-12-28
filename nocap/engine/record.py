@@ -10,7 +10,7 @@ from datetime import timedelta
 import numpy as np
 import pandas as pd
 
-from nocap.basketball.predictor import estimate
+from nocap.engine.predictor import estimate
 from nocap.catalog import MODELS_DIR, get_card, list_models, load, slug
 from nocap.scoring import calibration, compare, score
 

@@ -6,7 +6,7 @@ Where the project stands and why, for whoever picks it up next. [AGENTS.md](AGEN
 
 ## Where things stand
 
-**Works today:** win probability for the NBA, college basketball, and MLB, a tested range around every probability, basketball ratings that update each morning in season, reproducible tests, an MCP server that runs hosted or locally, and a static website in `public/`.
+**Works today:** win probability for the NFL, the NBA, college basketball, and MLB, a tested range around every probability, football and basketball ratings that update each morning in season, reproducible tests, an MCP server that runs hosted or locally, and a static website in `public/`.
 
 **Not built:** MLB ratings that update during a season (they stop at 2026-09-27), and accounts. Nothing stores usage: tool calls go to the host's logs, which are kept for about an hour on the current plan.
 
@@ -26,10 +26,10 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 | `nocap/mlb/backtest.py` | Tests and scores them |
 | `nocap/mlb/uncertainty.py` | Measures and tests the range around each probability |
 | `nocap/mlb/predictor.py` | Predicts one game from saved files |
-| `nocap/basketball/` | What every basketball league shares: ratings with their uncertainty, predictions, testing, and the live record |
-| `nocap/cbb/`, `nocap/nba/` | One league each: `data.py` gets its games, `models.py` holds its settings and card text, `predictor.py` its team names |
+| `nocap/engine/` | What every league with daily ratings shares: ratings with their uncertainty, predictions, testing, and the live record |
+| `nocap/cbb/`, `nocap/nba/`, `nocap/nfl/` | One league each: `data.py` gets its games, `models.py` holds its settings and card text, `predictor.py` its team names |
 | `nocap/stats.py`, `scoring.py`, `catalog.py` | Shared by both sports: probability math, test scores, and model files |
-| `.github/workflows/basketball.yml` | Each morning in season, for each league: rebuilds the ratings, updates the `ratings` branch, and adds to the `record` branch |
+| `.github/workflows/daily.yml` | Each morning in season, for each league: rebuilds the ratings, updates the `ratings` branch, and adds to the `record` branch |
 | `scripts/record.py` | Saves predictions before games and scores them after |
 | `nocap/cbb/community/`, `scripts/test_model.py` | Contributed college models, one file each, and the command that tests them |
 | `nocap/server.py` | MCP tools, a thin layer over each `predictor.py`. Used locally and hosted |
@@ -38,8 +38,8 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 | `api/index.py`, `vercel.json` | Serve those tools at `/mcp` |
 | `scripts/tune.py` | Chooses rating settings on 2005-2014 only |
 | `scripts/backtest.py` | Runs the test and writes `nocap/models/` |
-| `scripts/basketball.py` | Tests a basketball league, and writes its daily ratings |
-| `experiments/` | The log of every idea tried for each sport, and `basketball.py`, which reruns the basketball ones |
+| `scripts/league.py` | Tests a football or basketball league, and writes its daily ratings |
+| `experiments/` | The log of every idea tried for each sport, and `run.py`, which reruns the football and basketball ones |
 
 ## Decisions and why
 
@@ -60,9 +60,18 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 - **Agents ask before sending feedback.** We never ask them to send it on their own, because that would look like an attack and would share a user's business without permission. In a test on 2026-12-26, all 7 agents whose task we could not fully handle offered to send feedback and asked first, and none of the other 3 offered.
 - **Every franchise keeps one id.** Oakland's history is under `ATH`, for example.
 
-### Adding a basketball league
+### Adding a league
 
-Add `nocap/<league>/` with the same three files, a row in `basketball.yml`, a tool in `server.py`, and an experiment log. `data.py` must return games in the columns that `nocap/basketball/schedule.py` lists. The rest is shared.
+Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in `server.py`, and an experiment log. `data.py` must return games in the columns that `nocap/engine/schedule.py` lists. The rest is shared. If the data says something about players, turn it into points in `home_news` and `away_news`, as `nocap/nfl/players.py` does.
+
+### NFL
+
+- **One number per team carries the news.** `nocap/nfl/players.py` turns the quarterback and missing regulars into points. The ratings learn from each result with those points taken out, so they measure the team without its quarterback.
+- **Missing regulars were null in practice and clear in the final check.** We kept them on the final check. See [the log](experiments/nfl.md), and judge them by the live record.
+- **The live model has to guess the starter.** It takes the top quarterback on the depth chart who is not ruled out. A user can name another.
+- **`nfl-team-ratings` runs only as a comparison,** so the live record shows what the news is worth.
+- **Nothing is cached between runs.** The data is open and downloads in a minute or two.
+- **Final injury reports come out two days before most games.** Until then, `missing_inputs` says so and only the reserve list counts.
 
 ### NBA
 
@@ -74,7 +83,7 @@ Add `nocap/<league>/` with the same three files, a row in `basketball.yml`, a to
 
 - **Our two models share one code path.** They differ only in `Settings` (`nocap/cbb/models.py`). The tool serves `cbb-roster-ratings`. `cbb-team-ratings` runs only so the live record can compare them.
 - **2024-2026 has been scored once for the new model,** so it is no longer unseen. The live record is the next clean test.
-- **Failed ideas stay out of the main code.** They live in `experiments/basketball.py`, and the log says what each one did.
+- **Failed ideas stay out of the main code.** They live in `experiments/run.py`, and the log says what each one did.
 - **Ratings live on their own branch.** A push to `main` redeploys the site, and daily commits would bury the history. The server downloads the file and keeps it for an hour.
 - **The model stores uncertainty for every pair of teams,** not one number per team. This fit past margins better, and it is what makes the range depend on the matchup.
 - **Two names are enough for a game in the next week.** The daily ratings file carries that schedule, so a prediction needs no second lookup. `updated_at` in the same file tells a quiet week from a missed update.
@@ -88,7 +97,7 @@ Add `nocap/<league>/` with the same three files, a row in `basketball.yml`, a to
 ## Traps
 
 - **Raw basketball data must not leave the job.** Others can read the logs, caches, and artifacts of a public repo, so the job prints only totals and encrypts its cache.
-- **GitHub pauses scheduled jobs after 60 days without repo activity.** Check the basketball job each October, and run it by hand once.
+- **GitHub pauses scheduled jobs after 60 days without repo activity.** Check the daily job each September, and run it by hand once.
 - **The 2027 MLB season may start late.** Owners locked out the players on 2026-12-02. Opening Day was set for late March. Check before planning around it.
 - **The 2015-2026 seasons are no longer unseen.** Choosing new ideas by those scores will make results look better than they are. 2027 is the next clean test.
 - **`--check` allows a difference of 0.0002,** because math libraries differ slightly between machines.
@@ -98,7 +107,6 @@ Add `nocap/<league>/` with the same three files, a row in `basketball.yml`, a to
 ## Next steps, in order
 
 1. **Agent test.** On 2026-12-25, 10 agents that had been told about the tool each answered one question. All 10 gave the right numbers with a range, and none misread the range. On 2026-12-27, Muse, an agent from outside Anthropic, tested the hosted server with no hints. It got a sound answer and said it would use No Cap first once connected, but it would never have found it alone. Repeat calls cost it roughly 10 to 20 times fewer tokens than searching, by its own estimate. **Being found is now the main gap:** next, list the server in the public MCP registry.
-2. **NBA win probability,** using the same rating method. The data source still has to be settled.
-3. **MLB ratings that update during the season,** once the lockout ends. This needs daily results under a license that allows it, which Retrosheet does not provide.
-4. **Better models.** The best untried ideas are at the end of each [experiment log](experiments/). For college, start with box scores. For the NBA, start with injuries.
-5. **A second question type,** such as runs scored, to try the `count` format on a real model.
+2. **MLB ratings that update during the season,** once the lockout ends. This needs daily results under a license that allows it, which Retrosheet does not provide.
+3. **Better models.** The best untried ideas are at the end of each [experiment log](experiments/). For college, start with box scores. For the NBA, start with injuries, which were worth a lot in the NFL.
+4. **A second question type,** such as runs scored, to try the `count` format on a real model.

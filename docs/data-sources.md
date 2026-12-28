@@ -14,6 +14,15 @@ Record every source here before using it: what it is, its license, and any credi
 
 > The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".
 
+### nflverse
+
+- **Contents:** NFL schedules, scores, player stats, snap counts, rosters, depth charts, and injury reports
+- **Terms:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/): any use is allowed with credit ([repository](https://github.com/nflverse/nflverse-data), read 2026-12-28). It does not speak for the NFL, or for Pro Football Reference, where the snap counts come from
+- **Used for:** the NFL models, seasons 1999-2026
+- **Where we get it:** its GitHub releases, with no key
+- **What we leave out:** its list of games also has market prices. No model uses them
+- **Derived files:** `nocap/models/nfl-*`, and `nfl-ratings.json` on the `ratings` branch, which names each team's quarterbacks and missing players
+
 ### BALLDONTLIE
 
 - **Contents:** NBA schedules and scores

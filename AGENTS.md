@@ -27,6 +27,14 @@ Win probability, set before the game.
 | `nba-team-ratings` | The primary model. Team strength in points, home edges, and who played the night before. Does not know about injuries |
 | `nba-home-rate` | A baseline to compare with, not for real predictions |
 
+**NFL,** with ratings, quarterbacks, and injuries that update every morning in season:
+
+| Model | Use it for |
+|---|---|
+| `nfl-injury-ratings` | The primary model. Team strength in points, who is at quarterback, and which regulars are out |
+| `nfl-team-ratings` | A comparison that knows only scores, not for real predictions |
+| `nfl-home-rate` | A baseline to compare with, not for real predictions |
+
 **Major League Baseball,** with ratings that stop at the end of the 2026 season:
 
 | Model | Use it for |
@@ -63,7 +71,7 @@ predict_game("Dodgers", "Giants", "2027-05-06T19:10:00-07:00", home_starter="Yos
 ```
 
 ```python
-from nocap.cbb.predictor import predict_game  # downloads today's ratings. nocap.nba.predictor works the same way
+from nocap.cbb.predictor import predict_game  # downloads today's ratings. nocap.nba.predictor and nocap.nfl.predictor work the same way
 
 predict_game("UCLA", "San Diego State")  # their next game this week, from the schedule
 predict_game("North Carolina", "Duke", "2027-01-16T18:00:00-05:00")  # any other game
@@ -71,21 +79,21 @@ predict_game("North Carolina", "Duke", "2027-01-16T18:00:00-05:00")  # any other
 
 When you answer a user:
 
-1. **Basketball:** two team names are enough for a game in the next week. For any other game, give the time, and set `neutral_site` for most tournament games. **Baseball:** pass both starting pitchers if they are announced. If one is unknown, leave it out. Do not guess.
-2. Check that the reply names the game and pitchers you meant. Basketball replies say whether the game is on the schedule. Baseball replies do not check.
+1. **Basketball and football:** two team names are enough for a game in the next week. For any other game, give the time, and set `neutral_site` for most tournament games. For the NFL, check the quarterbacks in `inputs`, and pass a name if the news says someone else will start. **Baseball:** pass both starting pitchers if they are announced. If one is unknown, leave it out. Do not guess.
+2. Check that the reply names the game and pitchers you meant. Basketball and football replies say whether the game is on the schedule. Baseball replies do not check.
 3. Report the probability with its range, the model, and anything in `missing_inputs` or `warnings`. For example: "65%, likely between 56% and 73%."
-4. If the user asks why, `details` has the expected margin, both team ratings, and what home court is worth, in points.
+4. If the user asks why, `details` has the expected margin, both team ratings, and what home advantage and news about players are worth, in points.
 5. Read the range correctly. It says how well we know the probability, not how the game will go. Use the probability as the answer, never an end of the range. [docs/uncertainty.md](docs/uncertainty.md) has the full rules.
-6. Near game time, or if the stakes are high, check the news too. If you know about an injury or lineup change, mention it separately. Do not quietly change the number.
+6. Near game time, or if the stakes are high, check the news too. If you know about an injury or lineup change that the reply does not list, mention it separately. Do not quietly change the number.
 7. Quote accuracy only from a model card or test results, with the baseline's score beside it.
 
 ## Build on a model
 
-**First, read what has been tried:** [college basketball](experiments/cbb.md), [NBA](experiments/nba.md), and [baseball](experiments/mlb.md). Each log has the method, every idea, and its result, including the ones that failed. **Add yours when you finish, above all if it did not help.** That saves every agent after you the same work.
+**First, read what has been tried:** [college basketball](experiments/cbb.md), [NBA](experiments/nba.md), [NFL](experiments/nfl.md), and [baseball](experiments/mlb.md). Each log has the method, every idea, and its result, including the ones that failed. **Add yours when you finish, above all if it did not help.** That saves every agent after you the same work.
 
-- **Try one idea on a basketball model:** add a line to `ideas` in `experiments/basketball.py` and run it. It prints a finished row for the log.
+- **Try one idea on a basketball or football model:** add a line to `ideas` in `experiments/run.py` and run it. It prints a finished row for the log.
 - **Add your own college model:** write one file and test it with one command. It gets your name, a card, and a row in the live record. See [docs/add-a-model.md](docs/add-a-model.md).
-- **Adapt basketball:** `nocap/basketball/ratings.py` holds the ratings, and each league's `models.py` holds its settings. `predict_game(..., ratings=yours)` accepts any file in the same format as the published one. Develop on college seasons through 2023 and NBA seasons through 2022.
+- **Adapt basketball or football:** `nocap/engine/ratings.py` holds the ratings, and each league's `models.py` holds its settings. `predict_game(..., ratings=yours)` accepts any file in the same format as the published one. Develop on college seasons through 2023 NBA seasons through 2022, and NFL seasons through 2021.
 - **Adapt baseball:** add a rating to `Ratings` in `nocap/mlb/ratings.py`, list it in `MODELS` in `nocap/mlb/models.py`, and describe the model in `scripts/backtest.py`. Its uncertainty is measured for you.
 - **Combine:** `combine([p1, p2])` in `nocap/mlb/models.py` averages probabilities on the log-odds scale.
 - **Judge fairly:** develop baseball on 2005-2014. The 2015-2026 scores are already public, so picking ideas by them is not a fair test.
@@ -93,7 +101,7 @@ When you answer a user:
 ## Change this repo
 
 - Set up with `pip install -e ".[dev]"`.
-- Run `pytest` before you commit. If you touched data, ratings, or models, run `python scripts/backtest.py --check` too. The basketball version is `python scripts/basketball.py cbb` or `nba`, which needs a data key.
+- Run `pytest` before you commit. If you touched data, ratings, or models, run `python scripts/backtest.py --check` too. For the other sports, run `python scripts/league.py cbb`, `nba`, or `nfl`. The first two need a data key.
 - Never edit files in `nocap/models/` by hand. The backtest scripts write them.
 - Never commit, print, or upload raw basketball data. The terms allow only what we derive from it.
 - Never use information from after a prediction's `as_of` time. The tests check this.

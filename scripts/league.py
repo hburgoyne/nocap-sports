@@ -1,9 +1,9 @@
-"""Test our models for one basketball league, or publish its ratings for today.
+"""Test our models for one league, or publish its ratings for today.
 
-    python scripts/basketball.py cbb                      # test, then rewrite results and models
-    python scripts/basketball.py cbb --ratings ratings/   # only write current ratings
+    python scripts/league.py cbb                      # test, then rewrite results and models
+    python scripts/league.py cbb --ratings ratings/   # only write current ratings
 
-Needs the league's data key: see its data.py. Raw data stays on this machine.
+Some leagues need a data key: see data.py. Raw data stays on this machine.
 """
 
 import argparse
@@ -14,8 +14,8 @@ from pathlib import Path
 
 import numpy as np
 
-from nocap.basketball import backtest, schedule
-from nocap.catalog import MODELS_DIR, primary, runs_on, slug
+from nocap.engine import backtest, schedule
+from nocap.catalog import MODELS_DIR, current_season, primary, runs_on, slug
 from nocap.scoring import calibration, compare, score
 
 
@@ -37,11 +37,14 @@ def publish_ratings(league, folder):
     """Today's ratings from each of our models, one file each."""
     now = datetime.now(timezone.utc)
     data, about = parts(league)
-    season = schedule.current_season(now)
+    if now.month in about.OFF_SEASON:
+        return print("No games this month.")
+    season = current_season(league, now)
     history = games, _, _ = data.load(range(data.FIRST_SEASON, season + 1))
     listed = data.read_schedule(season)
     names, through = schedule.teams(listed), iso(int(games["date"].max()))
     upcoming = schedule.upcoming(listed, now)
+    facts = data.team_facts(season, now) if hasattr(data, "team_facts") else {}
     folder.mkdir(exist_ok=True)
     for model, settings in about.SETTINGS.items():
         if not runs_on(model, now.date()):
@@ -58,7 +61,8 @@ def publish_ratings(league, folder):
             "upcoming": upcoming,
             "teams": [{"id": slug(names[t]["name"]), **names[t], "rating": round(float(ratings.rating[i]), 2),
                        "home_edge": round(float(ratings.home_edge(t)), 2),
-                       "last_played": day_iso(ratings.last_played.get(t))} for t, i in ratings.index.items()],
+                       "last_played": day_iso(ratings.last_played.get(t)),
+                       **(facts.get(t, {}) if settings.news else {})} for t, i in ratings.index.items()],
             # Row i holds the covariance of team i with teams 0 to i.
             "covariance": [[round(float(v), 2) for v in row[: i + 1]] for i, row in enumerate(ratings.spread)],
         }, separators=(",", ":")))
@@ -66,7 +70,7 @@ def publish_ratings(league, folder):
 
 
 def day_iso(day):
-    return None if day is None else str(np.datetime64("2000-01-01") + int(day))
+    return None if day is None else str(np.datetime64("2000-01-01") + np.timedelta64(int(day), "D"))
 
 
 def period(games):
@@ -93,7 +97,7 @@ def card(league, name, games, tested, summary):
             "metric": "log_loss",
             "score": summary[name]["overall"]["log_loss"],
             "baseline": {"name": about.BASELINE, "score": summary[about.BASELINE]["overall"]["log_loss"]},
-            "reproduce": f"python scripts/basketball.py {league}",
+            "reproduce": f"python scripts/league.py {league}",
             "details": f"nocap/models/{league}-results.json",
         },
         "uncertainty": {
@@ -149,6 +153,7 @@ def test(league):
             "noise": settings.noise,
             "drift": settings.drift,
             **({"tired": settings.tired} if settings.tired else {}),
+            **({"news": settings.news} if settings.news else {}),
         })
     write(MODELS_DIR / baseline / "weights.json", {"home_win_rate": round(float(backtest.home_rate(games, upcoming, about.FIT_SEASONS)), 5)})
 
@@ -178,7 +183,7 @@ def test(league):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("league", choices=["cbb", "nba"])
+    parser.add_argument("league", choices=["cbb", "nba", "nfl"])
     parser.add_argument("--ratings", type=Path)
     args = parser.parse_args()
     if args.ratings:

@@ -1,6 +1,6 @@
 """Predict one college game from today's published ratings."""
 
-from nocap.basketball.predictor import League
+from nocap.engine.predictor import League
 
 # Other names for a school, as ids.
 NICKNAMES = {

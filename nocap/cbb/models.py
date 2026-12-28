@@ -1,6 +1,6 @@
 """Our college basketball models: their settings, and what their cards say."""
 
-from nocap.basketball.ratings import Settings
+from nocap.engine.ratings import Settings
 
 SETTINGS = {
     "cbb-roster-ratings": Settings(),
@@ -14,6 +14,7 @@ FIT_SEASONS = 10  # how far back the weights and the baseline look
 PRACTICE_SEASONS = range(2010, 2024)
 TEST_SEASONS = range(2016, 2027)
 UNSEEN_SEASONS = range(2024, 2027)  # never used to choose anything. See docs/evaluation.md.
+OFF_SEASON = {7, 8, 9}  # months with no games
 CREDIT = "Data provided by CollegeBasketballData.com."
 
 # ---------- what the cards say ----------

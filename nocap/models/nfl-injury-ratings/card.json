@@ -1,0 +1,81 @@
+{
+  "schema_version": "0.1",
+  "id": "nfl-injury-ratings",
+  "version": "0.1.0",
+  "author": {
+    "name": "No Cap",
+    "url": "https://github.com/hburgoyne/nocap-sports"
+  },
+  "summary": "Rates every NFL team in points from scores, then adds who is at quarterback and which regulars are out. Updated daily.",
+  "sport": "football",
+  "league": "NFL",
+  "question_types": [
+    "winner"
+  ],
+  "inputs": [
+    {
+      "name": "home",
+      "description": "Home team name, or either team at a neutral site",
+      "required": true
+    },
+    {
+      "name": "away",
+      "description": "Away team name",
+      "required": true
+    },
+    {
+      "name": "home_quarterback",
+      "description": "Starting quarterback, if not the one we expect",
+      "required": false
+    },
+    {
+      "name": "away_quarterback",
+      "description": "Starting quarterback, if not the one we expect",
+      "required": false
+    },
+    {
+      "name": "neutral_site",
+      "description": "True if neither team is at home",
+      "required": false
+    }
+  ],
+  "training_period": {
+    "start": "2017-09-07",
+    "end": "2026-12-27"
+  },
+  "data_sources": [
+    {
+      "name": "nflverse results, player stats, snap counts, rosters, and injury reports",
+      "license": "CC BY 4.0. See docs/data-sources.md.",
+      "url": "https://github.com/nflverse/nflverse-data"
+    }
+  ],
+  "evaluation": {
+    "method": "walk_forward",
+    "test_period": {
+      "start": "2010-09-09",
+      "end": "2026-12-27"
+    },
+    "sample_size": 4587,
+    "metric": "log_loss",
+    "score": 0.61896,
+    "baseline": {
+      "name": "nfl-home-rate",
+      "score": 0.68679
+    },
+    "reproduce": "python scripts/league.py nfl",
+    "details": "nocap/models/nfl-results.json"
+  },
+  "uncertainty": {
+    "scale": "variance in points squared, for every pair of teams, in the daily ratings file"
+  },
+  "known_weaknesses": [
+    "Tested with the quarterback who really started, as if his name was always known before kickoff. The daily file takes the top healthy name on the depth chart, which was right about 96% of the time in 2025 and 2026.",
+    "Counts every missing regular the same, whatever his position or talent. Only quarterbacks are judged by how well they play.",
+    "Updated once a day, so it misses news from the hours before kickoff. Pass the quarterbacks by name if you know them.",
+    "The range does not include doubt about how good a quarterback is, or about who will play.",
+    "Does not know about weather, coaching changes, or teams resting players late in the season."
+  ],
+  "experiments": "https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/nfl.md",
+  "license": "MIT"
+}

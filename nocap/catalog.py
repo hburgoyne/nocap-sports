@@ -85,6 +85,13 @@ def get_results(model):
     return load(MODELS_DIR / f"{model.split('-')[0]}-results.json")["models"][model]
 
 
+NAMED_FOR_START = {"nfl"}  # a season is named for the year it starts here, and for the year it ends elsewhere
+
+
+def current_season(league, day):
+    return day.year + (day.month >= 7) - (league in NAMED_FOR_START)
+
+
 def start_time(starts_at, now):
     """The start as a datetime. Refuses times with no zone and games already under way."""
     start = datetime.fromisoformat(starts_at)
