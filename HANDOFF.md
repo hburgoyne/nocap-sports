@@ -39,6 +39,7 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 | `scripts/tune.py` | Chooses rating settings on 2005-2014 only |
 | `scripts/backtest.py` | Runs the test and writes `nocap/models/` |
 | `scripts/league.py` | Tests a football or basketball league, and writes its daily ratings |
+| `scripts/odds.py` | Compares each league's model with betting odds |
 | `experiments/` | The log of every idea tried for each sport, and `run.py`, which reruns the football and basketball ones |
 
 ## Decisions and why
@@ -93,6 +94,8 @@ Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in
 - **Read contributed code before merging it.** It runs in the daily job. The harness hides results until a model has predicted, but code could still read the raw files. The data key and the GitHub token are kept from the step that runs it. Rerun the final test yourself, because outside pull requests cannot use the key.
 - **`nocap/models/status.json` decides which models run and which one answers.** The rules are in [docs/model-status.md](docs/model-status.md). Next reviews: 2027-02-01, and after the season.
 - **A daily run rebuilds everything from 2005.** It takes a few minutes, and a missed or corrected day fixes itself.
+
+- **Odds are a yardstick, never an input.** `scripts/odds.py` compares every league with them. Rerun it when a primary model changes, and update the table in `docs/evaluation.md` and on the Receipts page.
 
 ## Traps
 

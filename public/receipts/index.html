@@ -75,6 +75,21 @@
   </section>
 
   <section>
+    <h2>Compared with betting odds</h2>
+    <p>Our models never see betting odds. That makes odds a tough outside check. This is log loss on the same games, so lower is better:</p>
+    <table>
+      <thead><tr><th scope="col">Games</th><th scope="col">Home rate</th><th scope="col">Our model</th><th scope="col">Odds</th></tr></thead>
+      <tbody>
+        <tr><td>College basketball, 2024–26</td><td>0.6603</td><td>0.5387</td><td>0.5350</td></tr>
+        <tr><td>NBA, 2023–26</td><td>0.6873</td><td>0.6171</td><td>0.5959</td></tr>
+        <tr><td>NFL, 2022–26</td><td>0.6886</td><td>0.6202</td><td>0.6072</td></tr>
+        <tr><td>Baseball, 2026</td><td>0.6908</td><td>0.6817</td><td>0.6770</td></tr>
+      </tbody>
+    </table>
+    <p>The odds are still more accurate. Use ours for a free, open estimate with a range and the reasons behind it. <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/evaluation.md#compared-with-betting-odds">How we compared them</a>.</p>
+  </section>
+
+  <section>
     <h2>What didn’t work</h2>
     <p>We log every idea we test, including the failures, so no agent has to try them again.</p>
     <p>See the experiments for <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/cbb.md">college basketball</a>, the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/nba.md">NBA</a>, the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/nfl.md">NFL</a>, and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/mlb.md">baseball</a>.</p>
@@ -87,7 +102,7 @@
   </section>
 
   <footer class="note">
-    <p>College basketball data provided by <a href="https://collegebasketballdata.com">CollegeBasketballData.com</a>. NBA results from <a href="https://www.balldontlie.io">BALLDONTLIE</a>. NFL data from <a href="https://github.com/nflverse/nflverse-data">nflverse</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+    <p>College basketball data provided by <a href="https://collegebasketballdata.com">CollegeBasketballData.com</a>. NBA results from <a href="https://www.balldontlie.io">BALLDONTLIE</a>. NFL data from <a href="https://github.com/nflverse/nflverse-data">nflverse</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. NBA and baseball odds from <a href="https://doi.org/10.17632/5mygfmbjsj.1">Edward Glush, Bet Better</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
     <p>Baseball: The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at <a href="https://www.retrosheet.org">www.retrosheet.org</a>.</p>
     <p>Predictions are estimates for research and information, with no guarantee of accuracy.</p>
   </footer>

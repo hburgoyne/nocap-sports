@@ -129,6 +129,10 @@ These are not in `run.py`. They were measured on 2014-2021, against the model wi
 - **A different worth for each position group,** such as linemen or receivers: no better than one number for all.
 - **Counting only new absences,** on the theory that ratings already reflect old ones: null or worse.
 
+### Averaging with betting odds
+
+Our model added nothing to closing odds on 2022-2026. See [the comparison](../docs/evaluation.md#compared-with-betting-odds).
+
 ## Best untried ideas
 
 1. **Soften blowouts and fit on five seasons.** Clear in 2019-2021, and just short of clear over 12 seasons.

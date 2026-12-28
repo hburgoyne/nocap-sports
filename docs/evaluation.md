@@ -46,6 +46,25 @@ The method is the same as for college basketball, with these differences:
 - **Known optimism:** the test uses the quarterback who really started. When we guessed starters from depth charts for 2025 and 2026, we were right about 96% of the time.
 - **Ties** are left out.
 
+## Compared with betting odds
+
+No model uses odds. They are an outside yardstick, and a hard one: they reflect everything the public knows by the start of the game. Lower log loss is better, and each row uses the same games throughout.
+
+| Games | Home win rate | Our model | Odds | How much better the odds are, with a 95% interval | Our share of the way from the home rate to the odds |
+|---|---|---|---|---|---|
+| College basketball, 2024-2026 (15,592) | 0.6603 | 0.5387 | 0.5350 | 0.004 (0.001 to 0.006) | 97% |
+| NFL, 2022-2026 (1,373) | 0.6886 | 0.6202 | 0.6072 | 0.013 (0.005 to 0.021) | 84% |
+| NBA, 2023-2026 (4,670) | 0.6873 | 0.6171 | 0.5959 | 0.021 (0.015 to 0.027) | 77% |
+| MLB, 2026 (1,884) | 0.6908 | 0.6817 | 0.6770 | 0.005 (0.000 to 0.009) | 66% |
+
+- **If you have closing odds, they are the better single number.** Ours is free and open, comes with a range and its reasons, and answers "what if?"
+- **Averaging with the odds did not help.** A plain average was worse than the odds in the NBA (by 0.006), and gave no clear gain anywhere. When the weights were fitted on earlier seasons, the blend beat raw odds in college by 0.0015. Correcting the odds alone, without our model, gave about half of that. What our model added, 0.0008 (0.0000 to 0.0018), is too close to zero to claim.
+- **Daily ratings would help baseball most.** Updated every day, the same model scores 0.6790 on these games, which is 85% of the way.
+- **Seasons** are the ones we never used to choose settings. Baseball has only 2026, because that is what the source covers.
+- **College odds may be softer than the best market.** On 937 games from 2024-25 that a second source also covers, its odds scored 0.5215, against 0.5262 for these and 0.5250 for our model. The differences could be chance. About 10% of games, mostly mismatches, have no listed odds.
+
+Rerun it with `python scripts/odds.py nfl`, or `cbb`, `nba`, or `mlb`. It prints totals only. The bookmaker's margin is removed by scaling both prices to add up to 100%.
+
 ## Experiments
 
 Every idea goes in a log, whether or not it helped: [college basketball](../experiments/cbb.md), [NBA](../experiments/nba.md), [NFL](../experiments/nfl.md), and [baseball](../experiments/mlb.md). A failed idea that nobody wrote down gets tried again.
