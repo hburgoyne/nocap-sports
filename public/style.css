@@ -66,6 +66,7 @@ section { padding: 60px 0 0; }
 .connect code { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 15px/1.4 ui-monospace, Menlo, Consolas, monospace; }
 .pair { display: grid; gap: 34px; margin: 26px 0 20px; }
 .pair p { margin: 0; }
+table + p { margin-top: 20px; }
 table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: 11px 0; border-bottom: 1px solid var(--line); }
 th { color: var(--soft); font-size: 15px; font-weight: 500; }
