@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 
 from nocap.engine.predictor import estimate
-from nocap.catalog import MODELS_DIR, get_card, list_models, load, slug
+from nocap.catalog import MODELS_DIR, get_card, list_models, load, season_name, slug
 from nocap.scoring import calibration, compare, score
 
 LEAD = timedelta(minutes=15)
@@ -109,7 +109,7 @@ def page(summaries):
     lines = ["# 🧢 No Cap: live record", "", "Predictions saved before each game, and scored after it.", ""]
     for (league, name, season, _), summary in summaries.items():
         lines += [
-            f"## {name}, season ending {season}", "",
+            f"## {name}, {season_name(league, season)}", "",
             f"**{summary['games_scored']:,} games scored, {summary['games_missed']:,} missed.** "
             f"Updated {summary['updated_at'][:10]}. Details: [{league}/summary.json]({league}/summary.json).", "",
             "| Model | Version | Status | Author | Games | Log loss | Accuracy |", "|---|---|---|---|---|---|---|",

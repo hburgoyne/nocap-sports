@@ -92,6 +92,12 @@ def current_season(league, day):
     return day.year + (day.month >= 7) - (league in NAMED_FOR_START)
 
 
+def season_name(league, season):
+    """Such as "2026-27", which means the same in every league."""
+    opening = season - (league not in NAMED_FOR_START)
+    return f"{opening}-{(opening + 1) % 100:02d}"
+
+
 def start_time(starts_at, now):
     """The start as a datetime. Refuses times with no zone and games already under way."""
     start = datetime.fromisoformat(starts_at)

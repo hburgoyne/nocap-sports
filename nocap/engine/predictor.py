@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta, timezone
 
 from nocap.engine import model
 from nocap.catalog import (
-    MODELS_DIR, NAMED_FOR_START, NotCovered, current_season, get_card, load, primary, slug, start_time,
+    MODELS_DIR, NotCovered, current_season, get_card, load, primary, season_name, slug, start_time,
     winner_prediction,
 )
 from nocap.stats import range80
@@ -142,9 +142,8 @@ class League:
                 warnings.append("The start time is not set yet. Trust only the date.")
         start = start_time(starts_at, now)
         if current_season(self.id, start) != ratings["season"]:
-            opening = ratings["season"] - (self.id not in NAMED_FOR_START)
             raise NotCovered(
-                f"Ratings cover the {opening}-{(opening + 1) % 100:02d} season, with results through {ratings['results_through']}."
+                f"Ratings cover the {season_name(self.id, ratings['season'])} season, with results through {ratings['results_through']}."
             )
         listed = game is not None and abs(datetime.fromisoformat(game["starts_at"]) - start) < timedelta(hours=18)
         if listed and neutral_site is None:
