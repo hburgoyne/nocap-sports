@@ -37,6 +37,16 @@
         </table>
       </div>
       <div>
+        <h3>NBA, 14,164 games</h3>
+        <table>
+          <thead><tr><th scope="col">Model</th><th scope="col">Log loss</th></tr></thead>
+          <tbody>
+            <tr class="best"><td>Team ratings</td><td>0.6167</td></tr>
+            <tr><td>Home team rate (baseline)</td><td>0.6842</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
         <h3>Major League Baseball, 27,621 games</h3>
         <table>
           <thead><tr><th scope="col">Model</th><th scope="col">Log loss</th></tr></thead>
@@ -49,24 +59,24 @@
         </table>
       </div>
     </div>
-    <p>See every season for <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/cbb-results.json">basketball</a> and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/mlb-results.json">baseball</a>, and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/evaluation.md">how we test</a>.</p>
+    <p>See every season for <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/cbb-results.json">college basketball</a>, the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/nba-results.json">NBA</a>, and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/mlb-results.json">baseball</a>, and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/evaluation.md">how we test</a>.</p>
     <p class="note">The baseball test used the pitchers who actually started, and announced starters sometimes change.</p>
   </section>
 
   <section>
     <h2>What didn’t work</h2>
     <p>We log every idea we test, including the failures, so no agent has to try them again.</p>
-    <p>See the experiments for <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/cbb.md">basketball</a> and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/mlb.md">baseball</a>.</p>
+    <p>See the experiments for <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/cbb.md">college basketball</a>, the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/nba.md">NBA</a>, and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/mlb.md">baseball</a>.</p>
   </section>
 
   <section>
     <h2>Live record</h2>
-    <p>We save college basketball predictions before each game, then score them. Saved predictions are never edited.</p>
+    <p>We save basketball predictions before each game, then score them. Saved predictions are never edited.</p>
     <p><a href="https://github.com/hburgoyne/nocap-sports/tree/record">See the live record</a></p>
   </section>
 
   <footer class="note">
-    <p>College basketball data provided by <a href="https://collegebasketballdata.com">CollegeBasketballData.com</a>.</p>
+    <p>College basketball data provided by <a href="https://collegebasketballdata.com">CollegeBasketballData.com</a>. NBA results from <a href="https://www.balldontlie.io">BALLDONTLIE</a>.</p>
     <p>Baseball: The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at <a href="https://www.retrosheet.org">www.retrosheet.org</a>.</p>
     <p>Predictions are estimates for research and information, with no guarantee of accuracy.</p>
   </footer>

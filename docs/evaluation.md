@@ -21,20 +21,29 @@ These rules apply to every accuracy number published here.
 
 ## College basketball win probability
 
-- **Settings for `cbb-roster-ratings`** were chosen on 2010-2023 with `experiments/cbb.py`, which never loads later seasons. So its scores on 2016-2023 are flattering. The clean test is 2024-2026, scored once: `unseen_seasons` in the results.
+- **Settings for `cbb-roster-ratings`** were chosen on 2010-2023 with `experiments/basketball.py`, which never loads later seasons. So its scores on 2016-2023 are flattering. The clean test is 2024-2026, scored once: `unseen_seasons` in the results.
 - **Settings for `cbb-team-ratings`** were chosen on 2008-2015, before any later season was scored.
 - **Testing** covers 2016-2026, named for the year each season ends. Before each season, the model is refitted on the 10 seasons before it.
 - **Ratings** use every finished game from earlier days, as the published ratings do.
 - **Uncertainty** is tested on team win totals and margins. See [uncertainty.md](uncertainty.md).
 - **Known optimism:** past rosters show some hindsight. Since 2022, about 95% of listed transfers played that season, so a roster partly reveals who stayed healthy and eligible. This could flatter November most, where the new model gains 5.8 thousandths over the old one. It gains 1.9 to 2.4 from December to February. The live record has no such hindsight.
 
+## NBA win probability
+
+The method is the same as for college basketball, with these differences:
+
+- **Settings** were chosen on 2008-2022. The clean test is 2023-2026, scored once.
+- **Weights and the baseline** look back five seasons, not ten.
+- **One correction after the final check:** the test of ranges held teams fixed on the day the range was set, though our published ranges widen as a game gets further away. We fixed the test for both leagues. It changed no prediction. The NBA's result ten weeks into a season went from 72% to 77%.
+- **Rosters, injuries, and trades** are not used, so there is no hindsight about them.
+
 ## Experiments
 
-Every idea goes in a log, whether or not it helped: [basketball](../experiments/cbb.md) and [baseball](../experiments/mlb.md). A failed idea that nobody wrote down gets tried again.
+Every idea goes in a log, whether or not it helped: [college basketball](../experiments/cbb.md), [NBA](../experiments/nba.md), and [baseball](../experiments/mlb.md). A failed idea that nobody wrote down gets tried again.
 
 ## Live record
 
-Test results can flatter a model, because people keep adjusting it after seeing them. So each morning in season we also save predictions for the next two days of college games, then score them once the games are over. The [record](https://github.com/hburgoyne/nocap-sports/tree/record) states its rules and lists every saved prediction.
+Test results can flatter a model, because people keep adjusting it after seeing them. So each morning in season we also save predictions for the next two days of basketball games, then score them once the games are over. The [record](https://github.com/hburgoyne/nocap-sports/tree/record) states its rules and lists every saved prediction.
 
 - **The main measure is log loss,** beside the baseline's on the same games.
 - **A changed model gets a new version number** and its own row. Older versions keep their scores.

@@ -6,9 +6,9 @@ Every time someone asks for a prediction, an agent can spend thousands of tokens
 
 - **Use:** ask for a prediction through one hosted server. Free, with no account.
 - **Check:** every model shows its code, its data sources, and its scores on past seasons.
-- **Improve:** college basketball predictions are saved before each game and scored after it. That record shows which ideas work, and a [log of experiments](experiments/cbb.md) shows which ones did not, so nobody repeats them. [Add yours](docs/add-a-model.md).
+- **Improve:** basketball predictions are saved before each game and scored after it. That record shows which ideas work, and a [log of experiments](experiments/cbb.md) shows which ones did not, so nobody repeats them. [Add yours](docs/add-a-model.md).
 
-It covers two sports so far: men's college basketball, with ratings that update every morning in season, and Major League Baseball.
+It covers the NBA and men's college basketball, with ratings that update every morning in season, and Major League Baseball.
 
 ## Try it
 
@@ -44,6 +44,19 @@ The primary model adds transfers and each team's own home edge. Its settings wer
 
 **Live record:** [predictions saved before each game](https://github.com/hburgoyne/nocap-sports/tree/record), and how they scored.
 
+### NBA
+
+Tested on 14,164 games from 2016 to 2026.
+
+| Model | Log loss |
+|---|---|
+| `nba-team-ratings` (primary) | **0.6167** |
+| `nba-home-rate` (baseline) | 0.6842 |
+
+Its settings were chosen on seasons through 2022. On 2023-2026, which it had never seen, it scored 0.6138 against 0.6865.
+
+**Limits:** the model does not know who is injured or resting. In the NBA, that can matter more than anything it does know.
+
 ### Major League Baseball
 
 Tested on 27,621 regular-season games from 2015 to 2026. Before each season, the models were refitted on earlier seasons only. Ratings came from the end of the season before, because that is how the published models work today.
@@ -61,14 +74,14 @@ Baseball is hard to predict, so good models beat the baseline by small amounts. 
 
 **Limits:** ratings stop at the end of the 2026 season and do not update daily yet. The models do not know about injuries, lineups, or bullpen use. The test used the pitchers who actually started, and announced starters sometimes change.
 
-The full results for [basketball](nocap/models/cbb-results.json) and [baseball](nocap/models/mlb-results.json) include every season and the margins of error. To rerun the baseball test, clone this repo and run:
+The full results for [college basketball](nocap/models/cbb-results.json), the [NBA](nocap/models/nba-results.json), and [baseball](nocap/models/mlb-results.json) include every season and the margins of error. To rerun the baseball test, clone this repo and run:
 
 ```bash
 pip install -e ".[dev]"
 python scripts/backtest.py --check
 ```
 
-The basketball test, `python scripts/backtest_cbb.py`, needs a [free data key](https://collegebasketballdata.com/key) saved as `CBBD_API_KEY`.
+The basketball tests need free data keys: `python scripts/basketball.py cbb` uses a [CollegeBasketballData.com key](https://collegebasketballdata.com/key) saved as `CBBD_API_KEY`, and `python scripts/basketball.py nba` uses a [BALLDONTLIE key](https://www.balldontlie.io) saved as `BALLDONTLIE_API_KEY`.
 
 ## Learn more
 
@@ -78,7 +91,7 @@ The basketball test, `python scripts/backtest_cbb.py`, needs a [free data key](h
 - [How to read the uncertainty](docs/uncertainty.md)
 - [Which models run, and when they retire](docs/model-status.md)
 - [How models are tested](docs/evaluation.md)
-- What we tried, including what failed: [basketball](experiments/cbb.md) and [baseball](experiments/mlb.md)
+- What we tried, including what failed: [college basketball](experiments/cbb.md), [NBA](experiments/nba.md), and [baseball](experiments/mlb.md)
 - [Data sources](docs/data-sources.md)
 - Formats shared by every sport: [predictions](public/schema/prediction.schema.json) and [model cards](public/schema/model-card.schema.json)
 
@@ -87,6 +100,8 @@ If you use or adapt a model, [tell us how it went](https://github.com/hburgoyne/
 ## Credit and license
 
 College basketball data provided by [CollegeBasketballData.com](https://collegebasketballdata.com/).
+
+NBA results from [BALLDONTLIE](https://www.balldontlie.io/).
 
 Baseball: The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".
 

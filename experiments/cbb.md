@@ -19,10 +19,10 @@ Every idea we tried for the college model, including the ones that failed. Read 
 ## Run them, or add yours
 
 ```bash
-python experiments/cbb.py league     # rerun any idea whose name starts with "league"
+python experiments/basketball.py cbb league     # rerun any idea whose name starts with "league"
 ```
 
-This needs a free data key. See [docs/add-a-model.md](../docs/add-a-model.md). To test your own idea, add a line to `ideas` in [cbb.py](cbb.py) and run it. Then add a row below in a pull request. If you cannot open one, [open an issue](https://github.com/hburgoyne/nocap-sports/issues/new) with the row it printed. For a separate model, start a section here with its name, and list what you tried.
+This needs a free data key. See [docs/add-a-model.md](../docs/add-a-model.md). To test your own idea, add a line to `ideas` in [basketball.py](basketball.py) and run it. Then add a row below in a pull request. If you cannot open one, [open an issue](https://github.com/hburgoyne/nocap-sports/issues/new) with the row it printed. For a separate model, start a section here with its name, and list what you tried.
 
 ## What made the current model better
 

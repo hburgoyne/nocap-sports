@@ -48,7 +48,7 @@ def publish_ratings(league, folder):
             continue
         _, ratings = backtest.rate(*history, settings)
         if ratings.season != season:
-            raise SystemExit("No games have been played this season yet.")
+            return print("No games have been played this season yet.")
         (folder / f"{model}.json").write_text(json.dumps({
             "credit": about.CREDIT,
             "model": model,

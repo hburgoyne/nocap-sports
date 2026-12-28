@@ -58,7 +58,18 @@ Win totals are a stricter check. We set a range for each team's remaining regula
 | 80% ranges for win totals | Set on opening day | Set 10 weeks in |
 |---|---|---|
 | Treating probabilities as exact | held 56% | held 70% |
-| Including our uncertainty | held 84% | held 79% |
+| Including our uncertainty | held 85% | held 79% |
+
+## NBA: every team is well known
+
+All 30 teams play each other, so NBA ranges differ less from game to game than college ones. Near 50%, they reach about 12 points each way for the best-known matchups and 15 for the least known.
+
+| How we counted | Set on opening day | Set 10 weeks in |
+|---|---|---|
+| Probabilities treated as exact | held 44% | held 58% |
+| With our uncertainty | held 81% | held 77% |
+
+These cover 330 win totals, so a few points either side of 80% could be chance. **The range does not include injuries.** If a star is out, the true probability can fall outside it.
 
 ## Baseball: ranges depend on the date
 
