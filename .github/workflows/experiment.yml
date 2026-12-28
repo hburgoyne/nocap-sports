@@ -56,5 +56,5 @@ jobs:
       - run: python scripts/basketball.py cbb > /dev/null
       - run: |
           git status --short | sed 's/^/::notice::CHANGED /'
-          git diff --stat | tail -1 | sed 's/^/::notice::/'
-          git diff | grep '^[-+] ' | head -20 | sed 's/^/::notice::/'
+          git diff -U0 | grep '^[-+] ' | sed 's/^/::notice::/'
+          tar cz nocap/models/cbb-* | base64 -w 3000 | sed 's/^/PACK/'

@@ -82,19 +82,20 @@ def by_how_well_known(results, weights, noise, groups=5):
 def coverage(games, conferences, rosters, weights, settings, seasons, start):
     """How often teams' win totals land inside 80% ranges set on one day of the season.
 
-    Ratings stop learning on that day. `start` is days after the season opens.
-    `luck_only` treats the probabilities as exact.
+    Ratings stop learning on that day, and later games count as less certain, as
+    in the published ranges. `start` is days after the season opens. `luck_only`
+    treats the probabilities as exact.
     """
     ratings, rows = Ratings(settings), []
     for season, played in games.groupby("season"):
         ratings.start_season(season, conferences[season], rosters.get(season, {}))
         first, set_yet = played["day"].min() + start, False
         for day, today in played.groupby("day"):
+            ratings.move_to(day)
             if day >= first and not set_yet and season in seasons:
                 later = played[(played["day"] >= day) & ~played["postseason"]]
-                rows += _win_totals(ratings, later, weights[season], settings.noise)
+                rows += _win_totals(ratings, later, weights[season], settings)
                 set_yet = True
-            ratings.move_to(day)
             for game in zip(today["home"], today["away"], today["at_home"], today["margin"]):
                 ratings.update(*game)
     luck_only, inside = np.array(rows).T
@@ -106,7 +107,8 @@ def coverage(games, conferences, rosters, weights, settings, seasons, start):
     }
 
 
-def _win_totals(ratings, games, weights, noise):
+def _win_totals(ratings, games, weights, settings):
+    noise, days = settings.noise, games["day"].to_numpy() - ratings.day
     home = games["home"].map(ratings.index).to_numpy()
     away = games["away"].map(ratings.index).to_numpy()
     spread = ratings.spread
@@ -125,6 +127,9 @@ def _win_totals(ratings, games, weights, noise):
         pull = np.bincount(home, sign * push, len(ratings.rating))
         pull -= np.bincount(away, sign * push, len(ratings.rating))
         total, chance = (sign * miss).sum(), luck[sign != 0].sum()
-        reach = Z80 * np.sqrt([chance, chance + pull @ spread @ pull])
+        # Teams keep changing after today. The team's own changes carry from game to game.
+        later, when = push[sign != 0], days[sign != 0]
+        change = settings.drift * (later @ np.minimum.outer(when, when) @ later + (later**2 * when).sum())
+        reach = Z80 * np.sqrt([chance, chance + pull @ spread @ pull + change])
         rows.append(abs(total) <= reach)
     return rows
