@@ -33,3 +33,28 @@ jobs:
       - run: python peek.py
         env:
           BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+
+  college:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CBBD_API_KEY: ${{ secrets.CBBD_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      - uses: actions/cache/restore@v4
+        with:
+          path: past.enc
+          key: cbb-past-none
+          restore-keys: cbb-past-
+      - run: openssl enc -d -aes-256-cbc -pbkdf2 -pass env:CBBD_API_KEY -in past.enc | tar xz
+      - run: python scripts/basketball.py cbb > /dev/null
+      - run: |
+          git status --short | sed 's/^/::notice::CHANGED /'
+          git diff --stat | tail -1 | sed 's/^/::notice::/'
+          git diff | grep '^[-+] ' | head -20 | sed 's/^/::notice::/'
