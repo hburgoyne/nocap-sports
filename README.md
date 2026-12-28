@@ -9,6 +9,13 @@ Predictions saved before each game, and scored after it.
 | Model | Version | Status | Author | Games | Log loss | Accuracy |
 |---|---|---|---|---|---|---|
 
+## NBA, season ending 2027
+
+**0 games scored, 0 missed.** Updated 2026-12-28. Details: [nba/summary.json](nba/summary.json).
+
+| Model | Version | Status | Author | Games | Log loss | Accuracy |
+|---|---|---|---|---|---|---|
+
 Lower log loss is better, and it is the main measure. Compare models only on the same games: each `summary.json` has the baseline's score on each model's games, and the margin of error. A few hundred games can still mislead.
 
 ## Rules
@@ -22,4 +29,4 @@ Lower log loss is better, and it is the main measure. Compare models only on the
 - Anyone can [add a college model](https://github.com/hburgoyne/nocap-sports/blob/main/docs/add-a-model.md).
 - Only college games between two Division I teams count.
 
-Code: [nocap-sports](https://github.com/hburgoyne/nocap-sports). Data provided by CollegeBasketballData.com.
+Code: [nocap-sports](https://github.com/hburgoyne/nocap-sports). Data provided by CollegeBasketballData.com. NBA results from BALLDONTLIE.
