@@ -73,12 +73,12 @@ def study(league, games):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(urllib.request.urlopen(request, timeout=60).read())
     odds = pd.read_csv(path).replace({"Los Angeles Clippers": "LA Clippers"})
-    odds["day"] = pd.to_datetime(odds["date_utc"])
+    odds["dated"] = pd.to_datetime(odds["date_utc"])
     odds = odds.rename(columns={"home_no_vig_close_prob": "closing"})
     key = ["home_team", "away_team", "home_score", "away_score"]
     games = games.assign(played=pd.to_datetime(games["date"].astype(str)))
-    pairs = games.reset_index().merge(odds[[*key, "day", "closing"]], on=key)
-    late = (pairs["day"] - pairs["played"]).dt.days
+    pairs = games.reset_index().merge(odds[[*key, "dated", "closing"]], on=key)
+    late = (pairs["dated"] - pairs["played"]).dt.days
     pairs = pairs[late.isin([0, 1])].drop_duplicates("index", keep=False).set_index("index")
     return pairs["closing"].reindex(games.index)
 
