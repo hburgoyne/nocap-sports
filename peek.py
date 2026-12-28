@@ -1,13 +1,38 @@
-import json,collections
-import pandas as pd
-from nocap.nba import data
+"""temporary: choose settings on practice seasons by margin NLL"""
+import sys, os
+os.environ["OPENBLAS_NUM_THREADS"]="1"
+sys.path.insert(0,"scripts")
+import numpy as np
+from dataclasses import replace
+from multiprocessing import Pool
+from basketball import parts
+from nocap.basketball import backtest
+data,about=parts("nba"); P=about.PRACTICE_SEASONS
+G=data.load(range(data.FIRST_SEASON,max(P)+1))
+games=G[0]; use=games.season.isin(P)
+def nll(s):
+    r,_=backtest.rate(*G,s); v=s.noise+r.variance; m=games.margin-s.home*games.at_home-r.gap
+    return float(((np.log(v)+m**2/v)/2)[use].mean())
 def say(*a): print("::notice::"+" ".join(map(str,a)),flush=True)
-data.download([2027,2026,2003]); 
-g=json.loads((data.RAW/"2027.json").read_text()); say(list(g[0])); say({k:v for k,v in g[-1].items() if k in('date','datetime','status','status_state','time','postseason','postponed','ist_stage')})
-data.download(range(2003,2028))
-names={}
-for s in range(2003,2028):
-    d=pd.DataFrame(json.loads((data.RAW/f"{s}.json").read_text())); f=d[d.status_state=='final'] if 'status_state' in d else d
-    say(s,len(d),dict(collections.Counter(d.status_state)),'post',int(d.postseason.sum()),'tied',int((f.home_team_score==f.visitor_team_score).sum()),'zero',int((f.home_team_score==0).sum()),d.date.min(),d.date.max(),'dt null',round(d.datetime.isna().mean(),2),'dup',int(d.duplicated('id').sum()),int(d.assign(h=[t['id'] for t in d.home_team]).duplicated(['date','h']).sum()),'teams',len({t['id'] for t in d.home_team}),'homewin',round((f.home_team_score>f.visitor_team_score).mean(),3),'ist',dict(collections.Counter(d.ist_stage.dropna())))
-    for t in d.home_team: names[t['id']]=(t['full_name'],t['conference'],t['division'])
-say(names)
+grid=dict(noise=[-10,10,-4,4],home=[-.5,.5,-.2,.2],drift=[.5,2,.75,1.33],keep=[-.1,.1,-.05,.05],summer=[.5,1.6,.75,1.25],home_games=[.5,2,4],home_memory=[-.2,.15],tired=[-.75,.75,-.3,.3])
+if __name__=="__main__":
+    say(len(games),games.groupby("season").size().to_dict())
+    s=list(about.SETTINGS.values())[0]; best=nll(s); say("start",round(best,5))
+    with Pool() as pool:
+        for k in range(12):
+            c=[]
+            for key,steps in grid.items():
+                for x in steps:
+                    new=getattr(s,key)*x if key in("drift","summer","home_games") else getattr(s,key)+x
+                    c.append(replace(s,**{key:round(new,4)}))
+            c=[x for x in c if 0<x.keep<=1 and x.home_memory<=1 and x.tired>=0]
+            v=pool.map(nll,c); i=int(np.argmin(v))
+            if v[i]>best-1e-6: break
+            # combine the best step for each key when that helps
+            by={}
+            for x,l in zip(c,v):
+                for key in grid:
+                    if getattr(x,key)!=getattr(s,key) and l<best and l<by.get(key,(9e9,))[0]: by[key]=(l,getattr(x,key))
+            both=replace(s,**{key:val for key,(_,val) in by.items()}); lb=nll(both)
+            s,best=(both,lb) if lb<v[i] else (c[i],v[i]); say(k,round(best,5),{key:getattr(s,key) for key in grid})
+    say("each step away:",{(key,getattr(x,key)):round((l-best)*1000,3) for x,l in zip(c,v) for key in grid if getattr(x,key)!=getattr(s,key)})

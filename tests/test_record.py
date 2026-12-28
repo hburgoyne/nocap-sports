@@ -6,11 +6,12 @@ from datetime import datetime, timedelta, timezone
 import pandas as pd
 import pytest
 
-from nocap.cbb import record
+from nocap.basketball import record
 
 NOW = datetime(2026, 12, 26, 15, tzinfo=timezone.utc)
+BASELINE = "cbb-home-rate"
 RATINGS = {
-    "season": 2027, "results_through": "2026-12-25",
+    "model": "cbb-team-ratings", "season": 2027, "results_through": "2026-12-25",
     "teams": [{"id": "duke", "name": "Duke", "rating": 60}, {"id": "miami-oh", "name": "Miami (OH)", "rating": 0}],
     "covariance": [[8.0], [0.0, 8.0]],
 }
@@ -25,13 +26,13 @@ def game(number, hours, status="scheduled", points=(None, None), teams=("Duke", 
 
 
 def save(games, now=NOW):
-    return record.predict_upcoming(pd.DataFrame(games), {"cbb-team-ratings": RATINGS}, now)
+    return record.predict_upcoming(pd.DataFrame(games), {"cbb-team-ratings": RATINGS}, BASELINE, now)
 
 
 def test_predicts_only_games_that_start_soon():
     games = [game(1, 0.1), game(2, 5), game(3, 47), game(4, 49), game(5, -2), game(6, 5, "postponed")]
     saved = record.predict_upcoming(
-        pd.DataFrame(games), {"cbb-team-ratings": RATINGS, "cbb-roster-ratings": RATINGS}, NOW
+        pd.DataFrame(games), {"cbb-team-ratings": RATINGS, "cbb-roster-ratings": RATINGS}, BASELINE, NOW
     )
     assert set(saved["game_id"]) == {2, 3}
     assert set(saved["model"]) == {"cbb-team-ratings", "cbb-roster-ratings", "cbb-home-rate"}
@@ -52,7 +53,7 @@ def test_last_prediction_before_the_start_counts():
 def test_missed_games_are_counted_and_earlier_games_are_not():
     saved = save([game(1, 5)])
     results = [game(1, 5, "final", (80, 70)), game(2, 6, "final", (70, 80)), game(3, -20, "final", (70, 80))]
-    summary = record.summarize(saved, pd.DataFrame(results), NOW)
+    summary = record.summarize(saved, pd.DataFrame(results), BASELINE, NOW)
     assert (summary["games_scored"], summary["games_missed"]) == (1, 1)
 
 
@@ -67,17 +68,17 @@ def test_new_version_is_scored_beside_the_baseline_on_the_same_games():
     old, new = save([game(1, 5)]), save([game(2, 30)], NOW + timedelta(hours=10))
     new.loc[new["model"] == "cbb-team-ratings", "version"] = "9.9.9"
     results = pd.DataFrame([game(1, 5, "final", (80, 70)), game(2, 30, "final", (60, 70))])
-    summary = record.summarize(pd.concat([old, new]), results, NOW)
+    summary = record.summarize(pd.concat([old, new]), results, BASELINE, NOW)
     rows = {(m["model"], m["version"]): m for m in summary["models"]}
     assert rows["cbb-team-ratings", "9.9.9"]["games"] == 1
     assert rows["cbb-team-ratings", "9.9.9"]["baseline_log_loss"] > 1  # the home team lost
-    assert "9.9.9" in record.page(summary, 2027)
+    assert "9.9.9" in record.page({("cbb", "College", 2027, "Credit."): summary})
 
 
 def test_page_before_any_game_is_scored():
-    summary = record.summarize(save([game(1, 5)]), pd.DataFrame([game(1, 5)]), NOW)
+    summary = record.summarize(save([game(1, 5)]), pd.DataFrame([game(1, 5)]), BASELINE, NOW)
     assert summary["games_scored"] == 0 and summary["models"] == []
-    assert "0 games scored" in record.page(summary, 2027)
+    assert "0 games scored" in record.page({("cbb", "College", 2027, "Credit."): summary})
 
 
 def test_tool_never_claims_certainty():
@@ -97,7 +98,7 @@ def test_contributed_models_get_rows_and_a_broken_one_is_skipped(capsys):
         raise RuntimeError("secret raw data")
 
     contributed = [("cbb-good", "0.1.0", good), ("cbb-broken", "0.1.0", broken)]
-    saved = record.predict_upcoming(pd.DataFrame([game(1, 5), game(2, 6)]), {"cbb-team-ratings": RATINGS}, NOW, contributed)
+    saved = record.predict_upcoming(pd.DataFrame([game(1, 5), game(2, 6)]), {"cbb-team-ratings": RATINGS}, BASELINE, NOW, contributed)
     assert set(saved["model"]) == {"cbb-team-ratings", "cbb-home-rate", "cbb-good"}
     assert (saved[saved["model"] == "cbb-good"]["home_win_probability"] == 0.7).all()
     printed = capsys.readouterr().out

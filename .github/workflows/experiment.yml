@@ -33,10 +33,3 @@ jobs:
       - run: python peek.py
         env:
           BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
-      - if: always()
-        run: tar cz data/raw/nba | openssl enc -aes-256-cbc -pbkdf2 -pass env:KEY -out past.enc
-      - if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: past.enc
-          key: nba-past-2027-${{ github.run_id }}

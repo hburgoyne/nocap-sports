@@ -1,10 +1,10 @@
-"""Walk-forward testing for college basketball: rate, predict, then learn from each day."""
+"""Walk-forward testing for basketball: rate, predict, then learn from each day."""
 
 import numpy as np
 import pandas as pd
 
-from nocap.cbb import model
-from nocap.cbb.ratings import Ratings, Settings
+from nocap.basketball import model
+from nocap.basketball.ratings import Ratings, Settings
 from nocap.stats import Z80, fit_logistic
 
 FIT_SEASONS = 10
@@ -13,7 +13,8 @@ FIT_SEASONS = 10
 def rate(games, conferences, rosters, settings=Settings()):
     """Expected margin and its variance for every game, from results before that day.
 
-    The margin includes the home team's own edge, but not the usual home advantage.
+    The margin includes the home team's own edge and any tired legs, but not the
+    usual home advantage.
     """
     ratings, rows = Ratings(settings), []
     for (season, day), today in games.groupby(["season", "day"], sort=True):
@@ -22,7 +23,7 @@ def rate(games, conferences, rosters, settings=Settings()):
         today = list(zip(today.index, today["home"], today["away"], today["at_home"], today["margin"]))
         for i, home, away, at_home, _ in today:
             gap, variance = ratings.compare(home, away)
-            rows.append((i, gap + at_home * ratings.home_edge(home), variance))
+            rows.append((i, gap + ratings.edge(home, away, at_home), variance))
         for _, home, away, at_home, margin in today:
             ratings.update(home, away, at_home, margin)
     table = pd.DataFrame(rows, columns=["game", "gap", "variance"]).set_index("game")

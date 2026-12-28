@@ -53,7 +53,7 @@
       "name": "cbb-home-rate",
       "score": 0.65472
     },
-    "reproduce": "python scripts/backtest_cbb.py",
+    "reproduce": "python scripts/basketball.py cbb",
     "details": "nocap/models/cbb-results.json"
   },
   "uncertainty": {

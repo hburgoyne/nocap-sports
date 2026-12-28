@@ -7,8 +7,8 @@ a time: first the games without scores, then the same games with them.
 import importlib
 import pkgutil
 
+from nocap.basketball import schedule
 from nocap.catalog import MODELS_DIR, load
-from nocap.cbb import data
 
 KNOWN = ["date", "day", "season", "home", "away", "home_conference", "away_conference", "at_home", "postseason"]
 RESULT = [*KNOWN, "home_points", "away_points"]
@@ -65,7 +65,7 @@ def upcoming(name, season, games, conferences, rosters):
         replay(model, games, conferences, rosters)
         if games["season"].max() != season:
             model.start_season(season, _teams(season, conferences, rosters))
-        return checked(model.predict(data.describe(scheduled, season)[KNOWN]), scheduled)
+        return checked(model.predict(schedule.describe(scheduled, season)[KNOWN]), scheduled)
 
     return predict
 
