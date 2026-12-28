@@ -1,0 +1,100 @@
+name: Daily ratings
+
+on: push
+
+permissions:
+  contents: read
+
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180 # the first NBA run downloads its history, which takes over an hour
+    strategy:
+      max-parallel: 1 # the leagues write to the same branches
+      fail-fast: false # one league's trouble must not stop the others
+      matrix:
+        include:
+          - { league: nfl } # open data, so no key, and nothing to save between runs
+    # Contributed models run in this job, so the data key and the token are given
+    # only to the steps that need them.
+    env:
+      LEAGUE: ${{ matrix.league }}
+      GIT_AUTHOR_NAME: nocap-bot
+      GIT_AUTHOR_EMAIL: actions@github.com
+      GIT_COMMITTER_NAME: nocap-bot
+      GIT_COMMITTER_EMAIL: actions@github.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      - id: season
+        if: matrix.key
+        run: echo "season=$(( $(date +%Y) + ($(date +%-m) >= 7) ))" >> "$GITHUB_OUTPUT"
+
+      # Past seasons are saved so that each run needs only a few requests. The
+      # copy is encrypted because other people's workflows can read caches.
+      - id: past
+        if: matrix.key
+        uses: actions/cache/restore@v4
+        with:
+          path: past.enc
+          key: ${{ matrix.league }}-past-${{ steps.season.outputs.season }}
+          restore-keys: ${{ matrix.league }}-past-
+      - if: hashFiles('past.enc') != ''
+        run: openssl enc -d -aes-256-cbc -pbkdf2 -pass env:KEY -in past.enc | tar xz
+        env:
+          KEY: ${{ secrets[matrix.key] }}
+      - run: env "${{ matrix.key || 'NO_KEY' }}=$KEY" python scripts/league.py "$LEAGUE" --ratings ratings/
+        env:
+          KEY: ${{ secrets[matrix.key] }}
+      - id: save
+        if: matrix.key && steps.past.outputs.cache-hit != 'true' && hashFiles('data/raw/**') != ''
+        run: >
+          tar cz --exclude "data/raw/$LEAGUE/${{ steps.season.outputs.season }}*" "data/raw/$LEAGUE" |
+          openssl enc -aes-256-cbc -pbkdf2 -pass env:KEY -out past.enc
+        env:
+          KEY: ${{ secrets[matrix.key] }}
+      - if: steps.save.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: past.enc
+          key: ${{ matrix.league }}-past-${{ steps.season.outputs.season }}
+
+      # The homepage keeps its backup copy if this fails.
+      - if: matrix.league == 'cbb'
+        run: python scripts/homepage_chart.py ratings/cbb-roster-ratings.json homepage.json
+        continue-on-error: true
+
+      # Only what we derive leaves this job. The ratings branch is one commit that
+      # holds every league's latest file. Vercel is told to ignore both branches.
+      - run: |
+          git clone -q --depth 1 -b ratings "$REMOTE" out || mkdir out
+          rm -rf out/.git
+          for model in cbb-roster-ratings nba-team-ratings nfl-injury-ratings; do
+            if [ -f "ratings/$model.json" ]; then cp "ratings/$model.json" "out/$LEAGUE-ratings.json"; fi
+          done
+          if [ -f homepage.json ]; then cp homepage.json out/; fi
+          cd out
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+          git init -q -b ratings && git add . && git commit -qm "Daily ratings"
+          ls -la
+        env:
+          REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+      # The record only grows: no force push, so a saved prediction cannot be replaced.
+      - run: |
+          git clone -q --depth 1 -b record "$REMOTE" record || git init -q -b record record
+          echo '{"git":{"deploymentEnabled":false}}' > record/vercel.json
+        env:
+          REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+      - run: python scripts/record.py "$LEAGUE" ratings/ record
+      - run: |
+          cd record && git add .
+          git diff --cached --quiet || git commit -qm "Daily record ($LEAGUE), $(date -u +%F)"
+          ls -la
+        env:
+          REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
