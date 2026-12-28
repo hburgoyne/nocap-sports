@@ -1,0 +1,27 @@
+name: Experiments
+on:
+  push:
+    branches: [nba]
+permissions:
+  contents: read
+jobs:
+  experiment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      - uses: actions/cache/restore@v4
+        with:
+          path: past.enc
+          key: nba-past-none
+          restore-keys: nba-past-
+      - run: openssl enc -d -aes-256-cbc -pbkdf2 -pass env:KEY -in past.enc | tar xz
+      - run: python try.py
