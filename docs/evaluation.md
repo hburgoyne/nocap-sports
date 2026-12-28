@@ -55,7 +55,7 @@ No model uses odds. They are an outside yardstick, and a hard one: they reflect 
 | College basketball, 2024-2026 (15,592) | 0.6603 | 0.5387 | 0.5350 | 0.004 (0.001 to 0.006) | 97% |
 | NFL, 2022-2026 (1,373) | 0.6886 | 0.6202 | 0.6072 | 0.013 (0.005 to 0.021) | 84% |
 | NBA, 2023-2026 (4,670) | 0.6873 | 0.6171 | 0.5959 | 0.021 (0.015 to 0.027) | 77% |
-| MLB, 2026 (1,884) | 0.6908 | 0.6817 | 0.6770 | 0.005 (0.000 to 0.009) | 66% |
+| MLB, 2026 (1,884) | 0.6908 | 0.6817 | 0.6770 | 0.005 (-0.000 to 0.009) | 66% |
 
 - **If you have closing odds, they are the better single number.** Ours is free and open, comes with a range and its reasons, and answers "what if?"
 - **Averaging with the odds did not help.** A plain average was worse than the odds in the NBA (by 0.006), and gave no clear gain anywhere. When the weights were fitted on earlier seasons, the blend beat raw odds in college by 0.0015. Correcting the odds alone, without our model, gave about half of that. What our model added, 0.0008 (0.0000 to 0.0018), is too close to zero to claim.
