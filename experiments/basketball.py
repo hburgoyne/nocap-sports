@@ -70,6 +70,8 @@ def ideas(league, settings):
         "late-season": ({}, {"extra": lambda g, r: r["gap"] / 10 * (~g["postseason"] & g["date"].floordiv(100).mod(100).isin([4, 5]))}),
         "trades": ({"deadline": 3}, {}),
         "trades-more": ({"deadline": 8}, {}),
+        "rest-advantage": ({}, {"extra": lambda g, r: (lambda h, a: (h.clip(upper=4) - a.clip(upper=4)) / 4)(*rest(g))}),
+        "third-game-in-four-nights": ({}, {"extra": lambda g, r: (lambda h, a: h - a)(*busy(g))}),
     }}[league]
     return only | {
         # How sure we are
@@ -235,6 +237,13 @@ def _sides(games, value):
     sides = [pd.DataFrame({"season": games["season"], "day": games["day"], "team": games[s], "value": value, "side": s})
              for s in ("home", "away")]
     return pd.concat(sides).sort_values("day", kind="stable")
+
+
+def busy(games):
+    """Whether each side is playing its third game in four nights."""
+    sides = _sides(games, 0)
+    third = (sides["day"] - sides.groupby(["season", "team"])["day"].shift(2) <= 3).astype(float)
+    return tuple(third[sides["side"] == s].loc[games.index] for s in ("home", "away"))
 
 
 def pace(games):
