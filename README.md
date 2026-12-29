@@ -14,10 +14,12 @@ Predictions saved before each game, and scored after it.
 
 ## NBA, 2026-27
 
-**0 games scored, 0 missed.** Updated 2026-12-28. Details: [nba/summary.json](nba/summary.json).
+**3 games scored, 0 missed.** Updated 2026-12-29. Details: [nba/summary.json](nba/summary.json).
 
 | Model | Version | Status | Author | Games | Log loss | Accuracy |
 |---|---|---|---|---|---|---|
+| `nba-home-rate` | 0.1.0 | baseline | No Cap | 3 | 0.5880 | 100.0% |
+| `nba-team-ratings` | 0.1.0 | primary | No Cap | 3 | 0.3281 | 100.0% |
 
 Lower log loss is better, and it is the main measure. Compare models only on the same games: each `summary.json` has the baseline's score on each model's games, and the margin of error. A few hundred games can still mislead.
 
