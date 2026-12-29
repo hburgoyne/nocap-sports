@@ -1,6 +1,6 @@
 """Our NBA model: its settings, and what its card says."""
 
-from nocap.basketball.ratings import Settings
+from nocap.engine.ratings import Settings
 
 NAME = "NBA"
 SETTINGS = {
@@ -15,6 +15,7 @@ FIT_SEASONS = 5  # how far back the weights and the baseline look. Home advantag
 PRACTICE_SEASONS = range(2008, 2023)
 TEST_SEASONS = range(2016, 2027)
 UNSEEN_SEASONS = range(2023, 2027)  # never used to choose anything. See docs/evaluation.md.
+OFF_SEASON = {7, 8, 9}  # months with no games
 CREDIT = "NBA results from BALLDONTLIE."
 
 # ---------- what the cards say ----------

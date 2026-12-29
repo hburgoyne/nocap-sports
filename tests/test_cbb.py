@@ -10,8 +10,8 @@ import pandas as pd
 import pytest
 from jsonschema import Draft202012Validator
 
-from nocap.basketball import backtest, predictor, schedule
-from nocap.basketball.ratings import Ratings, Settings
+from nocap.engine import backtest, predictor, schedule
+from nocap.engine.ratings import Ratings, Settings
 from nocap.cbb import data
 from nocap.cbb.models import SETTINGS
 from nocap.cbb.predictor import LEAGUE, predict_game
@@ -193,7 +193,7 @@ def test_unclear_school_is_refused(asked):
 
 
 def test_other_seasons_and_same_team_are_refused():
-    with pytest.raises(ValueError, match="season ending in 2027"):
+    with pytest.raises(ValueError, match="2026-27 season"):
         predict("Michigan", "USC", at="2027-11-16T18:00:00-05:00")
     with pytest.raises(ValueError, match="different"):
         predict("Michigan", "Michigan")
@@ -243,7 +243,7 @@ def test_unscheduled_games_need_a_time():
 
 def test_a_wrong_site_is_flagged():
     at = "2026-12-29T14:00:00-05:00"
-    assert "Michigan's home court" in predict("USC", "Michigan", scheduled(), at=at)["warnings"][0]
+    assert "Michigan's home" in predict("USC", "Michigan", scheduled(), at=at)["warnings"][0]
     assert not predict("Michigan", "USC", scheduled(), at=at)["warnings"]
     assert not predict("USC", "Michigan", scheduled(neutral=True), at=at)["warnings"]
 
@@ -258,7 +258,7 @@ def test_old_ratings_are_flagged_and_a_break_in_the_schedule_is_not():
 def test_details_explain_the_number():
     rated = published(SCHOOLS, [0, 0, 10] + [0] * 9)
     details = predict("Michigan", "USC", rated, neutral_site=True)["details"]
-    assert details["expected_home_margin"] == 10 and details["home_court_points"] == 0
+    assert details["expected_home_margin"] == 10 and details["home_advantage_points"] == 0
     assert details["team_ratings"] == {"michigan": 10, "usc": 0}
     assert details["typical_rating_error"] == pytest.approx(4.1, abs=0.2)
 

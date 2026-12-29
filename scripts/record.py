@@ -2,7 +2,7 @@
 
     python scripts/record.py cbb ratings/ record/
 
-Run it after `basketball.py LEAGUE --ratings`, which downloads the schedule.
+Run it after `run.py LEAGUE --ratings`, which downloads the schedule.
 """
 
 import json
@@ -11,9 +11,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
-from basketball import parts
+from league import parts
 
-from nocap.basketball import record
+from nocap.engine import record
 from nocap.catalog import runs_on
 
 

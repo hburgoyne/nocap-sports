@@ -7,7 +7,7 @@ a time: first the games without scores, then the same games with them.
 import importlib
 import pkgutil
 
-from nocap.basketball import schedule
+from nocap.engine import schedule
 from nocap.catalog import MODELS_DIR, load
 
 KNOWN = ["date", "day", "season", "home", "away", "home_conference", "away_conference", "at_home", "postseason"]

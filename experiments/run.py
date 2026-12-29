@@ -1,14 +1,14 @@
-"""Test an idea for a basketball model against our current one.
+"""Test an idea for a ratings model against our current one.
 
-    python experiments/basketball.py cbb                       # rerun every idea in the list
-    python experiments/basketball.py nba league rest           # only ideas whose names start with these words
-    python experiments/basketball.py cbb --on cbb-team-ratings # start from an older model
+    python experiments/run.py cbb                       # rerun every idea in the list
+    python experiments/run.py nba league rest           # only ideas whose names start with these words
+    python experiments/run.py cbb --on cbb-team-ratings # start from an older model
 
-cbb.md and nba.md say what each idea found. To try your own, add a line to
+cbb.md, nba.md, and nfl.md say what each idea found. To try your own, add a line to
 `ideas`, run it, and log the row it prints, whether or not it helped.
 
 Predicts each league's practice seasons walk-forward. Later seasons are never
-loaded here: they are kept to check a finished model. Needs the league's data key.
+loaded here: they are kept to check a finished model. The NFL needs no data key.
 """
 
 import os
@@ -26,9 +26,10 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from basketball import parts  # noqa: E402
+from league import parts  # noqa: E402
 
-from nocap.basketball.ratings import Ratings  # noqa: E402
+from nocap.engine.backtest import player_news  # noqa: E402
+from nocap.engine.ratings import Ratings  # noqa: E402
 from nocap.catalog import primary  # noqa: E402
 from nocap.scoring import compare, log_loss  # noqa: E402
 from nocap.stats import expit, fit_logistic  # noqa: E402
@@ -42,8 +43,15 @@ def ideas(league, settings):
     def s(**changes):
         return {"settings": replace(settings, **changes)}, {}
 
+    def news(**changes):
+        return {"news": changes}, {}
+
+    def also(column):  # one more input: this column of nflverse's list of games, for the home team
+        return {}, {"extra": lambda g, r: g["id"].map(column(W["data"].all_games().set_index("game_id"))).fillna(0) * g["at_home"]}
+
     only = {"cbb": {
         # Rosters
+        "back-to-back": ({}, {"extra": lambda g, r: (lambda h, a: (h == 1) * 1.0 - (a == 1))(*rest(g))}),
         "no-rosters": s(back=0, arrived=0, origin=0, skill_back=0, skill_new=0, turnover=0),
         "no-transfers": s(arrived=0, origin=0, skill_new=0),
         "no-skill": s(skill_back=0, skill_new=0),
@@ -62,6 +70,7 @@ def ideas(league, settings):
         "home-in-league": ({}, {"extra": lambda g, r: g["at_home"] * (g["home_conference"] == g["away_conference"])}),
     }, "nba": {
         # Tired legs
+        "back-to-back": ({}, {"extra": lambda g, r: (lambda h, a: (h == 1) * 1.0 - (a == 1))(*rest(g))}),
         "no-tired": s(tired=0),
         "less-tired": s(tired=settings.tired - 0.75),
         "more-tired": s(tired=settings.tired + 0.75),
@@ -72,6 +81,34 @@ def ideas(league, settings):
         "trades-more": ({"deadline": 8}, {}),
         "rest-advantage": ({}, {"extra": lambda g, r: (lambda h, a: (h.clip(upper=4) - a.clip(upper=4)) / 4)(*rest(g))}),
         "third-game-in-four-nights": ({}, {"extra": lambda g, r: (lambda h, a: h - a)(*busy(g))}),
+    }, "nfl": {
+        # Quarterbacks
+        "no-news": s(news=0),
+        "last-weeks-quarterback": news(starter="last", missing=0),
+        "last-weeks-quarterback-unless-out": news(starter="report", missing=0),
+        "quarterback-worth-less": news(per_play=22),
+        "quarterback-worth-more": news(per_play=38),
+        "quarterback-trust-sooner": news(prior=125),
+        "quarterback-trust-later": news(prior=500),
+        "new-quarterback-average": news(unknown=0),
+        "new-quarterback-worse": news(unknown=-0.15),
+        # Everyone else
+        "quarterback-only": news(missing=0),
+        "missing-worth-half": news(missing=0.25),
+        "missing-worth-double": news(missing=1),
+        "missing-report-only": news(reserve=False),
+        "missing-recent-role": news(memory=0.5),
+        # The game
+        "division": also(lambda g: g["div_game"]),
+        "dome": also(lambda g: g["roof"].isin(["dome", "closed"]) * 1.0),
+        "cold": also(lambda g: (g["temp"] < 35) * 1.0),
+        "wind": also(lambda g: (g["wind"] >= 15) * 1.0),
+        "bye": also(lambda g: (g["home_rest"] >= 13) * 1.0 - (g["away_rest"] >= 13)),
+        "playoff-home": ({}, {"extra": lambda g, r: g["at_home"] * g["postseason"]}),
+        "late-season": ({}, {"extra": lambda g, r: r["gap"] / 10 * (~g["postseason"] & (g["week"] >= 16))}),
+        "blowouts-14": ({"learn": halve_beyond(14)}, {}),
+        "blowouts-21": ({"learn": halve_beyond(21)}, {}),
+        "blowouts-21-fit-5": ({"learn": halve_beyond(21)}, {"window": 5}),
     }}[league]
     return only | {
         "recent-noise-and-blowouts": ({"noise": recent_noise, "learn": halve_beyond(25)}, {}),
@@ -99,7 +136,6 @@ def ideas(league, settings):
         "favorites-curve": ({}, {"extra": lambda g, r: r["gap"] * r["gap"].abs() / (r["noise"] + r["variance"])}),
         "postseason": ({}, {"extra": lambda g, r: g["postseason"] * r["gap"] / 10}),
         "rest-days": ({}, {"extra": lambda g, r: (lambda h, a: (h - a) / 7)(*rest(g))}),
-        "back-to-back": ({}, {"extra": lambda g, r: (lambda h, a: (h == 1) * 1.0 - (a == 1))(*rest(g))}),
         # The basic settings
         "less-summer": s(summer=settings.summer * 0.75), "more-summer": s(summer=settings.summer * 1.25),
         "less-kept": s(keep=settings.keep - 0.05), "more-kept": s(keep=settings.keep + 0.05),
@@ -109,18 +145,21 @@ def ideas(league, settings):
     }
 
 
-def rate(settings=None, rosters=None, points=None, learn=None, noise=None, early=1, league=0, deadline=0):
+def rate(settings=None, rosters=None, points=None, learn=None, noise=None, early=1, league=0, deadline=0, news=None):
     """Expected margin, its variance, and the noise for every game, from earlier results.
 
     rosters: another measure of a player's quality. points: more preseason points
     for each team. learn: the margin to learn from. noise: each game's noise.
     early: how much faster teams change in the first 45 days. league: variance a
     conference shares each summer. deadline: variance each team gains in
-    mid-February, when trades stop.
+    mid-February, when trades stop. news: other options for the NFL's Players.
     """
     settings = settings or W["settings"]
     games, ratings, rows = W["games"], Ratings(settings), []
-    learned = games["margin"] if learn is None else learn(games)
+    if news is not None:
+        games = games.assign(**W["data"].load(range(W["data"].FIRST_SEASON, max(W["seasons"]) + 1), **news)[0][["home_news", "away_news"]])
+    extra_news = player_news(games, settings)
+    learned = (games["margin"] if learn is None else learn(games)) - extra_news
     noises = pd.Series(settings.noise, games.index) if noise is None else noise(games)
     facts = W["rosters"] if rosters is None else read_rosters(rosters)
     for (season, day), today in games.groupby(["season", "day"], sort=True):
@@ -143,7 +182,7 @@ def rate(settings=None, rosters=None, points=None, learn=None, noise=None, early
         today = list(zip(today.index, today["home"], today["away"], today["at_home"]))
         for i, home, away, at_home in today:
             gap, variance = ratings.compare(home, away)
-            rows.append((i, gap + ratings.edge(home, away, at_home), variance, noises[i]))
+            rows.append((i, gap + ratings.edge(home, away, at_home) + extra_news[i], variance, noises[i]))
         for i, home, away, at_home in today:
             ratings.settings = replace(settings, noise=noises[i])
             ratings.update(home, away, at_home, learned[i])
@@ -284,7 +323,7 @@ def run(name):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("league", choices=["cbb", "nba"])
+    parser.add_argument("league", choices=["cbb", "nba", "nfl"])
     parser.add_argument("names", nargs="*")
     parser.add_argument("--on", help="the model to start from. The primary one if you leave this out")
     args = parser.parse_args()

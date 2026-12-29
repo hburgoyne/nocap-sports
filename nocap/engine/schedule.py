@@ -10,11 +10,6 @@ import pandas as pd
 from nocap.catalog import slug
 
 
-def current_season(today):
-    """Seasons are named for the year they end."""
-    return today.year + (today.month >= 7)
-
-
 def upcoming(games, now, days=7):
     """The next week's games in Eastern time, so that a prediction needs only two team names."""
     starts = pd.to_datetime(games["startDate"], utc=True)
@@ -54,7 +49,7 @@ def describe(games, season):
 
 def finished(games, season):
     """One row per finished game, in date order."""
-    # A tied score is an error in the data.
+    # A tie is an error in basketball data, and too rare in the NFL to be worth handling.
     games = games[(games["status"] == "final") & (games["homePoints"] != games["awayPoints"])]
     table = describe(games, season)
     table["home_points"] = games["homePoints"].astype(int)

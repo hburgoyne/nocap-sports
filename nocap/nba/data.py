@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from nocap.basketball import schedule
+from nocap.engine import schedule
 
 RAW = Path(__file__).resolve().parents[2] / "data" / "raw" / "nba"
 URL = "https://api.balldontlie.io/v1/games"
@@ -61,7 +61,7 @@ def download(seasons):
 
 
 def read_schedule(season):
-    """Every game of a season, played or not, in the columns that nocap/basketball/schedule.py describes."""
+    """Every game of a season, played or not, in the columns that nocap/engine/schedule.py describes."""
     rows = []
     for game in json.loads((RAW / f"{season}.json").read_text()):
         home, away, day = game["home_team"], game["visitor_team"], game["date"][:10]

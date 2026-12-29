@@ -6,11 +6,14 @@ import time
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
-from nocap.basketball import model
-from nocap.catalog import MODELS_DIR, NotCovered, get_card, load, primary, slug, start_time, winner_prediction
+from nocap.engine import model
+from nocap.catalog import (
+    MODELS_DIR, NotCovered, current_season, get_card, load, primary, season_name, slug, start_time,
+    winner_prediction,
+)
 from nocap.stats import range80
 
-# A scheduled job replaces these files each morning. See .github/workflows/basketball.yml.
+# A scheduled job replaces these files each morning. See .github/workflows/daily.yml.
 RATINGS = "https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings"
 STALE = timedelta(hours=40)  # the daily job can start seven hours late
 
@@ -23,7 +26,8 @@ def matchup(home, away, day, neutral_site, ratings):
     ours, theirs = ratings["teams"][h], ratings["teams"][a]
     edge = 0 if neutral_site else ours.get("home_edge", 0)
     legs = weights.get("tired", 0) * (_tired(theirs, day, ratings) - _tired(ours, day, ratings))
-    gap = ours["rating"] - theirs["rating"] + edge + legs
+    news = weights.get("news", 0) * (ours.get("news", 0) - theirs.get("news", 0))
+    gap = ours["rating"] - theirs["rating"] + edge + legs + news
     spread = ratings["covariance"]
     days = max((day - date.fromisoformat(ratings["results_through"])).days, 0)
     variance = spread[h][h] + spread[a][a] - 2 * spread[max(h, a)][min(h, a)]
@@ -34,8 +38,9 @@ def matchup(home, away, day, neutral_site, ratings):
     at_home = 0 if neutral_site else weights["home"] / weights["gap"]
     return p, range80(p, variance * model.slope(coefficients, noise) ** 2), {
         "expected_home_margin": round(gap + at_home, 1),
-        "home_court_points": round(at_home + edge, 1),
+        "home_advantage_points": round(at_home + edge, 1),
         **({"tired_legs_points": round(legs, 1)} if "tired" in weights else {}),
+        **({"player_news_points": round(news, 1)} if "news" in weights else {}),
         "team_ratings": {home: ours["rating"], away: theirs["rating"]},
         "typical_rating_error": round(variance**0.5, 1),
     }
@@ -136,16 +141,16 @@ class League:
             if not game["time_set"]:
                 warnings.append("The start time is not set yet. Trust only the date.")
         start = start_time(starts_at, now)
-        if start.year + (start.month >= 7) != ratings["season"]:
+        if current_season(self.id, start) != ratings["season"]:
             raise NotCovered(
-                f"Ratings cover the season ending in {ratings['season']}, with results through {ratings['results_through']}."
+                f"Ratings cover the {season_name(self.id, ratings['season'])} season, with results through {ratings['results_through']}."
             )
         listed = game is not None and abs(datetime.fromisoformat(game["starts_at"]) - start) < timedelta(hours=18)
         if listed and neutral_site is None:
             neutral_site = game["neutral_site"]
         neutral_site = bool(neutral_site)
         if listed and (neutral_site != game["neutral_site"] or (home != game["home"] and not neutral_site)):
-            where = "a neutral site" if game["neutral_site"] else f"{names[game['home']]}'s home court"
+            where = "a neutral site" if game["neutral_site"] else f"{names[game['home']]}'s home"
             warnings.append(f"The schedule lists this game at {where}. Check the site, or leave out starts_at to use the schedule.")
 
         p, spread, details = matchup(home, away, start.date(), neutral_site, ratings)

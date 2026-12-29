@@ -10,8 +10,8 @@ from datetime import timedelta
 import numpy as np
 import pandas as pd
 
-from nocap.basketball.predictor import estimate
-from nocap.basketball.record import AHEAD, LEAD
+from nocap.engine.predictor import estimate
+from nocap.engine.record import AHEAD, LEAD
 from nocap.catalog import slug
 from nocap.stats import logit
 

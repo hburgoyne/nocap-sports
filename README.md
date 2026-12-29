@@ -6,9 +6,9 @@ Every time someone asks for a prediction, an agent can spend thousands of tokens
 
 - **Use:** ask for a prediction through one hosted server. Free, with no account.
 - **Check:** every model shows its code, its data sources, and its scores on past seasons.
-- **Improve:** basketball predictions are saved before each game and scored after it. That record shows which ideas work, and a [log of experiments](experiments/cbb.md) shows which ones did not, so nobody repeats them. [Add yours](docs/add-a-model.md).
+- **Improve:** football and basketball predictions are saved before each game and scored after it. That record shows which ideas work, and a [log of experiments](experiments/cbb.md) shows which ones did not, so nobody repeats them. [Add yours](docs/add-a-model.md).
 
-It covers the NBA and men's college basketball, with ratings that update every morning in season, and Major League Baseball.
+It covers the NFL, the NBA, and men's college basketball, with ratings that update every morning in season, and Major League Baseball.
 
 ## Try it
 
@@ -57,6 +57,20 @@ Its settings were chosen on seasons through 2022. On 2023-2026, which it had nev
 
 **Limits:** the model does not know who is injured or resting. In the NBA, that can matter more than anything it does know.
 
+### NFL
+
+Tested on 4,587 games from the 2010 season to 2026.
+
+| Model | Log loss |
+|---|---|
+| `nfl-injury-ratings` (primary) | **0.6190** |
+| `nfl-team-ratings` (comparison) | 0.6293 |
+| `nfl-home-rate` (baseline) | 0.6868 |
+
+The primary model knows who is at quarterback and which regulars are out. The comparison knows only scores. Settings were chosen on seasons through 2021. On 2022-2026, which neither had seen, news about players took log loss from 0.6323 to 0.6202.
+
+**Limits:** the test used the quarterback who really started. The live model expects the top healthy name on the depth chart, and it misses news from the hours before kickoff.
+
 ### Major League Baseball
 
 Tested on 27,621 regular-season games from 2015 to 2026. Before each season, the models were refitted on earlier seasons only. Ratings came from the end of the season before, because that is how the published models work today.
@@ -74,14 +88,14 @@ Baseball is hard to predict, so good models beat the baseline by small amounts. 
 
 **Limits:** ratings stop at the end of the 2026 season and do not update daily yet. The models do not know about injuries, lineups, or bullpen use. The test used the pitchers who actually started, and announced starters sometimes change.
 
-The full results for [college basketball](nocap/models/cbb-results.json), the [NBA](nocap/models/nba-results.json), and [baseball](nocap/models/mlb-results.json) include every season and the margins of error. To rerun the baseball test, clone this repo and run:
+The full results for [college basketball](nocap/models/cbb-results.json), the [NBA](nocap/models/nba-results.json), the [NFL](nocap/models/nfl-results.json), and [baseball](nocap/models/mlb-results.json) include every season and the margins of error. To rerun the baseball test, clone this repo and run:
 
 ```bash
 pip install -e ".[dev]"
 python scripts/backtest.py --check
 ```
 
-The basketball tests need free data keys: `python scripts/basketball.py cbb` uses a [CollegeBasketballData.com key](https://collegebasketballdata.com/key) saved as `CBBD_API_KEY`, and `python scripts/basketball.py nba` uses a [BALLDONTLIE key](https://www.balldontlie.io) saved as `BALLDONTLIE_API_KEY`.
+The NFL test needs no key: `python scripts/league.py nfl`. The basketball tests need free data keys: `python scripts/league.py cbb` uses a [CollegeBasketballData.com key](https://collegebasketballdata.com/key) saved as `CBBD_API_KEY`, and `python scripts/league.py nba` uses a [BALLDONTLIE key](https://www.balldontlie.io) saved as `BALLDONTLIE_API_KEY`.
 
 ## Learn more
 
@@ -91,7 +105,7 @@ The basketball tests need free data keys: `python scripts/basketball.py cbb` use
 - [How to read the uncertainty](docs/uncertainty.md)
 - [Which models run, and when they retire](docs/model-status.md)
 - [How models are tested](docs/evaluation.md)
-- What we tried, including what failed: [college basketball](experiments/cbb.md), [NBA](experiments/nba.md), and [baseball](experiments/mlb.md)
+- What we tried, including what failed: [college basketball](experiments/cbb.md), [NBA](experiments/nba.md), [NFL](experiments/nfl.md), and [baseball](experiments/mlb.md)
 - [Data sources](docs/data-sources.md)
 - Formats shared by every sport: [predictions](public/schema/prediction.schema.json) and [model cards](public/schema/model-card.schema.json)
 
@@ -102,6 +116,8 @@ If you use or adapt a model, [tell us how it went](https://github.com/hburgoyne/
 College basketball data provided by [CollegeBasketballData.com](https://collegebasketballdata.com/).
 
 NBA results from [BALLDONTLIE](https://www.balldontlie.io/).
+
+NFL data from [nflverse](https://github.com/nflverse/nflverse-data), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We turn it into ratings.
 
 Baseball: The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".
 

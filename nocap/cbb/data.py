@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from nocap.basketball import schedule
+from nocap.engine import schedule
 
 RAW = Path(__file__).resolve().parents[2] / "data" / "raw" / "cbb"
 URL = "https://api.collegebasketballdata.com"
@@ -31,21 +31,21 @@ def _get(path, **query):
         return json.load(response)
 
 
-def _fetch(start, end):
-    games = _get("games", startDateRange=start, endDateRange=end)
+def _fetch(start, end, source="games"):
+    games = _get(source, startDateRange=start, endDateRange=end)
     if len(games) >= MOST_ROWS:
         raise ValueError(f"{start} to {end} has more games than one request can return.")
     return games
 
 
-def fetch_season(season):
-    """Every game of one season, a month at a time. Costs six API calls."""
+def fetch_season(season, source="games", key="id"):
+    """Every game of one season, a month at a time. Costs six API calls. `lines` works like `games`."""
     months = [(season - 1, 11), (season - 1, 12), *((season, m) for m in range(1, 5))]
     ends = [*months[1:], (season, 5)]
     games = {}
     for (y, m), (next_y, next_m) in zip(months, ends):
-        for game in _fetch(f"{y}-{m:02d}-01T00:00:00Z", f"{next_y}-{next_m:02d}-01T00:00:00Z"):
-            games[game["id"]] = game
+        for game in _fetch(f"{y}-{m:02d}-01T00:00:00Z", f"{next_y}-{next_m:02d}-01T00:00:00Z", source):
+            games[game[key]] = game
     return list(games.values())
 
 

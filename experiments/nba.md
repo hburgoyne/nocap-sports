@@ -14,7 +14,7 @@ The method is the same as for [college basketball](cbb.md#how-we-test-an-idea), 
 We started from the college model's design. A search over about 150 combinations then set the nine basic numbers, by how well they predicted margins on the practice seasons. After that we tried the 39 ideas below.
 
 ```bash
-python experiments/basketball.py nba rest     # rerun any idea whose name starts with "rest"
+python experiments/run.py nba rest     # rerun any idea whose name starts with "rest"
 ```
 
 This needs a free [BALLDONTLIE](https://www.balldontlie.io) key, saved as `BALLDONTLIE_API_KEY`. The first download takes over an hour, because the free plan allows five requests a minute.

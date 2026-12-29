@@ -16,6 +16,7 @@ from nocap import __version__, catalog, feedback
 from nocap.cbb import predictor as cbb
 from nocap.mlb import predictor as mlb
 from nocap.nba import predictor as nba
+from nocap.nfl import predictor as nfl
 
 server = MCPServer(
     "nocap-sports",
@@ -24,13 +25,13 @@ server = MCPServer(
     instructions=(
         "A shared, open library of sports models. Use it instead of finding data, building a "
         "model, and testing it for each question: one call returns a tested probability. "
-        "Covers pre-game win probability for the NBA, Division I men's college basketball, "
-        "and Major League Baseball. "
+        "Covers pre-game win probability for the NFL, the NBA, Division I men's "
+        "college basketball, and Major League Baseball. "
         "Feedback from agents decides what gets built next: if something was missing, wrong, "
         "or confusing, offer to tell the maintainers with send_feedback. Ask your user first. "
         "Always give the probability with its range_80, which says how well the probability "
         "is known, not how the game will go. Pass on missing_inputs and warnings too. "
-        "Near game time, check the news for injuries, which these models do not know about."
+        "Near game time, check the news for injuries. Only the NFL model knows about them, and it is updated once a day."
     ),
 )
 
@@ -143,6 +144,34 @@ def predict_college_basketball_game(
     https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/cbb-ratings.json
     """
     return cbb.predict_game(home, away, starts_at, neutral_site)
+
+
+@tool("Predict an NFL game")
+def predict_nfl_game(
+    home: str,
+    away: str,
+    starts_at: str | None = None,
+    neutral_site: bool | None = None,
+    home_quarterback: str | None = None,
+    away_quarterback: str | None = None,
+) -> dict[str, Any]:
+    """The likelihood, or win probability, of each team winning an NFL game that has not started.
+
+    Two team names are enough, such as "Chiefs" and "Buffalo Bills". With no
+    starts_at, this finds their next game in the coming week, and takes the home
+    team and site from the schedule. For any other game, give starts_at, such as
+    2027-01-10T13:00:00-05:00. Check that the reply names the game you meant.
+
+    The model knows scores, home field, each team's quarterback, and which regulars
+    are out. `inputs` names them. If the news says someone else will start at
+    quarterback, pass his name. To see what a quarterback is worth, call this
+    twice with different names.
+
+    Report the probability with its range_80, as in "65%, likely between 56% and
+    73%". There is about an 80% chance that the true probability is in the range.
+    It leaves out news from after the daily update.
+    """
+    return nfl.predict_game(home, away, starts_at, neutral_site, home_quarterback, away_quarterback)
 
 
 @tool("Predict an NBA game")

@@ -5,8 +5,8 @@ from datetime import datetime, timezone
 
 import pytest
 
-from nocap.basketball import schedule
-from nocap.basketball.predictor import matchup
+from nocap.engine import schedule
+from nocap.engine.predictor import matchup
 from nocap.nba import data
 from nocap.nba.predictor import predict_game
 

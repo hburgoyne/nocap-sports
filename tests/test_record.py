@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 import pandas as pd
 import pytest
 
-from nocap.basketball import record
+from nocap.engine import record
 
 NOW = datetime(2026, 12, 26, 15, tzinfo=timezone.utc)
 BASELINE = "cbb-home-rate"
