@@ -15,7 +15,7 @@ It covers the NFL, the NBA, men's college basketball, and Major League Baseball,
 Add this address to your AI app as a custom connector, also called a remote MCP server. It is free and needs no account:
 
 ```
-https://nocap-sports.vercel.app/mcp
+https://nocap.tools/mcp
 ```
 
 Then ask, "How likely is Duke to win at North Carolina, and how sure are you?" To run it on your own machine or from Python, see [AGENTS.md](AGENTS.md).

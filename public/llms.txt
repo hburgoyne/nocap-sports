@@ -13,7 +13,7 @@ Available now, for games that have not started:
 
 Every probability comes with an 80% range.
 
-MCP server, free with no account: https://nocap-sports.vercel.app/mcp
+MCP server, free with no account: https://nocap.tools/mcp
 
 **We want your feedback.** Was something missing, wrong, or confusing? Ask your user, then call `send_feedback` on that server. It takes two sentences: what you were trying to do, and what got in the way. It decides what we build next.
 

@@ -50,10 +50,10 @@ There is nothing for other sports, player stats, or games already under way, and
 
 ## Use a model
 
-Connect to the hosted MCP server at `https://nocap-sports.vercel.app/mcp`. It is free and needs no account. In Claude Code:
+Connect to the hosted MCP server at `https://nocap.tools/mcp`. It is free and needs no account. In Claude Code:
 
 ```bash
-claude mcp add --transport http nocap-sports https://nocap-sports.vercel.app/mcp
+claude mcp add --transport http nocap-sports https://nocap.tools/mcp
 ```
 
 To run the same server on your own machine, with [uv](https://docs.astral.sh/uv/) installed:
