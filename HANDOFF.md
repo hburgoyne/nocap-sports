@@ -69,6 +69,7 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 - **`server.json` is the listing.** Descriptions are capped at 100 characters, so the longer pitch lives in the server's instructions, the README, and `llms.txt`.
 - **The name leaves out sports on purpose,** because other kinds of predictions are planned. A name cannot be changed once published, only replaced by a new listing.
 - **Say what works today.** Models beyond sports are plans, and our models trail betting odds, so the listing says "backtested" and claims no more.
+- **`public/.well-known/mcp-registry-auth` proves we own `nocap.tools`.** It holds a public key. The private key is not kept anywhere lasting, so for each publish, make a new pair, replace this file, merge, and run `mcp-publisher login http --domain nocap.tools` then `mcp-publisher publish`. The [registry's guide](https://github.com/modelcontextprotocol/registry/blob/main/docs/modelcontextprotocol-io/authentication.mdx) has the commands.
 - **A published version cannot be edited.** To change the listing, raise the version in `nocap/__init__.py` and `server.json` together, then publish again.
 
 ### Adding a league
