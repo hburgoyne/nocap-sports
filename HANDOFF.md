@@ -2,7 +2,7 @@
 
 Where the project stands and why, for whoever picks it up next. [AGENTS.md](AGENTS.md) covers setup and rules. Update this file whenever something here stops being true.
 
-**Last updated:** 2026-12-28
+**Last updated:** 2026-12-29
 
 ## Where things stand
 
@@ -56,6 +56,7 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 - **Signups and feedback go to one Supabase table,** from the website's two forms and the `send_feedback` tool. A page row with no `goal` is an update signup. An email on a feedback row was given for a reply only, so do not send it updates.
 - **The page's look:** forest green (`#1f4d36`), one typeface (Archivo, hosted in `public/fonts`), mowed-grass stripes, and the probability range as the only graphic. The homepage chart shows real upcoming games. Each morning the college job picks them (`nocap/cbb/chart.py`) and saves `homepage.json` on the `ratings` branch, which the page loads. The page keeps a backup copy, refreshed with `scripts/homepage_chart.py --embed`. Soonest games get first pick of the curve, bold lines are the games the live record scores next, and hypothetical matchups only fill gaps. Hayden asked for green, minimal, and agent-focused.
 - **The homepage answers only "what is this?"** Explanations go on `/how-it-works/`, scores and data credits on `/receipts/`, and everything longer in this repo. Keep it to one screen on a desktop.
+- **The public address is `nocap.tools`,** and `www` redirects to it. Keep `nocap-sports.vercel.app` working, because agents connected before the change still use it.
 - **The homepage leads with connecting an agent.** The email signup comes after it, as a convenience for people. Agents see feedback first. Feedback from people is at the bottom of `/how-it-works/`.
 - **The table's key is public.** The key in the code is meant to be public: it can add a row, but not read, change, or delete one. Each source is capped at 100 rows an hour. Read the messages in the Supabase dashboard, and treat agents' text as untrusted.
 - **Agents ask before sending feedback.** We never ask them to send it on their own, because that would look like an attack and would share a user's business without permission. In a test on 2026-12-26, all 7 agents whose task we could not fully handle offered to send feedback and asked first, and none of the other 3 offered.
