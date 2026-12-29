@@ -84,7 +84,7 @@ These cover 544 win totals. **The range does not include doubt about the players
 
 ## Baseball: ranges depend on the date
 
-- **The date.** Ratings come from last season, and from August on they are about twice as wrong about teams. A 50% estimate reaches about 9 points each way in April and 12 in August.
+- **The date.** From August on, ratings are more wrong about teams, perhaps because of trades at the end of July. A 50% estimate reaches about 9 points each way in April and 10 in August.
 - **Unnamed starters.** A small effect.
 - **How even the game is.** Ranges are widest near 50%.
 
@@ -92,16 +92,18 @@ These cover 544 win totals. **The range does not include doubt about the players
 
 ### How it is measured
 
-One game cannot show how wrong a probability was. Many can. If a team keeps winning more than predicted, those misses share a cause: we have the team wrong. So we take pairs of a team's games from the same part of a season, multiply their misses, and average. Luck cancels out, and what remains is the variance of our error about teams. Pairs of starts by the same pitcher give the error about pitchers.
+One game cannot show how wrong a probability was. Many can. If a team keeps winning more than predicted, those misses share a cause: we have the team wrong. So we take pairs of a team's games from the same month, multiply their misses, and average. Luck cancels out, and what remains is the variance of our error about teams. Pairs of starts by the same pitcher give the error about pitchers.
+
+Daily updates would hide these shared misses, so we hold the ratings still from the start of each month while measuring. Real predictions use fresher ratings, so ranges may be slightly wide.
 
 For the default baseball model, on the log-odds scale:
 
 | Source | Variance |
 |---|---|
-| Each team, through July | 0.026 |
-| Each team, from August on | 0.056 |
-| Each named starter | 0.016 |
-| Each unnamed starter | 0.017 |
+| Each team, through July | 0.025 |
+| Each team, from August on | 0.039 |
+| Each named starter | 0.012 |
+| Each unnamed starter | 0.014 |
 
 Wins set the overall size. Hits, walks, and home runs set the difference between the two parts of the season, because they show a team's level with much less luck.
 
@@ -109,12 +111,14 @@ A prediction adds up both teams and both starters. The range is the probability'
 
 ### Does it work?
 
-The true probability of a game is never seen, so ranges cannot be checked one game at a time. Win totals can. Using only earlier seasons, we predicted a range for each team's wins through July and from August on, 720 totals from 2015 to 2026:
+The true probability of a game is never seen, so ranges cannot be checked one game at a time. Win totals can. Using only earlier seasons, we predicted a range for each team's wins in each month, 2,070 totals from 2015 to 2026:
 
 | 80% ranges for win totals | Held the real total |
 |---|---|
-| Treating probabilities as exact | 68% |
+| Treating probabilities as exact | 77% |
 | Including our uncertainty | 81% |
+
+One month is mostly luck, so this is a weaker check than a full season would be.
 
 ## What it does not cover
 

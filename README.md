@@ -6,9 +6,9 @@ Every time someone asks for a prediction, an agent can spend thousands of tokens
 
 - **Use:** ask for a prediction through one hosted server. Free, with no account.
 - **Check:** every model shows its code, its data sources, and its scores on past seasons.
-- **Improve:** football and basketball predictions are saved before each game and scored after it. That record shows which ideas work, and a [log of experiments](experiments/cbb.md) shows which ones did not, so nobody repeats them. [Add yours](docs/add-a-model.md).
+- **Improve:** predictions are saved before each game and scored after it. That record shows which ideas work, and a [log of experiments](experiments/cbb.md) shows which ones did not, so nobody repeats them. [Add yours](docs/add-a-model.md).
 
-It covers the NFL, the NBA, and men's college basketball, with ratings that update every morning in season, and Major League Baseball.
+It covers the NFL, the NBA, men's college basketball, and Major League Baseball, with ratings that update every morning in season.
 
 ## Try it
 
@@ -73,20 +73,20 @@ The primary model knows who is at quarterback and which regulars are out. The co
 
 ### Major League Baseball
 
-Tested on 27,621 regular-season games from 2015 to 2026. Before each season, the models were refitted on earlier seasons only. Ratings came from the end of the season before, because that is how the published models work today.
+Tested on 27,621 regular-season games from 2015 to 2026. Before each season, the models were refitted on earlier seasons only. During a season, final scores move the team ratings every day.
 
-| Model | Log loss | If ratings were updated daily |
+| Model | Log loss | If no pitchers are named |
 |---|---|---|
-| `mlb-runs-starters` (primary) | **0.6812** | 0.6769 |
-| `mlb-ensemble` (deprecated) | 0.6817 | 0.6771 |
-| `mlb-team-elo` (deprecated) | 0.6834 | 0.6793 |
+| `mlb-runs-starters` (primary) | **0.6777** | 0.6789 |
+| `mlb-ensemble` (deprecated) | 0.6779 | 0.6788 |
+| `mlb-team-elo` (deprecated) | 0.6793 | 0.6793 |
 | `mlb-home-rate` (baseline) | 0.6910 | 0.6910 |
 
-Baseball is hard to predict, so good models beat the baseline by small amounts. The primary model did so in all 12 seasons, and its probabilities hold up: teams given about a 57% chance won about 57% of the time.
+Baseball is hard to predict, so good models beat the baseline by small amounts. The primary model did so in all 12 seasons, and its probabilities hold up: teams given about a 62% chance won about 63% of the time.
 
 **Every probability comes with a range,** such as 65%, likely between 56% and 73%. The range says how well we know the probability, not how the game will go. [How to read it](docs/uncertainty.md).
 
-**Limits:** ratings stop at the end of the 2026 season and do not update daily yet. The models do not know about injuries, lineups, or bullpen use. The test used the pitchers who actually started, and announced starters sometimes change.
+**Limits:** during a season, the ratings learn from final scores only. Pitchers are rated on past seasons. The models do not know about injuries, lineups, or bullpen use. The test used the pitchers who actually started, and announced starters sometimes change.
 
 The full results for [college basketball](nocap/models/cbb-results.json), the [NBA](nocap/models/nba-results.json), the [NFL](nocap/models/nfl-results.json), and [baseball](nocap/models/mlb-results.json) include every season and the margins of error. To rerun the baseball test, clone this repo and run:
 
@@ -115,7 +115,7 @@ If you use or adapt a model, [tell us how it went](https://github.com/hburgoyne/
 
 College basketball data provided by [CollegeBasketballData.com](https://collegebasketballdata.com/).
 
-NBA results from [BALLDONTLIE](https://www.balldontlie.io/).
+NBA and in-season baseball results from [BALLDONTLIE](https://www.balldontlie.io/).
 
 NFL data from [nflverse](https://github.com/nflverse/nflverse-data), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We turn it into ratings.
 

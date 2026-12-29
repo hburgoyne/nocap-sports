@@ -1,8 +1,9 @@
-"""Predict one game from the published model files. Needs no downloads."""
+"""Predict one MLB game from today's published ratings, or from the files in this repo before a season starts."""
 
 from datetime import datetime, timezone
 
-from nocap.catalog import MODELS_DIR, NotCovered, find, get_card, load, primary, start_time, winner_prediction
+from nocap.catalog import MODELS_DIR, NotCovered, find, get_card, load, primary, winner_prediction
+from nocap.engine.predictor import League, freshness, locate
 from nocap.mlb import models
 from nocap.mlb.ratings import Ratings
 from nocap.mlb.uncertainty import is_late
@@ -11,6 +12,7 @@ from nocap.stats import range80
 RATINGS = MODELS_DIR / "mlb-ratings.json"
 RESULTS = MODELS_DIR / "mlb-results.json"
 DEFAULT = primary("mlb")
+LEAGUE = League("mlb", {}, "team", "Use the full team name.")  # only to download the published ratings
 
 TEAMS = {
     "ANA": "Los Angeles Angels", "ARI": "Arizona Diamondbacks", "ATH": "Athletics",
@@ -48,22 +50,49 @@ def _probability(model, features):
     return models.predict(coefficients, [features[c] for c in columns])
 
 
+def current_ratings():
+    """Today's ratings, or the ones in this repo, whichever count later games."""
+    saved = load(RATINGS)
+    try:
+        live = LEAGUE.current_ratings()
+    except ValueError:  # none are published before the season's first schedule
+        return saved
+    return live if live["results_through"] >= saved["results_through"] else saved
+
+
+def _chance(card, home, away, month, ratings, starters):
+    """The home team's chance of winning, and its 80% range."""
+    p = float(_probability(card["id"], ratings.features(home, away, starters.get("home"), starters.get("away"))))
+    spread = card["uncertainty"]
+    variance = 2 * spread["team_from_august" if is_late(month) else "team_through_july"] + sum(
+        spread["starter"] if side in starters else spread.get("starter_unnamed", spread["starter"])
+        for side in ("home", "away")
+    )
+    return p, range80(p, variance)
+
+
+def estimate(home, away, day, neutral_site, saved):
+    """The default model's probability and range, for the live record. Team names, and no pitchers."""
+    return _chance(get_card(DEFAULT), _find_team(home), _find_team(away), day.month, Ratings.from_dict(saved), {})
+
+
 def predict_game(
-    home, away, starts_at, home_starter=None, away_starter=None, model=DEFAULT, now=None
+    home, away, starts_at=None, home_starter=None, away_starter=None, model=DEFAULT, now=None, ratings=None
 ):
     """Return a prediction in the shared format (public/schema/prediction.schema.json).
 
-    Teams and pitchers can be names or ids.
+    Teams and pitchers can be names or ids. With no `starts_at`, it predicts the
+    teams' next scheduled game. `ratings` replaces the published ratings.
     """
     card = get_card(model)
     home, away = _find_team(home), _find_team(away)
     if home == away:
         raise ValueError("Home and away must be different teams.")
 
-    now = now or datetime.now(timezone.utc)
-    start = start_time(starts_at, now)
-
-    saved = load(RATINGS)
+    now, saved, asked = now or datetime.now(timezone.utc), ratings or current_ratings(), home
+    home, away, start, game = locate(home, away, starts_at, now, saved, TEAMS)
+    if home != asked:  # the schedule has them the other way round, so the pitchers swap too
+        home_starter, away_starter = away_starter, home_starter
     ratings, names = Ratings.from_dict(saved), saved["starter_names"]
     if not ratings.season <= start.year <= ratings.season + 1:
         raise NotCovered(
@@ -72,14 +101,15 @@ def predict_game(
     ratings.start_season(start.year)
 
     given = {"home": home_starter, "away": away_starter}
-    hint = "If he has no recent major league starts, leave him out."
+    hint = "If he has no major league starts before this season, leave him out."
     starters = {
         side: find(name, names, "starting pitcher", hint) for side, name in given.items() if name
     }
     if len(starters) == 2 and starters["home"] == starters["away"]:
         raise ValueError("The same pitcher cannot start for both teams.")
 
-    missing, warnings = [f"game results after {saved['results_through']}"], []
+    updated, warnings = freshness(saved, now)
+    missing = [] if "updated_at" in saved else [f"game results after {saved['results_through']}"]
     if any(i["name"] == "home_starter" for i in card["inputs"]):
         missing += [f"{side} starting pitcher" for side in given if side not in starters]
     elif starters:
@@ -87,18 +117,14 @@ def predict_game(
         starters = {}
     if card["status"]["status"] == "deprecated":
         warnings.append(f"{model} is deprecated. {DEFAULT} is the primary model.")
-    if not 4 <= start.month <= 9:
+    if game and game["home"] != home:
+        warnings.append(f"The schedule lists this game at {TEAMS[game['home']]}'s home. Check which team is at home.")
+    if not game and not 4 <= start.month <= 9:
         warnings.append("Tested on regular-season games only, not spring training or the postseason.")
 
-    features = ratings.features(home, away, starters.get("home"), starters.get("away"))
-    p = float(_probability(model, features))
-    spread = card["uncertainty"]
-    team = spread["team_from_august" if is_late(start.month) else "team_through_july"]
-    variance = 2 * team + sum(
-        spread["starter"] if side in starters else spread.get("starter_unnamed", spread["starter"])
-        for side in given
-    )
     return winner_prediction(
-        card, "mlb", start, now, (home, TEAMS[home]), (away, TEAMS[away]), p, range80(p, variance),
-        {f"{side}_starter": names[key] for side, key in starters.items()}, missing, warnings,
+        card, "mlb", start, now, (home, TEAMS[home]), (away, TEAMS[away]),
+        *_chance(card, home, away, start.month, ratings, starters),
+        {"on_schedule": game is not None, "ratings": updated,
+         **{f"{side}_starter": names[key] for side, key in starters.items()}}, missing, warnings,
     )

@@ -1,37 +1,51 @@
 """Walk-forward testing: fit on past seasons, predict the next one, repeat."""
 
 import heapq
+from copy import deepcopy
 
 import pandas as pd
 
 from nocap.mlb import models
 from nocap.mlb.ratings import Ratings, Settings
+from nocap.mlb.uncertainty import period
 from nocap.scoring import calibration, compare, score
 
 KEEP = ["date", "season", "home", "away", "home_starter", "away_starter", "home_win"]
 
 
-def build_features(games, settings=Settings(), daily=True):
+def build_features(games, settings=Settings(), learn="scores", wait="day"):
     """Features for every game, using only results known before that date.
 
+    learn: what moves the ratings during a season. "scores" is what the published
+    ratings do: final scores move teams, and box scores wait for the season to end.
+    "box" uses box scores every day, and None changes nothing until the season ends.
+    wait: with "month", results are held until the next month begins.
+
     Results are held until the date has passed. That covers both games of a
-    doubleheader, and suspended games that finish weeks later. With daily=False,
-    ratings stay as they were when the last season ended.
+    doubleheader, and suspended games that finish weeks later.
     """
-    ratings = Ratings(settings)
-    waiting, rows = [], []
+    full, live, season = Ratings(settings), None, None  # `full` moves once a year
+    waiting, played, rows = [], [], []
+    move = {"scores": Ratings.update_score, "box": Ratings.update, None: lambda *_: None}[learn]
     for i, row in enumerate(games.to_dict("records")):
-        cutoff = row["date"] if daily else row["season"] * 10000
+        if row["season"] != season:
+            _finish(full, played)
+            season, waiting, played = row["season"], [], []
+            full.start_season(season)
+            live = deepcopy(full)
+        cutoff = row["date"] if wait == "day" else period(row["date"]) * 100 + season * 10000
         while waiting and waiting[0][0] < cutoff:
-            ratings.update(heapq.heappop(waiting)[2])
-        ratings.start_season(row["season"])
-        rows.append(
-            ratings.features(row["home"], row["away"], row["home_starter"], row["away_starter"])
-        )
+            move(live, heapq.heappop(waiting)[2])
+        rows.append(live.features(row["home"], row["away"], row["home_starter"], row["away_starter"]))
         heapq.heappush(waiting, (row["known_on"], i, row))
-    while waiting:
-        ratings.update(heapq.heappop(waiting)[2])
-    return pd.DataFrame(rows, index=games.index), ratings
+        played.append((row["known_on"], i, row))
+    _finish(full, played)
+    return pd.DataFrame(rows, index=games.index), full
+
+
+def _finish(ratings, played):
+    for _, _, row in sorted(played, key=lambda x: x[:2]):
+        ratings.update(row)
 
 
 def walk_forward(games, daily, seasons, used=None):

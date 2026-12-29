@@ -89,11 +89,15 @@ NAMED_FOR_START = {"nfl"}  # a season is named for the year it starts here, and 
 
 
 def current_season(league, day):
+    if league == "mlb":
+        return day.year
     return day.year + (day.month >= 7) - (league in NAMED_FOR_START)
 
 
 def season_name(league, season):
-    """Such as "2026-27", which means the same in every league."""
+    """Such as "2026-27", which means the same in every league. A baseball season fits in one year."""
+    if league == "mlb":
+        return str(season)
     opening = season - (league not in NAMED_FOR_START)
     return f"{opening}-{(opening + 1) % 100:02d}"
 

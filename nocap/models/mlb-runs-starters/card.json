@@ -1,7 +1,7 @@
 {
   "schema_version": "0.1",
   "id": "mlb-runs-starters",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": {
     "name": "No Cap",
     "url": "https://github.com/hburgoyne/nocap-sports"
@@ -53,7 +53,7 @@
     },
     "sample_size": 27621,
     "metric": "log_loss",
-    "score": 0.68119,
+    "score": 0.67775,
     "baseline": {
       "name": "mlb-home-rate",
       "score": 0.691
@@ -63,16 +63,17 @@
   },
   "uncertainty": {
     "scale": "variance on the log-odds scale, for each team and each starter in a game",
-    "team_through_july": 0.02633,
-    "team_from_august": 0.05573,
-    "starter": 0.01615,
-    "starter_unnamed": 0.01745
+    "team_through_july": 0.02503,
+    "team_from_august": 0.03861,
+    "starter": 0.01198,
+    "starter_unnamed": 0.01429
   },
   "known_weaknesses": [
     "Does not know about injuries, trades, lineups, bullpen fatigue, or weather.",
-    "Uses ratings from the end of last season, so it misses everything since.",
+    "During a season, it learns from final scores only, not from how each team hit and pitched.",
     "Gives the usual home advantage at neutral sites.",
     "Tested on the regular season only, not the postseason.",
+    "Rates starting pitchers on past seasons only, so it misses how they have pitched this year.",
     "Treats a pitcher with no major league starts as average.",
     "Game logs do not separate a starter's innings from the bullpen's, so relief pitching blurs the starter ratings.",
     "The test uses the pitchers who actually started. Announced starters sometimes change."

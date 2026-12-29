@@ -60,15 +60,28 @@ def estimate(*game):
     return matchup(*game)[:2]
 
 
-def _scheduled(home, away, now, ratings):
-    """The two teams' next listed game, whichever is at home."""
-    for game in ratings.get("upcoming", ()):
-        if {game["home"], game["away"]} == {home, away} and datetime.fromisoformat(game["starts_at"]) > now:
-            return game
-    return None
+def locate(home, away, starts_at, now, ratings, names):
+    """Settle which game this is: the home team, the away team, the start, and its place on the schedule, if any.
+
+    With no `starts_at`, it is the teams' next listed game, whichever is at home.
+    """
+    games = [(datetime.fromisoformat(game["starts_at"]), game) for game in ratings.get("upcoming", ())
+             if {game["home"], game["away"]} == {home, away}]
+    games = [(at, game) for at, game in games if at > now]
+    if starts_at is None:
+        if not games:
+            raise NotCovered(
+                f"{names[home]} and {names[away]} have no game scheduled in the next 7 days. "
+                "For a later game, or one that is not scheduled, give starts_at."
+            )
+        game = games[0][1]
+        return game["home"], game["away"], start_time(game["starts_at"], now), game
+    start = start_time(starts_at, now)
+    near = [(abs(at - start), i) for i, (at, _) in enumerate(games) if abs(at - start) < timedelta(hours=18)]
+    return home, away, start, games[min(near)[1]][1] if near else None
 
 
-def _freshness(ratings, now):
+def freshness(ratings, now):
     """When the ratings were updated, in words, and a warning if that was too long ago."""
     if "updated_at" not in ratings:
         return f"Counts results through {ratings['results_through']}.", []
@@ -128,24 +141,17 @@ class League:
         if home == away:
             raise ValueError("Home and away must be different teams.")
 
-        freshness, warnings = _freshness(ratings, now)
-        game = _scheduled(home, away, now, ratings)
+        updated, warnings = freshness(ratings, now)
+        home, away, start, game = locate(home, away, starts_at, now, ratings, names)
         if starts_at is None:
-            if game is None:
-                raise NotCovered(
-                    f"{names[home]} and {names[away]} have no game scheduled in the next 7 days. "
-                    "For a later game, or one that is not scheduled, give starts_at."
-                )
-            home, away, starts_at = game["home"], game["away"], game["starts_at"]
             neutral_site = game["neutral_site"]
             if not game["time_set"]:
                 warnings.append("The start time is not set yet. Trust only the date.")
-        start = start_time(starts_at, now)
         if current_season(self.id, start) != ratings["season"]:
             raise NotCovered(
                 f"Ratings cover the {season_name(self.id, ratings['season'])} season, with results through {ratings['results_through']}."
             )
-        listed = game is not None and abs(datetime.fromisoformat(game["starts_at"]) - start) < timedelta(hours=18)
+        listed = game is not None
         if listed and neutral_site is None:
             neutral_site = game["neutral_site"]
         neutral_site = bool(neutral_site)
@@ -156,5 +162,5 @@ class League:
         p, spread, details = matchup(home, away, start.date(), neutral_site, ratings)
         return winner_prediction(
             card, self.id, start, now, (home, names[home]), (away, names[away]), p, spread,
-            {"neutral_site": neutral_site, "on_schedule": listed, "ratings": freshness}, [], warnings, details,
+            {"neutral_site": neutral_site, "on_schedule": listed, "ratings": updated}, [], warnings, details,
         )

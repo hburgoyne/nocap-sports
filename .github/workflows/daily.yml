@@ -2,7 +2,7 @@ name: Daily ratings
 
 on:
   schedule:
-    - cron: "37 8 * 1-6,9-12 *" # each morning in season. GitHub can start it hours late
+    - cron: "37 8 * * *" # each morning. GitHub can start it hours late. Each league skips its off-season
   workflow_dispatch:
 
 permissions:
@@ -19,8 +19,9 @@ jobs:
       fail-fast: false # one league's trouble must not stop the others
       matrix:
         include:
-          - { league: cbb, key: CBBD_API_KEY }
-          - { league: nba, key: BALLDONTLIE_API_KEY }
+          - { league: cbb, key: CBBD_API_KEY, save: true }
+          - { league: nba, key: BALLDONTLIE_API_KEY, save: true }
+          - { league: mlb, key: BALLDONTLIE_API_KEY } # needs only the current season
           - { league: nfl } # open data, so no key, and nothing to save between runs
     # Contributed models run in this job, so the data key and the token are given
     # only to the steps that need them.
@@ -39,13 +40,13 @@ jobs:
           python-version: "3.13"
       - run: pip install -e ".[dev]"
       - id: season
-        if: matrix.key
+        if: matrix.save
         run: echo "season=$(( $(date +%Y) + ($(date +%-m) >= 7) ))" >> "$GITHUB_OUTPUT"
 
       # Past seasons are saved so that each run needs only a few requests. The
       # copy is encrypted because other people's workflows can read caches.
       - id: past
-        if: matrix.key
+        if: matrix.save
         uses: actions/cache/restore@v4
         with:
           path: past.enc
@@ -59,7 +60,7 @@ jobs:
         env:
           KEY: ${{ secrets[matrix.key] }}
       - id: save
-        if: matrix.key && steps.past.outputs.cache-hit != 'true' && hashFiles('data/raw/**') != ''
+        if: matrix.save && steps.past.outputs.cache-hit != 'true' && hashFiles(format('data/raw/{0}/{1}.json', matrix.league, steps.season.outputs.season)) != ''
         run: >
           tar cz --exclude "data/raw/$LEAGUE/${{ steps.season.outputs.season }}*" "data/raw/$LEAGUE" |
           openssl enc -aes-256-cbc -pbkdf2 -pass env:KEY -out past.enc
@@ -81,7 +82,7 @@ jobs:
       - run: |
           git clone -q --depth 1 -b ratings "$REMOTE" out || mkdir out
           rm -rf out/.git
-          for model in cbb-roster-ratings nba-team-ratings nfl-injury-ratings; do
+          for model in cbb-roster-ratings nba-team-ratings nfl-injury-ratings mlb-runs-starters; do
             if [ -f "ratings/$model.json" ]; then cp "ratings/$model.json" "out/$LEAGUE-ratings.json"; fi
           done
           if [ -f homepage.json ]; then cp homepage.json out/; fi

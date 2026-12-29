@@ -24,6 +24,7 @@ class Settings:
 
 ELO_HOME = 24.0  # home advantage inside the Elo update
 RUNS_HOME = 0.15  # home advantage in runs inside the run rating update
+MOST_RUNS = 5  # bigger wins count as this many runs when only the score is known
 
 
 def expected_runs(row, side):
@@ -97,17 +98,27 @@ class Ratings:
             "starter_diff": above_usual(home_starter, home) - above_usual(away_starter, away),
         }
 
-    def update(self, row):
-        s, home, away = self.settings, row["home"], row["away"]
-
+    def _move_teams(self, home, away, home_win, margin):
+        s = self.settings
         gap = self.elo[home] - self.elo[away] + ELO_HOME
-        surprise = row["home_win"] - 1 / (1 + 10 ** (-gap / 400))
+        surprise = home_win - 1 / (1 + 10 ** (-gap / 400))
         self.elo[home] += s.elo_k * surprise
         self.elo[away] -= s.elo_k * surprise
 
-        surprise = run_margin(row) - (self.runs[home] - self.runs[away])
+        surprise = margin - (self.runs[home] - self.runs[away])
         self.runs[home] += s.run_rate * surprise
         self.runs[away] -= s.run_rate * surprise
+
+    def update_score(self, row):
+        """Learn about both teams from the final score alone, which is all we have during a season."""
+        margin = row["home_runs"] - row["away_runs"]
+        capped = max(-MOST_RUNS, min(MOST_RUNS, margin)) - RUNS_HOME
+        self._move_teams(row["home"], row["away"], int(margin > 0), capped)
+
+    def update(self, row):
+        """Learn from the full box score, which arrives after the season."""
+        s = self.settings
+        self._move_teams(row["home"], row["away"], row["home_win"], run_margin(row))
 
         for side, other in (("home", "away"), ("away", "home")):
             allowed = fielding_independent(row, batting=other, pitching=side)

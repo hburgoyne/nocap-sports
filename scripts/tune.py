@@ -27,7 +27,7 @@ def main():
     games = data.load_games(range(1995, 2015))
 
     def loss(settings, model):
-        features, _ = backtest.build_features(games, settings)
+        features, _ = backtest.build_features(games, settings, learn="box")
         results = backtest.walk_forward(games, features, TUNING)
         return score(results[model], results["home_win"])["log_loss"]
 

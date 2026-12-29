@@ -8,13 +8,21 @@ import numpy as np
 
 from nocap.stats import expit, fit_logistic, logit
 
+NAME = "MLB"
 FIT_SEASONS = 10
+OFF_SEASON = {1, 2, 11, 12}  # months with no games
+CREDIT = (
+    "Baseball scores during a season from BALLDONTLIE. Earlier seasons: the information used here was obtained free of "
+    "charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at \"www.retrosheet.org\"."
+)
 
 MODELS = {
     "mlb-home-rate": [],
     "mlb-team-elo": ["elo_diff"],
     "mlb-runs-starters": ["run_diff", "starter_diff"],
 }
+BASELINE = "mlb-home-rate"
+SETTINGS = ["mlb-runs-starters"]  # the models in the live record
 ENSEMBLE = "mlb-ensemble"
 ENSEMBLE_OF = ["mlb-team-elo", "mlb-runs-starters"]
 

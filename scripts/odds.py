@@ -104,15 +104,13 @@ def by_ratings(league):
     return table, seasons
 
 
-def mlb(daily=False):
-    """The published model rates teams once a year. `daily` shows what up-to-date ratings would score."""
+def mlb():
     from nocap.mlb import backtest, data
     from nocap.mlb.predictor import TEAMS
 
     games = data.load_games()
     current, _ = backtest.build_features(games)
-    used = current if daily else backtest.build_features(games, daily=False)[0]
-    table = backtest.walk_forward(games, current, [2026], used=used)
+    table = backtest.walk_forward(games, current, [2026])
     table = table.assign(ours=table[primary("mlb")], baseline=table["mlb-home-rate"])
     table["closing"] = study("mlb", table.assign(
         home_team=table["home"].map(TEAMS), away_team=table["away"].map(TEAMS),
@@ -124,8 +122,8 @@ def odds_scale(p):
     return np.log(p / (1 - p)).to_numpy()
 
 
-def main(league, daily=False):
-    table, seasons = mlb(daily) if league == "mlb" else by_ratings(league)
+def main(league):
+    table, seasons = mlb() if league == "mlb" else by_ratings(league)
     listed = table[table["closing"].between(0.001, 0.999)].copy()
     names = ["baseline", "ours", "average", "closing"]
     listed["average"] = listed[["closing", "ours"]].mean(axis=1)
@@ -158,6 +156,4 @@ def main(league, daily=False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("league", choices=["cbb", "mlb", "nba", "nfl"])
-    parser.add_argument("--daily", action="store_true", help="baseball only: rate teams every day")
-    args = parser.parse_args()
-    main(args.league, args.daily)
+    main(parser.parse_args().league)
