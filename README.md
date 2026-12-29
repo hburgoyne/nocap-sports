@@ -33,5 +33,6 @@ Lower log loss is better, and it is the main measure. Compare models only on the
 - With many models, one will look best by luck. Check the margin of error before you believe a ranking.
 - Anyone can [add a college model](https://github.com/hburgoyne/nocap-sports/blob/main/docs/add-a-model.md).
 - Only college games between two Division I teams count.
+- Baseball predictions are saved without the starting pitchers, because we have no source that names them in time.
 
 Code: [nocap-sports](https://github.com/hburgoyne/nocap-sports). Data provided by CollegeBasketballData.com. NBA results from BALLDONTLIE.
