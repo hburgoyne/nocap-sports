@@ -2,14 +2,17 @@
 
 Predictions saved before each game, and scored after it.
 
-## Men's college basketball, season ending 2027
+## Men's college basketball, 2026-27
 
-**0 games scored, 0 missed.** Updated 2026-12-28. Details: [cbb/summary.json](cbb/summary.json).
+**11 games scored, 0 missed.** Updated 2026-12-29. Details: [cbb/summary.json](cbb/summary.json).
 
 | Model | Version | Status | Author | Games | Log loss | Accuracy |
 |---|---|---|---|---|---|---|
+| `cbb-home-rate` | 0.1.0 | baseline | No Cap | 11 | 0.4370 | 100.0% |
+| `cbb-roster-ratings` | 0.1.0 | primary | No Cap | 11 | 0.0644 | 100.0% |
+| `cbb-team-ratings` | 0.1.0 | deprecated | No Cap | 11 | 0.0740 | 100.0% |
 
-## NBA, season ending 2027
+## NBA, 2026-27
 
 **0 games scored, 0 missed.** Updated 2026-12-28. Details: [nba/summary.json](nba/summary.json).
 

@@ -2,10 +2,84 @@
   "league": "Men's college basketball",
   "season": 2027,
   "credit": "Data provided by CollegeBasketballData.com.",
-  "updated_at": "2026-12-28T15:09:54+00:00",
+  "updated_at": "2026-12-29T05:23:03+00:00",
   "first_saved_at": "2026-12-27T00:45:07+00:00",
   "main_measure": "log_loss",
-  "games_scored": 0,
+  "games_scored": 11,
   "games_missed": 0,
-  "models": []
+  "models": [
+    {
+      "model": "cbb-home-rate",
+      "version": "0.1.0",
+      "status": "baseline",
+      "author": "No Cap",
+      "games": 11,
+      "log_loss": 0.43702,
+      "brier": 0.12534,
+      "accuracy": 1.0
+    },
+    {
+      "model": "cbb-roster-ratings",
+      "version": "0.1.0",
+      "status": "primary",
+      "author": "No Cap",
+      "games": 11,
+      "log_loss": 0.06443,
+      "brier": 0.00736,
+      "accuracy": 1.0,
+      "baseline_log_loss": 0.43702,
+      "comparison": {
+        "versus": "cbb-home-rate",
+        "log_loss_gain": 0.37259,
+        "interval_95": [
+          0.37259,
+          0.37259
+        ]
+      },
+      "calibration": [
+        {
+          "from": 0.8,
+          "to": 1.0,
+          "games": 11,
+          "predicted": 0.9396,
+          "actual": 1.0
+        }
+      ]
+    },
+    {
+      "model": "cbb-team-ratings",
+      "version": "0.1.0",
+      "status": "deprecated",
+      "author": "No Cap",
+      "games": 11,
+      "log_loss": 0.07402,
+      "brier": 0.00969,
+      "accuracy": 1.0,
+      "baseline_log_loss": 0.43702,
+      "comparison": {
+        "versus": "cbb-home-rate",
+        "log_loss_gain": 0.363,
+        "interval_95": [
+          0.363,
+          0.363
+        ]
+      },
+      "calibration": [
+        {
+          "from": 0.6,
+          "to": 0.8,
+          "games": 1,
+          "predicted": 0.7788,
+          "actual": 1.0
+        },
+        {
+          "from": 0.8,
+          "to": 1.0,
+          "games": 10,
+          "predicted": 0.9467,
+          "actual": 1.0
+        }
+      ]
+    }
+  ]
 }
