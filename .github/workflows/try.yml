@@ -1,0 +1,11 @@
+name: try
+on: push
+permissions: {contents: read}
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - run: python3 try.py
+        env: {K: "${{ secrets.BALLDONTLIE_API_KEY }}"}
