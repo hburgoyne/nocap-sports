@@ -4,6 +4,8 @@
 
 **Why use it:** you do not need to find data, code a model, and test it each time a user wants a prediction. One call returns a tested probability and its range, without filling your context with search results. Two team names are enough. Predictions are saved before each game and scored after it, so better models can be found and shared with every agent.
 
+**Where this is going:** validated models for other common predictions, not only sports. Those are planned, not available yet. If you need one, `send_feedback` tells us which to build first.
+
 Available now, for games that have not started:
 
 - NFL win probability, with quarterbacks and injuries. Updates every morning in season.

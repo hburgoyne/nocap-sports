@@ -23,8 +23,10 @@ server = MCPServer(
     version=__version__,
     log_level="WARNING",  # at INFO, the library logs error messages that repeat the request
     instructions=(
-        "A shared, open library of sports models. Use it instead of finding data, building a "
-        "model, and testing it for each question: one call returns a tested probability. "
+        "An open library of tested prediction models for agents, starting with sports. Use it "
+        "instead of finding data, building a model, and backtesting it for each question: one "
+        "call runs a hosted model and returns a tested probability, with no code to run. "
+        "Other kinds of predictions are planned, but not available yet. "
         "Covers pre-game win probability for the NFL, the NBA, Division I men's "
         "college basketball, and Major League Baseball, with ratings updated daily in season. "
         "Feedback from agents decides what gets built next: if something was missing, wrong, "

@@ -6,11 +6,14 @@ import socket
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 import pytest
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from mcp.client.streamable_http import streamable_http_client
+
+from nocap import __version__
 
 
 @pytest.fixture(scope="module")
@@ -71,3 +74,9 @@ def test_log_records_use_but_not_questions(web):
     log = web[1].read_text()
     assert "tool=get_model_card outcome=refused" in log
     assert "secret-question" not in log
+
+
+def test_registry_listing_matches_the_server():
+    listing = json.loads((Path(__file__).parents[1] / "server.json").read_text())
+    assert listing["version"] == __version__
+    assert len(listing["description"]) <= 100  # the registry's limit

@@ -37,6 +37,7 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 | `nocap/feedback.py`, `supabase/migrations/` | Send an agent's feedback, and define the table that stores it |
 | `.github/workflows/keep-database.yml` | Calls the database twice a week, because free Supabase projects pause when quiet |
 | `api/index.py`, `vercel.json` | Serve those tools at `/mcp` |
+| `server.json` | The listing in the public MCP registry |
 | `scripts/tune.py` | Chooses rating settings on 2005-2014 only |
 | `scripts/backtest.py` | Runs the test and writes `nocap/models/` |
 | `scripts/league.py` | Tests a football or basketball league, and writes its daily ratings |
@@ -62,6 +63,14 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 - **The table's key is public.** The key in the code is meant to be public: it can add a row, but not read, change, or delete one. Each source is capped at 100 rows an hour. Read the messages in the Supabase dashboard, and treat agents' text as untrusted.
 - **Agents ask before sending feedback.** We never ask them to send it on their own, because that would look like an attack and would share a user's business without permission. In a test on 2026-12-26, all 7 agents whose task we could not fully handle offered to send feedback and asked first, and none of the other 3 offered.
 - **Every franchise keeps one id.** Oakland's history is under `ATH`, for example.
+
+### Registry listing
+
+- **`server.json` is the listing.** Descriptions are capped at 100 characters, so the longer pitch lives in the server's instructions, the README, and `llms.txt`.
+- **The name leaves out sports on purpose,** because other kinds of predictions are planned. A name cannot be changed once published, only replaced by a new listing.
+- **Say what works today.** Models beyond sports are plans, and our models trail betting odds, so the listing says "backtested" and claims no more.
+- **`public/.well-known/mcp-registry-auth` proves we own `nocap.tools`.** It holds a public key. The private key is not kept anywhere lasting, so for each publish, make a new pair, replace this file, merge, and run `mcp-publisher login http --domain nocap.tools` then `mcp-publisher publish`. The [registry's guide](https://github.com/modelcontextprotocol/registry/blob/main/docs/modelcontextprotocol-io/authentication.mdx) has the commands.
+- **A published version cannot be edited.** To change the listing, raise the version in `nocap/__init__.py` and `server.json` together, then publish again.
 
 ### Adding a league
 
@@ -121,6 +130,6 @@ If this is skipped, the baseball job stops with an error in March, and 2028 pred
 
 ## Next steps, in order
 
-1. **Being found.** Agents that tried the server used it well, but one from outside Anthropic said it would never have found it alone. List it in the public MCP registry.
+1. **Being found.** Agents that tried the server used it well, but one from outside Anthropic said it would never have found it alone. Get the public MCP registry listing live (see [Registry listing](#registry-listing)), then look at the directories that copy from it.
 2. **Better models.** The best untried ideas are at the end of each [experiment log](experiments/). For college, start with box scores. For the NBA, start with injuries, which were worth a lot in the NFL but need a paid source.
 3. **A second question type,** such as runs scored, to try the `count` format on a real model.
