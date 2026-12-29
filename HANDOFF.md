@@ -130,6 +130,6 @@ If this is skipped, the baseball job stops with an error in March, and 2028 pred
 
 ## Next steps, in order
 
-1. **Being found.** Agents that tried the server used it well, but one from outside Anthropic said it would never have found it alone. Get the public MCP registry listing live (see [Registry listing](#registry-listing)), then look at the directories that copy from it.
+1. **Being found.** Agents that tried the server used it well, but one from outside Anthropic said it would never have found it alone. No Cap has been in the public MCP registry since 2026-12-29 (see [Registry listing](#registry-listing)). Next, check whether the directories that copy from it have picked it up, and submit it to the ones that have not.
 2. **Better models.** The best untried ideas are at the end of each [experiment log](experiments/). For college, start with box scores. For the NBA, start with injuries, which were worth a lot in the NFL but need a paid source.
 3. **A second question type,** such as runs scored, to try the `count` format on a real model.
