@@ -2,10 +2,10 @@
   "league": "NBA",
   "season": 2027,
   "credit": "NBA results from BALLDONTLIE.",
-  "updated_at": "2026-12-29T05:27:05+00:00",
+  "updated_at": "2026-12-29T16:49:52+00:00",
   "first_saved_at": "2026-12-28T16:21:59+00:00",
   "main_measure": "log_loss",
-  "games_scored": 3,
+  "games_scored": 4,
   "games_missed": 0,
   "models": [
     {
@@ -13,30 +13,37 @@
       "version": "0.1.0",
       "status": "baseline",
       "author": "No Cap",
-      "games": 3,
-      "log_loss": 0.58799,
-      "brier": 0.19763,
-      "accuracy": 1.0
+      "games": 4,
+      "log_loss": 0.64366,
+      "brier": 0.22535,
+      "accuracy": 0.75
     },
     {
       "model": "nba-team-ratings",
       "version": "0.1.0",
       "status": "primary",
       "author": "No Cap",
-      "games": 3,
-      "log_loss": 0.32814,
-      "brier": 0.08361,
-      "accuracy": 1.0,
-      "baseline_log_loss": 0.58799,
+      "games": 4,
+      "log_loss": 0.43697,
+      "brier": 0.13398,
+      "accuracy": 0.75,
+      "baseline_log_loss": 0.64366,
       "comparison": {
         "versus": "nba-home-rate",
-        "log_loss_gain": 0.25985,
+        "log_loss_gain": 0.20669,
         "interval_95": [
-          0.25985,
-          0.25985
+          0.20669,
+          0.20669
         ]
       },
       "calibration": [
+        {
+          "from": 0.4,
+          "to": 0.6,
+          "games": 1,
+          "predicted": 0.534,
+          "actual": 0.0
+        },
         {
           "from": 0.6,
           "to": 0.8,
