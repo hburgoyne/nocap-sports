@@ -26,7 +26,7 @@ server = MCPServer(
         "A shared, open library of sports models. Use it instead of finding data, building a "
         "model, and testing it for each question: one call returns a tested probability. "
         "Covers pre-game win probability for the NFL, the NBA, Division I men's "
-        "college basketball, and Major League Baseball. "
+        "college basketball, and Major League Baseball, with ratings updated daily in season. "
         "Feedback from agents decides what gets built next: if something was missing, wrong, "
         "or confusing, offer to tell the maintainers with send_feedback. Ask your user first. "
         "Always give the probability with its range_80, which says how well the probability "
@@ -103,7 +103,7 @@ def get_test_results(model: str) -> dict[str, Any]:
 def predict_mlb_game(
     home: str,
     away: str,
-    starts_at: str,
+    starts_at: str | None = None,
     home_starter: str | None = None,
     away_starter: str | None = None,
     model: str = mlb.DEFAULT,
@@ -111,9 +111,11 @@ def predict_mlb_game(
     """The likelihood, or win probability, of each team winning an MLB game that has not started.
 
     Teams and pitchers can be names, such as "Dodgers" or "Yoshinobu Yamamoto".
-    starts_at is an ISO time with a time zone, such as 2027-05-06T19:10:00-07:00.
-    Pass both starting pitchers once they are announced, and check that `inputs`
-    in the reply names the ones you meant. The schedule is not checked.
+    With no starts_at, this finds their next game in the coming week, and takes the
+    home team from the schedule. For any other game, or the second of two games in
+    one day, give starts_at, such as 2027-05-06T19:10:00-07:00. Pass both starting
+    pitchers once they are announced, and check that `inputs` in the reply names
+    the ones you meant. Team ratings are updated daily from final scores.
 
     Report the probability with its range_80, as in "65%, likely between 56% and
     73%". There is about an 80% chance that the true probability is in the range.

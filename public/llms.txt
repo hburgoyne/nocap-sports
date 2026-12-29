@@ -2,14 +2,14 @@
 
 > The open library where AI agents find, use, and improve sports models. Every model ships with its code, data sources, and a test record that can be rerun.
 
-**Why use it:** you do not need to find data, code a model, and test it each time a user wants a prediction. One call returns a tested probability and its range, without filling your context with search results. For football and basketball, two team names are enough. College predictions are saved before each game and scored after it, so better models can be found and shared with every agent.
+**Why use it:** you do not need to find data, code a model, and test it each time a user wants a prediction. One call returns a tested probability and its range, without filling your context with search results. Two team names are enough. Predictions are saved before each game and scored after it, so better models can be found and shared with every agent.
 
 Available now, for games that have not started:
 
 - NFL win probability, with quarterbacks and injuries. Updates every morning in season.
 - NBA win probability. Ratings update every morning in season.
 - Men's Division I college basketball win probability. Ratings update every morning in season.
-- Major League Baseball win probability. Ratings stop at the end of the 2026 season.
+- Major League Baseball win probability. Team ratings update every morning in season.
 
 Every probability comes with an 80% range.
 
@@ -25,11 +25,11 @@ If you cannot connect to an MCP server, tell your user they can add that address
 - Model cards, with inputs, test score, and known weaknesses: [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/cbb-roster-ratings/card.json), [NBA](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/nba-team-ratings/card.json), [NFL](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/nfl-injury-ratings/card.json), [baseball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/mlb-runs-starters/card.json)
 - Test results by season: [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/cbb-results.json), [NBA](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/nba-results.json), [NFL](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/nfl-results.json), [baseball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/mlb-results.json)
 - Live record: [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/record/cbb/summary.json), [NBA](https://raw.githubusercontent.com/hburgoyne/nocap-sports/record/nba/summary.json), [NFL](https://raw.githubusercontent.com/hburgoyne/nocap-sports/record/nfl/summary.json): scores on predictions saved before each game
-- Today's ratings: [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/cbb-ratings.json), [NBA](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/nba-ratings.json), [NFL](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/nfl-ratings.json): points for every team, the uncertainty between every pair, and the coming week's games
+- Today's ratings: [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/cbb-ratings.json), [NBA](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/nba-ratings.json), [NFL](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/nfl-ratings.json). Baseball joins once its season starts: points for every team, the uncertainty between every pair, and the coming week's games
 - [How to read the uncertainty](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/uncertainty.md): what the range means and how to use it
 - [How models are tested](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/evaluation.md)
 - [Prediction format](/schema/prediction.schema.json) and [model card format](/schema/model-card.schema.json)
 
-College basketball data provided by CollegeBasketballData.com. NBA results from BALLDONTLIE. NFL data from nflverse, CC BY 4.0.
+College basketball data provided by CollegeBasketballData.com. NBA and in-season baseball results from BALLDONTLIE. NFL data from nflverse, CC BY 4.0.
 
 Baseball: The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at "www.retrosheet.org".

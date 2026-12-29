@@ -2,7 +2,7 @@
 
     python scripts/record.py cbb ratings/ record/
 
-Run it after `run.py LEAGUE --ratings`, which downloads the schedule.
+Run it after `league.py LEAGUE --ratings`, which downloads the schedule.
 """
 
 import json
@@ -13,8 +13,9 @@ from pathlib import Path
 import pandas as pd
 from league import parts
 
-from nocap.engine import record
 from nocap.catalog import runs_on
+from nocap.engine import record
+from nocap.mlb import daily, predictor as mlb
 
 
 def main(league, ratings_folder, folder):
@@ -24,12 +25,13 @@ def main(league, ratings_folder, folder):
     if not ratings:
         return print("No ratings today, so nothing to predict.")
     season, folder = next(iter(ratings.values()))["season"], Path(folder)
-    schedule = data.read_schedule(season)
+    schedule = (daily if league == "mlb" else data).read_schedule(season)
+    estimate = mlb.estimate if league == "mlb" else record.estimate
 
     runs = folder / league / str(season)
     runs.mkdir(parents=True, exist_ok=True)
     contributed = contributed_models(data, season, now) if league == "cbb" else []
-    upcoming = record.predict_upcoming(schedule, ratings, about.BASELINE, now, contributed)
+    upcoming = record.predict_upcoming(schedule, ratings, about.BASELINE, now, contributed, estimate)
     if len(upcoming):
         upcoming.to_csv(runs / f"{now:%Y-%m-%dT%H%M%SZ}.csv", index=False, float_format="%.5f")
 

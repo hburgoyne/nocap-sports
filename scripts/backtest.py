@@ -16,7 +16,7 @@ from nocap.scoring import score
 
 TEST_SEASONS = range(2015, 2027)
 FIRST_MEASURED = min(TEST_SEASONS) - models.FIT_SEASONS
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 TOLERANCE = 0.0002
 
 USES_STARTERS = ("mlb-runs-starters", "mlb-ensemble")
@@ -40,11 +40,12 @@ STARTERS = [
 ]
 COMMON_WEAKNESSES = [
     "Does not know about injuries, trades, lineups, bullpen fatigue, or weather.",
-    "Uses ratings from the end of last season, so it misses everything since.",
+    "During a season, it learns from final scores only, not from how each team hit and pitched.",
     "Gives the usual home advantage at neutral sites.",
     "Tested on the regular season only, not the postseason.",
 ]
 STARTER_WEAKNESSES = [
+    "Rates starting pitchers on past seasons only, so it misses how they have pitched this year.",
     "Treats a pitcher with no major league starts as average.",
     "Game logs do not separate a starter's innings from the bullpen's, so relief pitching blurs the starter ratings.",
     "The test uses the pitchers who actually started. Announced starters sometimes change.",
@@ -121,17 +122,17 @@ def main():
 
     games = data.load_games()
     daily, state = backtest.build_features(games)
-    stale, _ = backtest.build_features(games, daily=False)
+    monthly, _ = backtest.build_features(games, wait="month")
 
-    # The published ratings stop when a season ends, so that is what we test.
     seasons = range(FIRST_MEASURED, max(TEST_SEASONS) + 1)
-    results = backtest.walk_forward(games, daily, seasons, used=stale)
-    unnamed = backtest.walk_forward(games, daily, seasons, used=stale.assign(starter_diff=0.0))
-    tested = results[results["season"].isin(TEST_SEASONS)]
-    updated = backtest.walk_forward(games, daily, TEST_SEASONS)
+    tested = backtest.walk_forward(games, daily, TEST_SEASONS)
+    nameless = backtest.walk_forward(games, daily, TEST_SEASONS, used=daily.assign(starter_diff=0.0))
 
+    # Uncertainty is measured with ratings held still for a month. See uncertainty.py.
+    results = backtest.walk_forward(games, daily, seasons, used=monthly)
+    unnamed = backtest.walk_forward(games, daily, seasons, used=monthly.assign(starter_diff=0.0))
     margins = games.loc[results.index].apply(run_margin, axis=1)
-    runs = uncertainty.shared_misses(results, margins - stale.loc[results.index, "run_diff"])
+    runs = uncertainty.shared_misses(results, margins - monthly.loc[results.index, "run_diff"])
 
     def spread(predicted, name, before):
         wins = uncertainty.shared_misses(predicted, uncertainty.win_misses(predicted, name))
@@ -140,11 +141,11 @@ def main():
     summary, spreads = backtest.summarize(tested), {}
     upcoming = max(TEST_SEASONS) + 1  # the season after the data ends
     for name, entry in summary.items():
-        entry["if_updated_daily"] = score(updated[name], updated["home_win"])
         found = spread(results, name, [*TEST_SEASONS, upcoming])
-        entry["uncertainty_test"] = uncertainty.coverage(tested, name, found)
+        entry["uncertainty_test"] = uncertainty.coverage(results[results["season"].isin(TEST_SEASONS)], name, found)
         spreads[name] = found[upcoming]
         if name in USES_STARTERS:
+            entry["if_starters_unnamed"] = score(nameless[name], nameless["home_win"])
             hidden = spread(unnamed, name, [upcoming])[upcoming]["starter"]
             spreads[name]["starter_unnamed"] = max(hidden, spreads[name]["starter"])
 
@@ -166,7 +167,7 @@ def main():
 
     write(RESULTS, {
         "question": "Which team wins? Probability for the home team, set before the game.",
-        "ratings": "From the end of the previous season, as published. if_updated_daily shows the score with ratings kept current.",
+        "ratings": "Teams move with every final score, as published. Box scores and pitchers count only once a season is over.",
         "test_seasons": [min(TEST_SEASONS), max(TEST_SEASONS)],
         "games": len(tested),
         "data_commit": data.COMMIT,
@@ -189,7 +190,7 @@ def main():
     for side in ("home", "away"):
         names.update(zip(games[f"{side}_starter"], games[f"{side}_starter_name"]))
     write(RATINGS, {
-        "credit": "Derived from Retrosheet data. The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at \"www.retrosheet.org\".",
+        "credit": "The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at \"www.retrosheet.org\".",
         "results_through": iso(int(games["date"].max())),
         **saved,
         "starter_names": {k: names[k] for k in saved["starters"]},

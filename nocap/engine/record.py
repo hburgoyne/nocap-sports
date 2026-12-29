@@ -13,22 +13,25 @@ import pandas as pd
 from nocap.engine.predictor import estimate
 from nocap.catalog import MODELS_DIR, get_card, list_models, load, season_name, slug
 from nocap.scoring import calibration, compare, score
+from nocap.stats import expit
 
 LEAD = timedelta(minutes=15)
 AHEAD = timedelta(days=2)  # scheduled jobs can run hours late, so predict early
 
 
-def predict_upcoming(schedule, ratings, baseline, now, contributed=()):
+def predict_upcoming(schedule, ratings, baseline, now, contributed=(), estimate=estimate):
     """One row per model for every game that starts in the next two days.
 
     `ratings` holds each of our models' ratings files, by model id.
     `contributed` holds (model id, version, function) for each contributed
     model. The function turns these games into (p, low, high) for the home team.
+    `estimate` replaces the shared prediction function, for baseball.
     """
     starts = pd.to_datetime(schedule["startDate"], utc=True)
     soon = schedule[(schedule["status"] == "scheduled") & starts.between(now + LEAD, now + AHEAD)]
     soon = soon.sort_values(["startDate", "id"])
-    home_rate = load(MODELS_DIR / baseline / "weights.json")["home_win_rate"]
+    weights = load(MODELS_DIR / baseline / "weights.json")
+    home_rate = weights["home_win_rate"] if "home_win_rate" in weights else float(expit(weights["intercept"]))
     versions = {model: get_card(model)["version"] for model in (*ratings, baseline)}
     through = min(rated["results_through"] for rated in ratings.values())
     others = {}
@@ -129,7 +132,8 @@ def page(summaries):
         "- [How models become primary, and when they retire](https://github.com/hburgoyne/nocap-sports/blob/main/docs/model-status.md).",
         "- With many models, one will look best by luck. Check the margin of error before you believe a ranking.",
         "- Anyone can [add a college model](https://github.com/hburgoyne/nocap-sports/blob/main/docs/add-a-model.md).",
-        "- Only college games between two Division I teams count.", "",
+        "- Only college games between two Division I teams count.",
+        "- Baseball predictions are saved without the starting pitchers, because we have no source that names them in time.", "",
         "Code: [nocap-sports](https://github.com/hburgoyne/nocap-sports). "
         + " ".join(dict.fromkeys(credit for *_, credit in summaries)),
     ]

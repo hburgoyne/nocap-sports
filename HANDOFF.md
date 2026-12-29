@@ -6,16 +6,15 @@ Where the project stands and why, for whoever picks it up next. [AGENTS.md](AGEN
 
 ## Where things stand
 
-**Works today:** win probability for the NFL, the NBA, college basketball, and MLB, a tested range around every probability, football and basketball ratings that update each morning in season, reproducible tests, an MCP server that runs hosted or locally, and a static website in `public/`.
+**Works today:** win probability for the NFL, the NBA, college basketball, and MLB, a tested range around every probability, ratings that update each morning in season, reproducible tests, an MCP server that runs hosted or locally, and a static website in `public/`.
 
-**Not built:** MLB ratings that update during a season (they stop at 2026-09-27), and accounts. Nothing stores usage: tool calls go to the host's logs, which are kept for about an hour on the current plan.
+**Not built:** accounts. Nothing stores usage: tool calls go to the host's logs, which are kept for about an hour on the current plan.
 
 ## How the code fits together
 
 ```
-Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/models/
-                                                                              |
-                                            agent -> server.py -> predictor.py
+data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> predictor.py -> server.py -> agent
+                                                       \-> record branch
 ```
 
 | File | Job |
@@ -25,10 +24,12 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 | `nocap/mlb/models.py` | Lists the models and fits them |
 | `nocap/mlb/backtest.py` | Tests and scores them |
 | `nocap/mlb/uncertainty.py` | Measures and tests the range around each probability |
-| `nocap/mlb/predictor.py` | Predicts one game from saved files |
+| `nocap/mlb/daily.py` | Keeps the published ratings current from final scores |
+| `nocap/mlb/predictor.py` | Predicts one game |
+| `nocap/balldontlie.py` | Downloads NBA and MLB scores |
 | `nocap/engine/` | What every league with daily ratings shares: ratings with their uncertainty, predictions, testing, and the live record |
 | `nocap/cbb/`, `nocap/nba/`, `nocap/nfl/` | One league each: `data.py` gets its games, `models.py` holds its settings and card text, `predictor.py` its team names |
-| `nocap/stats.py`, `scoring.py`, `catalog.py` | Shared by both sports: probability math, test scores, and model files |
+| `nocap/stats.py`, `scoring.py`, `catalog.py` | Shared by every sport: probability math, test scores, and model files |
 | `.github/workflows/daily.yml` | Each morning in season, for each league: rebuilds the ratings, updates the `ratings` branch, and adds to the `record` branch |
 | `scripts/record.py` | Saves predictions before games and scores them after |
 | `nocap/cbb/community/`, `scripts/test_model.py` | Contributed college models, one file each, and the command that tests them |
@@ -44,12 +45,12 @@ Retrosheet files -> data.py -> ratings.py -> models.py -> backtest.py -> nocap/m
 
 ## Decisions and why
 
-- **Settings were chosen on 2005-2014, and tests start in 2015.** The final configuration was then scored on 2015-2026. A first attempt crashed while building the calibration table, before showing any score.
-- **The default is `mlb-runs-starters`, not the ensemble.** The ensemble was no better, and the simpler model is easier to explain.
+- **Baseball settings were chosen on 2005-2014, and tests start in 2015.** The final configuration was then scored on 2015-2026. A first attempt crashed while building the calibration table, before showing any score.
+- **The baseball default is `mlb-runs-starters`, not the ensemble.** The ensemble was no better, and the simpler model is easier to explain.
 - **Results are held until the date has passed.** Both games of a doubleheader see the same ratings, and a suspended game counts only from the day after it finishes.
 - **Doubtful requests are refused or flagged.** A name that fits two pitchers is an error, not a guess. Games more than one season past the ratings are refused.
-- **Published scores use last season's ratings,** because the live models do. Until version 0.2.0 we published 0.6769, which assumed daily updates.
-- **Ranges widen in August.** Last season's ratings are about twice as wrong about teams from then on, in both 2000-2014 and 2015-2026. With one width all year, August ranges held only 76% of win totals instead of 80%. We found the cutoff by looking at both eras, so the published test is slightly flattering.
+- **Baseball learns from final scores during a season, not box scores.** Box scores every day would score 0.6769, against 0.6777, but we have no free source that we may use. The published scores assume final scores only, as the live model does.
+- **Baseball ranges widen in August,** when ratings are more wrong about teams. We chose the date by looking at the test seasons too, so the published check is slightly flattering.
 - **Uncertainty is measured with ratings frozen.** Ratings that update after each game correct themselves, which hides how wrong they were.
 - **Weights are plain JSON,** so loading a model cannot run hidden code.
 - **The hosted server logs no questions.** It records only the tool name and whether it worked.
@@ -96,21 +97,30 @@ Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in
 - **`nocap/models/status.json` decides which models run and which one answers.** The rules are in [docs/model-status.md](docs/model-status.md). Next reviews: 2027-02-01, and after the season.
 - **A daily run rebuilds everything from 2005.** It takes a few minutes, and a missed or corrected day fixes itself.
 
+### Betting odds
+
 - **Odds are a yardstick, never an input.** `scripts/odds.py` compares every league with them. Rerun it when a primary model changes, and update the table in `docs/evaluation.md` and on the Receipts page.
 
 ## Traps
 
-- **Raw basketball data must not leave the job.** Others can read the logs, caches, and artifacts of a public repo, so the job prints only totals and encrypts its cache.
+- **Raw basketball and baseball data must not leave the job.** Others can read the logs, caches, and artifacts of a public repo, so the job prints only totals and encrypts its cache. The NFL's data is open.
 - **GitHub pauses scheduled jobs after 60 days without repo activity.** Check the daily job each September, and run it by hand once.
-- **The 2027 MLB season may start late.** Owners locked out the players on 2026-12-02. Opening Day was set for late March. Check before planning around it.
-- **The 2015-2026 seasons are no longer unseen.** Choosing new ideas by those scores will make results look better than they are. 2027 is the next clean test.
+- **The 2027 MLB season may start late.** Owners locked out the players on 2026-12-02. Opening Day was set for late March. The baseball job runs from March to October, and starts publishing once the source lists that year's schedule. It listed no 2027 games on 2026-12-28. Until then, predictions use the files in this repo.
+- **Every test season is now used up, in every sport.** Choosing new ideas by those scores will make results look better than they are. The live record is the next clean test.
 - **`--check` allows a difference of 0.0002,** because math libraries differ slightly between machines.
 - **Claude's apps share addresses.** Hosted calls from many people can come from the same IP address, so a tight per-address limit would block everyone.
-- **Predictions stop working for 2028 games** until the ratings include 2027.
+
+## Every winter
+
+Baseball learns from final scores during a season, and from box scores once it is over. Each December or January:
+
+1. Move `COMMIT` and `SEASONS` in `nocap/mlb/data.py` to a copy of Retrosheet with the new season, and add its hash to `data/retrosheet-manifest.json`. Extend `TEST_SEASONS` in `scripts/backtest.py`.
+2. Run `python scripts/backtest.py`, then update the scores in the docs and on the site. A test fails until they match.
+
+If this is skipped, the baseball job stops with an error in March, and 2028 predictions do not work.
 
 ## Next steps, in order
 
-1. **Agent test.** On 2026-12-25, 10 agents that had been told about the tool each answered one question. All 10 gave the right numbers with a range, and none misread the range. On 2026-12-27, Muse, an agent from outside Anthropic, tested the hosted server with no hints. It got a sound answer and said it would use No Cap first once connected, but it would never have found it alone. Repeat calls cost it roughly 10 to 20 times fewer tokens than searching, by its own estimate. **Being found is now the main gap:** next, list the server in the public MCP registry.
-2. **MLB ratings that update during the season,** once the lockout ends. This needs daily results under a license that allows it, which Retrosheet does not provide.
-3. **Better models.** The best untried ideas are at the end of each [experiment log](experiments/). For college, start with box scores. For the NBA, start with injuries, which were worth a lot in the NFL.
-4. **A second question type,** such as runs scored, to try the `count` format on a real model.
+1. **Being found.** Agents that tried the server used it well, but one from outside Anthropic said it would never have found it alone. List it in the public MCP registry.
+2. **Better models.** The best untried ideas are at the end of each [experiment log](experiments/). For college, start with box scores. For the NBA, start with injuries, which were worth a lot in the NFL but need a paid source.
+3. **A second question type,** such as runs scored, to try the `count` format on a real model.

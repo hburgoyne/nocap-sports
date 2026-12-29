@@ -1,7 +1,7 @@
 {
   "schema_version": "0.1",
   "id": "mlb-home-rate",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": {
     "name": "No Cap",
     "url": "https://github.com/hburgoyne/nocap-sports"
@@ -53,9 +53,9 @@
   },
   "uncertainty": {
     "scale": "variance on the log-odds scale, for each team and each starter in a game",
-    "team_through_july": 0.05599,
-    "team_from_august": 0.1185,
-    "starter": 0.01512
+    "team_through_july": 0.07074,
+    "team_from_august": 0.10911,
+    "starter": 0.01496
   },
   "known_weaknesses": [
     "Ignores which teams are playing. Use it only as a comparison."

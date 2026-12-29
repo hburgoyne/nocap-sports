@@ -3,7 +3,8 @@
 One game cannot show how wrong a probability was. Many games can: when a team
 keeps doing better or worse than predicted, those misses share a cause, and the
 size of the shared part measures the error in our view of that team. The same
-goes for starting pitchers. docs/uncertainty.md explains the method and its limits.
+goes for starting pitchers. Daily updates would hide those shared misses, so they
+are measured with ratings held still from the start of each month. docs/uncertainty.md explains the method and its limits.
 
 All variances here are on the log-odds scale, where errors add up.
 """
@@ -22,26 +23,31 @@ def win_misses(results, column):
 
 
 def is_late(month):
-    """From August on, last season's ratings are about twice as wrong about teams."""
+    """From August on, after most trades, ratings are more wrong about teams."""
     return month >= 8
 
 
+def period(date):
+    """The month, with the few games of March in April and those of October in September."""
+    return min(max(date // 100 % 100, 4), 9)
+
+
 def _by_team(results, miss, luck):
-    """For each team before and after August 1: who was involved, how far off we were, and luck."""
-    late = is_late(results["date"] // 100 % 100)
+    """For each team and month: whether it is late, who was involved, how far off we were, and luck."""
+    months = results["date"].map(period)
     groups = defaultdict(list)
     for side, other, sign in (("home", "away", 1), ("away", "home", -1)):
-        for season, after, team, *game in zip(
-            results["season"], late, results[side], results[other], results[f"{side}_starter"],
+        for season, month, team, *game in zip(
+            results["season"], months, results[side], results[other], results[f"{side}_starter"],
             results[f"{other}_starter"], sign * miss, luck,
         ):
-            groups[season, after, team].append(game)
-    for (season, after, _), games in groups.items():
-        yield season, after, *(np.array(x) for x in zip(*games))
+            groups[season, month, team].append(game)
+    for (season, month, _), games in groups.items():
+        yield season, is_late(month), *(np.array(x) for x in zip(*games))
 
 
 def shared_misses(results, miss):
-    """Products of misses for pairs of a team's games, summed by season and period.
+    """Products of misses for pairs of a team's games in one month, summed by season and period.
 
     Pairs against the same opponent are left out, because they share its error too.
     """
@@ -77,7 +83,7 @@ def variances(wins, runs, seasons):
 
 
 def coverage(results, column, found):
-    """How often teams' win totals, before and from August 1, land inside 80% ranges.
+    """How often teams' win totals for a month land inside 80% ranges.
 
     `found` holds the variances for each season, measured on earlier seasons only.
     `luck_only` shows what happens if the probabilities are treated as exact.

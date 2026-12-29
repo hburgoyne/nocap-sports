@@ -14,8 +14,9 @@ These rules apply to every accuracy number published here.
 
 - **Settings** were chosen on 2005-2014 with `scripts/tune.py`, which never loads later seasons.
 - **Testing** covers 2015-2026. Before each season, every model is refitted on the 10 seasons before it.
-- **Ratings** come from the end of the season before, as in the published models. `if_updated_daily` in the results shows the score when ratings also use each finished game of the season.
-- **Uncertainty** is tested on team win totals. See [uncertainty.md](uncertainty.md).
+- **Ratings** work as the published ones do. Team ratings move with every final score from earlier days. Box scores, which also rate pitchers, count only once a season is over.
+- **Starting pitchers** are often not named yet. `if_starters_unnamed` shows the score without them.
+- **Uncertainty** is tested on team win totals by month. See [uncertainty.md](uncertainty.md).
 - **Margins of error** come from resampling whole dates 2,000 times.
 - **Known optimism:** the test uses the pitchers who actually started, and announced starters sometimes change.
 
@@ -55,11 +56,11 @@ No model uses odds. They are an outside yardstick, and a hard one: they reflect 
 | College basketball, 2024-2026 (15,592) | 0.6603 | 0.5387 | 0.5350 | 0.004 (0.001 to 0.006) | 97% |
 | NFL, 2022-2026 (1,373) | 0.6886 | 0.6202 | 0.6072 | 0.013 (0.005 to 0.021) | 84% |
 | NBA, 2023-2026 (4,670) | 0.6873 | 0.6171 | 0.5959 | 0.021 (0.015 to 0.027) | 77% |
-| MLB, 2026 (1,884) | 0.6908 | 0.6817 | 0.6770 | 0.005 (-0.000 to 0.009) | 66% |
+| MLB, 2026 (1,884) | 0.6908 | 0.6816 | 0.6770 | 0.005 (0.001 to 0.009) | 66% |
 
 - **If you have closing odds, they are the better single number.** Ours is free and open, comes with a range and its reasons, and answers "what if?"
 - **Averaging with the odds did not help.** A plain average was worse than the odds in the NBA (by 0.006), and gave no clear gain anywhere. When the weights were fitted on earlier seasons, the blend beat raw odds in college by 0.0015. Correcting the odds alone, without our model, gave about half of that. What our model added, 0.0008 (0.0000 to 0.0018), is too close to zero to claim.
-- **Daily ratings would help baseball most.** Updated every day, the same model scores 0.6790 on these games, which is 85% of the way.
+- **Box scores would help baseball most.** With pitchers and teams updated from them every day, the same model scores 0.6790 on these games, which is 85% of the way. We have no free source of them that we may use. Daily final scores, which we do use, gained almost nothing in 2026, though they helped clearly over 2015-2026.
 - **Seasons** are the ones we never used to choose settings. Baseball has only 2026, because that is what the source covers.
 - **College odds may be softer than the best market.** On 937 games from 2024-25 that a second source also covers, its odds scored 0.5215, against 0.5262 for these and 0.5250 for our model. The differences could be chance. About 10% of games, mostly mismatches, have no listed odds.
 
@@ -71,7 +72,7 @@ Every idea goes in a log, whether or not it helped: [college basketball](../expe
 
 ## Live record
 
-Test results can flatter a model, because people keep adjusting it after seeing them. So each morning in season we also save predictions for the next two days of football and basketball games, then score them once the games are over. The [record](https://github.com/hburgoyne/nocap-sports/tree/record) states its rules and lists every saved prediction.
+Test results can flatter a model, because people keep adjusting it after seeing them. So each morning in season we also save predictions for the next two days of games, then score them once the games are over. The [record](https://github.com/hburgoyne/nocap-sports/tree/record) states its rules and lists every saved prediction.
 
 - **The main measure is log loss,** beside the baseline's on the same games.
 - **A changed model gets a new version number** and its own row. Older versions keep their scores.

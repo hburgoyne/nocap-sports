@@ -35,7 +35,7 @@ Win probability, set before the game.
 | `nfl-team-ratings` | A comparison that knows only scores, not for real predictions |
 | `nfl-home-rate` | A baseline to compare with, not for real predictions |
 
-**Major League Baseball,** with ratings that stop at the end of the 2026 season:
+**Major League Baseball,** with team ratings that update every morning in season:
 
 | Model | Use it for |
 |---|---|
@@ -67,7 +67,7 @@ From Python, after `pip install git+https://github.com/hburgoyne/nocap-sports`:
 ```python
 from nocap.mlb.predictor import predict_game
 
-predict_game("Dodgers", "Giants", "2027-05-06T19:10:00-07:00", home_starter="Yoshinobu Yamamoto")
+predict_game("Dodgers", "Giants", "2027-05-06T19:10:00-07:00", home_starter="Yoshinobu Yamamoto")  # leave out the time for their next game this week
 ```
 
 ```python
@@ -79,10 +79,10 @@ predict_game("North Carolina", "Duke", "2027-01-16T18:00:00-05:00")  # any other
 
 When you answer a user:
 
-1. **Basketball and football:** two team names are enough for a game in the next week. For any other game, give the time, and set `neutral_site` for most tournament games. For the NFL, check the quarterbacks in `inputs`, and pass a name if the news says someone else will start. **Baseball:** pass both starting pitchers if they are announced. If one is unknown, leave it out. Do not guess.
-2. Check that the reply names the game and pitchers you meant. Basketball and football replies say whether the game is on the schedule. Baseball replies do not check.
+1. Two team names are enough for a game in the next week. For any other game, give the time, and set `neutral_site` for most tournament games. For the NFL, check the quarterbacks in `inputs`, and pass a name if the news says someone else will start. For baseball, pass both starting pitchers if they are announced. If one is unknown, leave it out. Do not guess.
+2. Check that the reply names the game and pitchers you meant. `on_schedule` says whether it is on the schedule.
 3. Report the probability with its range, the model, and anything in `missing_inputs` or `warnings`. For example: "65%, likely between 56% and 73%."
-4. If the user asks why, `details` has the expected margin, both team ratings, and what home advantage and news about players are worth, in points.
+4. If the user asks why a basketball or football team is favored, `details` has the expected margin, both team ratings, and what home advantage and news about players are worth, in points.
 5. Read the range correctly. It says how well we know the probability, not how the game will go. Use the probability as the answer, never an end of the range. [docs/uncertainty.md](docs/uncertainty.md) has the full rules.
 6. Near game time, or if the stakes are high, check the news too. If you know about an injury or lineup change that the reply does not list, mention it separately. Do not quietly change the number.
 7. If your user already has closing betting odds, say that they have been more accurate than our models. [The comparison](docs/evaluation.md#compared-with-betting-odds) has the numbers.

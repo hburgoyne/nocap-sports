@@ -4,6 +4,7 @@
     python scripts/league.py cbb --ratings ratings/   # only write current ratings
 
 Some leagues need a data key: see data.py. Raw data stays on this machine.
+Baseball only publishes here. Its test is scripts/backtest.py.
 """
 
 import argparse
@@ -16,6 +17,7 @@ import numpy as np
 
 from nocap.engine import backtest, schedule
 from nocap.catalog import MODELS_DIR, current_season, primary, runs_on, slug
+from nocap.mlb import daily
 from nocap.scoring import calibration, compare, score
 
 
@@ -40,6 +42,8 @@ def publish_ratings(league, folder):
     if now.month in about.OFF_SEASON:
         return print("No games this month.")
     season = current_season(league, now)
+    if league == "mlb":
+        return daily.publish(folder, primary(league), season, now)
     history = games, _, _ = data.load(range(data.FIRST_SEASON, season + 1))
     listed = data.read_schedule(season)
     names, through = schedule.teams(listed), iso(int(games["date"].max()))
@@ -183,10 +187,12 @@ def test(league):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("league", choices=["cbb", "nba", "nfl"])
+    parser.add_argument("league", choices=["cbb", "mlb", "nba", "nfl"])
     parser.add_argument("--ratings", type=Path)
     args = parser.parse_args()
     if args.ratings:
         publish_ratings(args.league, args.ratings)
+    elif args.league == "mlb":
+        parser.error("The baseball test is scripts/backtest.py.")
     else:
         test(args.league)

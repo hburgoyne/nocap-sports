@@ -9,7 +9,9 @@ import pandas as pd
 import pytest
 from jsonschema import Draft202012Validator
 
-from nocap.mlb import backtest, models, predictor, uncertainty
+from nocap.catalog import current_season, load, season_name
+from nocap.engine import record
+from nocap.mlb import backtest, daily, models, predictor, uncertainty
 from nocap.mlb.backtest import build_features
 from nocap.mlb.ratings import Ratings
 
@@ -19,7 +21,7 @@ START = "2027-04-01T19:10:00-07:00"
 
 
 def predict(**change):
-    request = {"home": "Dodgers", "away": "Giants", "starts_at": START, "now": BEFORE}
+    request = {"home": "Dodgers", "away": "Giants", "starts_at": START, "now": BEFORE, "ratings": load(predictor.RATINGS)}
     return predictor.predict_game(**request | change)
 
 
@@ -41,6 +43,7 @@ def games():
                     line = dict(ab=34, h=8, d=2, t=0, hr=1, hbp=0, bb=3, k=8, outs=27)
                     row |= {f"{side}_{k}": int(v + rng.integers(0, 3)) for k, v in line.items()}
                 row["home_win"] = int(rng.random() < 0.54)
+                row |= {"home_runs": 3 + 2 * row["home_win"], "away_runs": 4}
                 row["known_on"] = row["date"]
                 rows.append(row)
     return pd.DataFrame(rows).sort_values("date", kind="stable").reset_index(drop=True)
@@ -50,6 +53,7 @@ def scramble(games, rows):
     """Replace every result in `rows` with something extreme."""
     changed = games.copy()
     changed.loc[rows, "home_win"] = 1 - changed.loc[rows, "home_win"]
+    changed.loc[rows, "home_runs"] = 8 - changed.loc[rows, "home_runs"]
     for column in ("home_hr", "home_h", "away_k", "away_bb"):
         changed.loc[rows, column] += 9
     return changed
@@ -57,6 +61,9 @@ def scramble(games, rows):
 
 def test_no_future_information(games):
     """Changing results on or after a date must not change that date's features."""
+    monthly, _ = build_features(games, wait="month")
+    late, _ = build_features(scramble(games, games["date"] >= 20030501), wait="month")
+    pd.testing.assert_frame_equal(monthly, late)  # held still since the start of the month
     for date in games["date"].unique()[[20, 75, 140]]:
         original, _ = build_features(games)
         changed, _ = build_features(scramble(games, games["date"] >= date))
@@ -79,11 +86,11 @@ def test_suspended_game_counts_only_once_finished(games):
 
 def test_walk_forward_never_fits_on_the_season_it_predicts(games):
     features, _ = build_features(games)
-    first = backtest.walk_forward(games, features, [2002])
+    first = backtest.walk_forward(games, features, [2003])
     flipped = games.copy()
-    later = flipped["season"] >= 2002
+    later = flipped["season"] >= 2003
     flipped.loc[later, "home_win"] = 1 - flipped.loc[later, "home_win"]
-    second = backtest.walk_forward(flipped, features, [2002])
+    second = backtest.walk_forward(flipped, features, [2003])
     names = [*models.MODELS, models.ENSEMBLE]
     pd.testing.assert_frame_equal(first[names], second[names])
 
@@ -130,7 +137,7 @@ def test_every_abbreviation_is_a_real_team():
 
 @pytest.mark.parametrize("name", ["yamay001", "Yamamoto", "yoshinobu yamamoto", "Yoshinobu Yamámoto"])
 def test_pitchers_go_by_name_or_id(name):
-    assert predict(home_starter=name)["inputs"] == {"home_starter": "Yoshinobu Yamamoto"}
+    assert predict(home_starter=name)["inputs"]["home_starter"] == "Yoshinobu Yamamoto"
 
 
 def test_range_depends_on_starters_and_date():
@@ -203,3 +210,86 @@ def test_warnings(change, warning):
 def test_bad_requests_say_what_is_wrong(change, message):
     with pytest.raises(ValueError, match=message):
         predict(**change)
+
+
+# ---------- daily ratings ----------
+
+
+def feed(number, day, home, away, score=None, kind="regular", state=None):
+    """A game as BALLDONTLIE lists it."""
+    runs = dict(zip(("home", "away"), score or (None, None)))
+    return {
+        "id": number, "date": f"2027-04-{day:02d}T23:10:00.000Z", "season_type": kind,
+        "status_state": state or ("final" if score else "scheduled"),
+        "home_team": {"abbreviation": home}, "away_team": {"abbreviation": away},
+        **{f"{side}_team_data": {"runs": runs[side]} for side in runs},
+    }
+
+
+@pytest.fixture
+def today(monkeypatch, tmp_path):
+    """Ratings on the morning of April 10, 2027, in the format we publish."""
+    monkeypatch.setattr(daily, "RAW", tmp_path)
+    (tmp_path / "2027.json").write_text(json.dumps([
+        feed(1, 8, "LAD", "SF", (9, 0)), feed(2, 9, "LAD", "SF", (4, 3)), feed(3, 9, "OAK", "NYY", (1, 2)),
+        feed(4, 5, "SF", "LAD", (12, 0), kind="spring_training"), feed(5, 9, "CHC", "STL", state="postponed"),
+        feed(6, 9, "UNK", "NYM", (5, 0)), feed(7, 11, "SF", "LAD"), feed(8, 12, "SF", "LAD"),
+    ]))
+    now = datetime(2027, 4, 10, 12, tzinfo=timezone.utc)
+    listed = daily.read_schedule(2027)
+    return now, listed, daily.current(load(predictor.RATINGS), listed, 2027, now)
+
+
+def test_scores_move_teams_and_nothing_else_does(today):
+    _, _, ratings = today
+    start = Ratings.from_dict(load(predictor.RATINGS))
+    start.start_season(2027)
+    moved = {team for team in ratings["runs"] if abs(ratings["runs"][team] - start.runs[team]) > 1e-4}
+    assert moved == {"LAN", "SFN", "ATH", "NYA"} and ratings["runs"]["LAN"] > start.runs["LAN"]
+    assert ratings["starters"]["yamay001"] == pytest.approx(start.starters["yamay001"], abs=1e-3)
+    assert ratings["results_through"] == "2027-04-09" and ratings["season"] == 2027
+
+
+def test_two_names_are_enough_in_season(today):
+    now, _, ratings = today
+    result = predictor.predict_game("Dodgers", "Giants", home_starter="Yamamoto", now=now, ratings=ratings)
+    home, away = result["event"]["participants"]
+    assert (home["id"], away["id"]) == ("SFN", "LAN") and result["event"]["starts_at"].startswith("2027-04-11")
+    assert result["inputs"]["away_starter"] == "Yoshinobu Yamamoto" and result["inputs"]["on_schedule"]
+    assert result["missing_inputs"] == ["home starting pitcher"] and not result["warnings"]
+    second = predictor.predict_game("SF", "LAD", "2027-04-12T16:10:00-07:00", now=now, ratings=ratings)
+    assert second["inputs"]["on_schedule"]
+    with pytest.raises(ValueError, match="no game scheduled"):
+        predictor.predict_game("Cubs", "Mets", now=now, ratings=ratings)
+
+
+def test_uses_published_ratings_only_when_newer(today, monkeypatch):
+    _, _, ratings = today
+    monkeypatch.setattr(predictor.LEAGUE, "current_ratings", lambda: ratings)
+    assert predictor.current_ratings()["season"] == 2027
+
+    def missing():
+        raise ValueError("not published")
+
+    monkeypatch.setattr(predictor.LEAGUE, "current_ratings", missing)
+    assert predictor.current_ratings()["season"] == 2026
+
+
+def test_live_record_for_baseball(today):
+    now, listed, ratings = today
+    saved = record.predict_upcoming(listed, {predictor.DEFAULT: ratings}, models.BASELINE, now, estimate=predictor.estimate)
+    assert set(saved["game_id"]) == {7} and set(saved["model"]) == {predictor.DEFAULT, models.BASELINE}
+    assert saved["home_win_probability"].between(0.2, 0.8).all()
+
+
+def test_an_empty_schedule_and_a_missed_winter_are_handled(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(daily, "RAW", tmp_path)
+    (tmp_path / "2027.json").write_text("[]")
+    daily.publish(tmp_path / "out", predictor.DEFAULT, 2027, BEFORE)
+    assert "not out" in capsys.readouterr().out and not (tmp_path / "out").exists()
+    with pytest.raises(ValueError, match="box scores first"):
+        daily.current(load(predictor.RATINGS), daily.read_schedule(2027), 2028, BEFORE)
+
+
+def test_a_baseball_season_is_one_year():
+    assert current_season("mlb", datetime(2027, 9, 1)) == 2027 and season_name("mlb", 2027) == "2027"
