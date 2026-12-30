@@ -4,7 +4,10 @@ Data from nflverse (https://github.com/nflverse), shared under CC BY 4.0. No key
 is needed. Seasons are named for the year they start, as in the NFL.
 """
 
+import http.client
+import json
 import shutil
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -24,6 +27,9 @@ FILES = {  # our name for each yearly file: where it is, and its first season
     "snaps": ("snap_counts/snap_counts_{}.csv", 2013),
     "rosters": ("weekly_rosters/roster_weekly_{}.csv", 2013),
 }
+COPIES = RAW.parent / "nfl-copies.json"  # files that came from our archive today, and when each was saved
+NAMES = {"games": "schedule and scores", "stats": "quarterback stats", "injuries": "injury reports",
+         "snaps": "snap counts", "rosters": "reserve lists", "depth": "depth charts"}
 MOVED = {"OAK": "LV", "SD": "LAC", "STL": "LA"}  # one team, whatever its city
 
 
@@ -36,6 +42,49 @@ def _fetch(source, path):
     with urllib.request.urlopen(f"{URL}/{source}", timeout=300) as response, partial.open("wb") as file:
         shutil.copyfileobj(response, file)
     partial.rename(path)
+
+
+def download(season, tries=3):
+    """Fetch every file the ratings need. Returns the ones that would not come, instead of stopping."""
+    wanted = {"games.csv": "schedules/games.csv", f"depth-{season}.csv": f"depth_charts/depth_charts_{season}.csv"}
+    for name, (source, first) in FILES.items():
+        wanted |= {f"{name}-{s}.csv": source.format(s) for s in range(first, season + 1)}
+    failed = []
+    for name, source in wanted.items():
+        for attempt in range(tries):
+            try:
+                _fetch(source, RAW / name)
+                break
+            except (OSError, http.client.HTTPException) as error:
+                if getattr(error, "code", None) == 404 or attempt == tries - 1:
+                    failed.append(name)
+                    break
+                time.sleep(10)
+    return failed
+
+
+def old_inputs(season, now):
+    """The inputs that are behind, and how recent each one is."""
+    old = {}
+    copies = json.loads(COPIES.read_text()) if COPIES.exists() else {}
+    for file, saved in copies.items():
+        name, _, year = file.removesuffix(".csv").partition("-")
+        if year in ("", str(season)):  # past seasons no longer change
+            old[NAMES[name]] = saved[:10]
+
+    # A file can also arrive on time with nothing new in it.
+    games = read_schedule(season)
+    settled = games[pd.to_datetime(games["startDate"], utc=True) < now - pd.Timedelta(days=3)]
+    if len(settled):
+        for name in FILES:
+            path = RAW / f"{name}-{season}.csv"
+            week = pd.read_csv(path, usecols=["week"])["week"].max() if path.exists() else 0
+            if not week >= settled["week"].max():
+                old.setdefault(NAMES[name], f"in week {week:.0f}" if week > 0 else "before this season")
+    charted = pd.to_datetime(pd.read_csv(RAW / f"depth-{season}.csv", usecols=["dt"])["dt"], utc=True).max()
+    if now - charted > pd.Timedelta(days=7):
+        old.setdefault(NAMES["depth"], f"{charted:%Y-%m-%d}")
+    return old
 
 
 def table(name, seasons, columns):

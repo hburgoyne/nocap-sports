@@ -82,13 +82,21 @@ def locate(home, away, starts_at, now, ratings, names):
 
 
 def freshness(ratings, now):
-    """When the ratings were updated, in words, and a warning if that was too long ago."""
+    """When the ratings were updated, in words, and a warning about anything that is missing or old."""
     if "updated_at" not in ratings:
         return f"Counts results through {ratings['results_through']}.", []
     updated = datetime.fromisoformat(ratings["updated_at"])
-    text = f"Updated {updated:%Y-%m-%d %H:%M} UTC with every result available. The latest game counted was on {ratings['results_through']}."
-    late = now - updated > STALE
-    return text, ["The ratings missed their daily update, so recent games are not counted."] if late else []
+    text = f"Updated {updated:%Y-%m-%d %H:%M} UTC. The latest game counted was on {ratings['results_through']}."
+    warnings = []
+    if now - updated > STALE:
+        warnings.append("The ratings missed their daily update, so recent games are not counted.")
+    if missing := ratings.get("missing_results"):
+        games = "1 game that should be over has" if missing == 1 else f"{missing} games that should be over have"
+        warnings.append(f"Our data source may have stopped updating: {games} no result yet, so the ratings may be out of date.")
+    if old := ratings.get("old_inputs"):
+        listed = ", ".join(f"{name} (last updated {when})" for name, when in old.items())
+        warnings.append(f"Some inputs could not be brought up to date: {listed}. Check recent news about players.")
+    return text, warnings
 
 
 class League:

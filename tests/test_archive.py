@@ -78,3 +78,22 @@ def test_a_damaged_file_is_caught(bucket, tmp_path):
         archive.restore("nfl", tmp_path / "out", NOW)
 
 
+
+def test_our_copy_stands_in_for_an_nfl_file_that_fails(bucket, monkeypatch, tmp_path):
+    from nocap.nfl import data
+
+    monkeypatch.setattr(data, "RAW", archive.RAW / "nfl")
+    monkeypatch.setattr(data, "COPIES", tmp_path / "copies.json")
+    write("injuries-2026.csv", "yesterday")
+    archive.save("nfl", NOW - DAY)
+    (archive.RAW / "nfl" / "injuries-2026.csv").unlink()
+
+    monkeypatch.setattr(data, "download", lambda season: ["injuries-2026.csv", "depth-2026.csv"])
+    archive.fill(NOW)
+    assert (archive.RAW / "nfl" / "injuries-2026.csv").read_text() == "yesterday"
+    assert json.loads(data.COPIES.read_text()) == {"injuries-2026.csv": "2027-01-09T09:00:00+00:00"}
+    assert not (archive.RAW / "nfl" / "depth-2026.csv").exists()  # we never had one
+
+    monkeypatch.setattr(data, "download", lambda season: [])
+    archive.fill(NOW)
+    assert not data.COPIES.exists()  # yesterday's trouble is over

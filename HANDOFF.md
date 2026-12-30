@@ -73,7 +73,14 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 - **The public key cannot see it.** The bucket has no access rules, so only `SUPABASE_SECRET_KEY`, a GitHub secret, opens it. That key can also read signups and feedback, so give it only to the archive steps, and never to a step that runs contributed code.
 - **Watch the size.** All seasons to date take well under 100 MB, but the files that change each day add up to a few hundred MB a year. The job prints the total. The NFL's depth charts are saved weekly, because they are large and date every row.
 - **Past days before 2026-12-30 are not there.** For those we have the files as they stood on the first run.
+- **It also covers for a missing NFL file.** `scripts/archive.py fill nfl` downloads each file before the ratings run. If one fails, our last copy stands in, and predictions name it and its date. A failed download with no copy still stops the update.
 - **New sources:** save the file under `data/raw/<league>/` and the daily job archives it. Check first that the terms allow keeping a private copy.
+
+### Noticing old data
+
+- **A source can keep answering and stop adding results.** The job then succeeds on old data. So each ratings file counts games that should be over and have no result (`missing_results`), and the NFL's also lists inputs that are behind (`old_inputs`). Predictions warn about both.
+- **Only games after the last known result count,** because a single old game without a score is common and harmless.
+- **The daily job fails at its last step when either is true.** The ratings are already out by then. The failure is only there so that GitHub tells us.
 
 ### Registry listing
 
@@ -93,7 +100,7 @@ Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in
 - **Missing regulars were null in practice and clear in the final check.** We kept them on the final check. See [the log](experiments/nfl.md), and judge them by the live record.
 - **The live model has to guess the starter.** It takes the top quarterback on the depth chart who is not ruled out. A user can name another.
 - **`nfl-team-ratings` runs only as a comparison,** so the live record shows what the news is worth.
-- **Nothing is cached between runs,** only archived. The data is open and downloads in a minute or two.
+- **Nothing is cached between runs,** only archived. The data is open and downloads in a minute or two. If a file fails, [our copy stands in](#the-archive-of-inputs).
 - **Final injury reports come out two days before most games.** Until then, `missing_inputs` says so and only the reserve list counts.
 
 ### NBA
