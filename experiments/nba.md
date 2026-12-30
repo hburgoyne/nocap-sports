@@ -135,6 +135,17 @@ On 2023-2026, log loss was 0.6138, against 0.6865 for the home win rate.
 | `players-played-longer-memory` | +7.79 (+5.72 to +9.97) | +13.14 (+7.62 to +18.92) | 15 of 15 | No real difference |
 | `players-played-shorter-memory` | +7.75 (+5.77 to +9.88) | +12.68 (+7.54 to +18.47) | 14 of 15 | No real difference |
 
+**How fast the stats go stale.** These know who played, at the two-thirds size, but learn skill and usual minutes only now and then, as if we bought the stats that rarely. Compare them with `players-played-two-thirds`.
+
+| Name | Stats learned | Gain, 2008-2022 | Gain, 2020-2022 | Seasons better |
+|---|---|---|---|---|
+| `stale-month` | Every 30 days | +7.49 (+5.89 to +9.02) | +11.98 (+7.95 to +16.31) | 15 of 15 |
+| `stale-two-months` | Every 60 days | +7.37 (+5.72 to +8.96) | +11.53 (+7.45 to +15.87) | 14 of 15 |
+| `stale-three-months` | Every 90 days | +7.33 (+5.70 to +8.94) | +11.01 (+6.92 to +15.44) | 14 of 15 |
+| `stale-yearly` | Each summer | +7.96 (+6.35 to +9.63) | +11.38 (+7.27 to +15.74) | 15 of 15 |
+
+Stale stats cost at most 0.6, and once a year did as well as daily. Players with no stats yet, such as rookies, count for nothing until the next update. This still needs to know who is playing today.
+
 **What this says:** knowing the players helps more than any tweak to scores did. A live model that reads the injury list should land between `last` and `played`. The past injury lists needed to test that fairly are not in our plan.
 
 **The data is sound.** In all 20 seasons from 2003 to 2022, both teams had stats in every game, and player points matched the final score for at least 99.5% of teams.
