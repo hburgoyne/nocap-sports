@@ -1,0 +1,34 @@
+name: NBA plan check
+on:
+  push:
+    branches: [claude/project-thread-yy4zjm]
+    paths: [.github/workflows/nba-probe.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Prints statuses, counts, and field names only, never the data.
+      - env:
+          KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+        shell: python
+        run: |
+          import json, os, time, urllib.request, urllib.error
+          paths = [f"v1/stats?seasons[]={y}&per_page=100" for y in (1946, 1960, 1980, 1996, 2002, 2003, 2010, 2025, 2026)] + [
+              "v1/player_injuries?per_page=100", "nba/v1/player_injuries?per_page=100", "nba/v1/injury_snapshots?per_page=100",
+              "nba/v1/player_injuries/snapshots?per_page=100", "v1/players/active?per_page=100", "v1/players?per_page=100",
+              "nba/v1/stats/advanced?seasons[]=2010&per_page=100", "nba/v2/stats/advanced?seasons[]=2020&per_page=100",
+              "v1/box_scores?date=2020-01-10", "nba/v1/lineups?game_ids[]=18446819", "nba/v1/projected_lineups?per_page=5",
+              "v1/standings?season=2020", "mlb/v1/stats?seasons[]=2024&per_page=5", "nhl/v1/box_scores?seasons[]=2024&per_page=5"]
+          for path in paths:
+              time.sleep(1.2)
+              r = urllib.request.Request("https://api.balldontlie.io/" + path, headers={"Authorization": os.environ["KEY"], "User-Agent": "nocap-sports"})
+              try:
+                  with urllib.request.urlopen(r, timeout=60) as a:
+                      d = json.load(a); rows = d.get("data") or []
+                      print(200, path, "limit", a.headers.get("x-ratelimit-limit"), "rows", len(rows), "more", bool((d.get("meta") or {}).get("next_cursor")),
+                            "fields", {k: (sorted(v) if isinstance(v, dict) else type(v).__name__) for k, v in rows[0].items()} if rows and isinstance(rows[0], dict) else None)
+              except urllib.error.HTTPError as e:
+                  print(e.code, path)
