@@ -1,0 +1,29 @@
+name: NBA stale stats test
+# Temporary. Uses only what is already in the cache, so it makes no requests.
+on:
+  push:
+    branches: [claude/project-thread-yy4zjm]
+    paths: [.github/workflows/nba-stale.yml]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      - uses: actions/cache/restore@v4
+        with:
+          path: past.enc
+          key: nba-players-52648353721-2003
+          fail-on-cache-miss: true
+      - run: openssl enc -d -aes-256-cbc -pbkdf2 -pass env:KEY -in past.enc | tar xz
+        env:
+          KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+      - run: python experiments/run.py nba stale players-played-two-thirds players-last-two-thirds

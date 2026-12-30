@@ -88,6 +88,9 @@ def ideas(league, settings):
         # Who plays. "played" and "listed" know this game's box score, which is hindsight. "last" does not.
         **{f"players-{name}-{size}": lineup(who=who, worth=worth) for name, who in (("played", "played"), ("listed", "listed"), ("last", 1), ("last-three", 3))
            for size, worth in (("third", 0.05), ("two-thirds", 0.10), ("full", 0.15), ("more", 0.20))},
+        # Stats bought only now and then, but today's lineup known
+        **{f"stale-{name}": lineup(worth=0.10, refresh=days) for name, days in
+           (("never", 0), ("month", 30), ("two-months", 60), ("three-months", 90), ("yearly", "season"))},
         "players-played-no-deep-bench": lineup(rotation=18),
         "players-played-everyone": lineup(rotation=0),
         "players-played-trust-sooner": lineup(prior=200),

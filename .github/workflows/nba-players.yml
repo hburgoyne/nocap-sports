@@ -1,12 +1,8 @@
 name: NBA player test
 
-# Runs by hand or when this file's branch changes the test. It needs the paid data
-# plan, so it stops at the first step if the key cannot read player stats.
+# Runs by hand. It needs the paid data plan, and stops if the key cannot read player stats.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-yy4zjm]
-    paths: [.github/workflows/nba-players.yml, experiments/nba_players.py]
 
 permissions:
   contents: read
