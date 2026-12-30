@@ -13,7 +13,7 @@ import urllib.parse
 import urllib.request
 
 URL = "https://api.balldontlie.io"
-WAIT = 12.5  # seconds between requests: the free plan allows five a minute
+WAIT = 60 / float(os.environ.get("BALLDONTLIE_PER_MINUTE", 4.8))  # seconds between requests: the free plan allows five a minute
 
 
 def fetch_season(path, season):

@@ -1,0 +1,119 @@
+"""What the players in each NBA lineup are worth, in points. An experiment: no live model uses it.
+
+    python experiments/nba_players.py 2003 2022   # download player stats and check they are complete
+
+Needs a BALLDONTLIE plan with player stats. Prints totals only, never the data.
+"""
+
+import argparse
+import json
+from collections import defaultdict
+
+import pandas as pd
+
+from nocap import balldontlie
+from nocap.nba import data
+
+COUNTS = ["pts", "fgm", "fga", "ftm", "fta", "oreb", "dreb", "ast", "stl", "blk", "turnover", "pf"]
+COURT = 240  # minutes a team plays in a game without overtime
+
+
+def download(seasons):
+    """Fetch any season of player stats that is not already saved on this machine."""
+    data.RAW.mkdir(parents=True, exist_ok=True)
+    for season in seasons:
+        path = data.RAW / f"{season}-stats.json"
+        if not path.exists():
+            rows = balldontlie.fetch_season("v1/stats", season - 1)
+            path.write_text(json.dumps([
+                [r["game"]["id"], r["team"]["id"], r["player"]["id"], minutes(r["min"]), *(r[c] or 0 for c in COUNTS)]
+                for r in rows if r.get("player") and r.get("team")
+            ]))
+
+
+def minutes(played):
+    """The source writes minutes as "35", as "21:35", or not at all."""
+    whole, _, seconds = str(played or 0).partition(":")
+    return float(whole or 0) + float(seconds or 0) / 60
+
+
+def read(season):
+    """One row per player per game, for players who got on the court."""
+    rows = json.loads((data.RAW / f"{season}-stats.json").read_text())
+    table = pd.DataFrame(rows, columns=["game", "team", "player", "min", *COUNTS]).drop_duplicates(["game", "player"])
+    # Hollinger's Game Score, a published summary of a box score.
+    table["score"] = (
+        table["pts"] + 0.4 * table["fgm"] - 0.7 * table["fga"] - 0.4 * (table["fta"] - table["ftm"]) + 0.7 * table["oreb"]
+        + 0.3 * table["dreb"] + table["stl"] + 0.7 * table["ast"] + 0.7 * table["blk"] - 0.4 * table["pf"] - table["turnover"]
+    )
+    return table[table["min"] > 0]
+
+
+def news(games, who=0, worth=0.15, spare=0.7, prior=400, memory=0.995, rotation=10, recent=0.9):
+    """Points each side's lineup is worth above spare players, before every game.
+
+    Skill and usual minutes come only from earlier days. Who is in the lineup:
+
+    who: 0 uses the players who got into this game. That is HINDSIGHT: some are ruled
+    out in public hours before, but not all. 1 uses whoever played the team's last
+    game, which needs no hindsight. 3 uses anyone from its last three.
+    worth: points for each minute of a player twice as good as average, over an average one.
+    spare: how good a spare player is, against an average one.
+    prior: a new player counts as this many minutes of a spare player.
+    memory: how much each game's stats still count one game later. recent: the same, for usual minutes.
+    rotation: ignore players who usually play less. Benches empty in blowouts, so
+    seeing deep reserves would leak the result.
+    """
+    box, usual = {}, {}
+    for season in sorted(games["season"].unique()):
+        table = read(season)
+        usual[season] = table["score"].sum() / table["min"].sum()
+        for game, team, player, played, score in table[["game", "team", "player", "min", "score"]].itertuples(index=False):
+            box.setdefault((game, team), []).append((player, played, score))
+    score, played, often, lineups = defaultdict(float), defaultdict(float), {}, defaultdict(list)
+
+    def lineup(game, team):
+        names = {p for p, _, _ in box.get((game, team), ())} if who == 0 else {p for past in lineups[team][-who:] for p in past}
+        known = [(often[p], (score[p] + prior * spare) / (played[p] + prior) - spare) for p in names if p in often and often[p] >= rotation]
+        total = sum(m for m, _ in known)
+        # Teammates cover for a missing player, up to a point. Spare players take the rest.
+        return worth * min(COURT / total, 1.2) * sum(m * v for m, v in known) if total else 0.0
+
+    rows = {}
+    for (season, _), today in games.groupby(["season", "day"], sort=True):
+        average = usual[max(season - 1, min(usual))]  # last season's, except in the very first
+        today = list(zip(today.index, today["id"], today["home"], today["away"]))
+        for i, game, home, away in today:
+            rows[i] = lineup(game, home), lineup(game, away)
+        for _, game, home, away in today:
+            for team in (home, away):
+                for p, m, s in box.get((game, team), ()):
+                    score[p] = memory * score[p] + s / average
+                    played[p] = memory * played[p] + m
+                    often[p] = recent * often.get(p, m) + (1 - recent) * m
+                if (game, team) in box:
+                    lineups[team].append([p for p, _, _ in box[game, team]])
+    return pd.DataFrame.from_dict(rows, orient="index", columns=["home_news", "away_news"]).loc[games.index]
+
+
+def check(seasons):
+    """How complete each season is, against the final scores."""
+    print("| Season | Games | With both teams' stats | Points match the score | Minutes add up | Players a team |\n|---|---|---|---|---|---|")
+    for season in seasons:
+        games, _, _ = data.load([season])
+        sides = pd.concat([games[["id", s, f"{s}_points"]].set_axis(["game", "team", "final"], axis=1) for s in ("home", "away")])
+        teams = read(season).groupby(["game", "team"]).agg(pts=("pts", "sum"), min=("min", "sum"), players=("player", "size"))
+        sides = sides.merge(teams, on=["game", "team"], how="left")
+        both = sides.groupby("game")["pts"].count().eq(2).mean()
+        print(f"| {season} | {len(games):,} | {both:.1%} | {(sides['pts'] == sides['final']).mean():.1%} "
+              f"| {(sides['min'] >= COURT - 5).mean():.1%} | {sides['players'].mean():.1f} |", flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("first", type=int)
+    parser.add_argument("last", type=int)
+    args = parser.parse_args()
+    seasons = range(args.first, args.last + 1)
+    download(seasons)
+    check(seasons)

@@ -26,6 +26,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import nba_players  # noqa: E402
 from league import parts  # noqa: E402
 
 from nocap.engine.backtest import player_news  # noqa: E402
@@ -45,6 +46,9 @@ def ideas(league, settings):
 
     def news(**changes):
         return {"news": changes}, {}
+
+    def lineup(**changes):  # needs player stats: see nba_players.py
+        return {"settings": replace(settings, news=1), "news": lambda games: nba_players.news(games, **changes)}, {}
 
     def also(column):  # one more input: this column of nflverse's list of games, for the home team
         return {}, {"extra": lambda g, r: g["id"].map(column(W["data"].all_games().set_index("game_id"))).fillna(0) * g["at_home"]}
@@ -81,6 +85,15 @@ def ideas(league, settings):
         "trades-more": ({"deadline": 8}, {}),
         "rest-advantage": ({}, {"extra": lambda g, r: (lambda h, a: (h.clip(upper=4) - a.clip(upper=4)) / 4)(*rest(g))}),
         "third-game-in-four-nights": ({}, {"extra": lambda g, r: (lambda h, a: h - a)(*busy(g))}),
+        # Who plays. "played" knows who got into the game, which is hindsight. "last" does not.
+        **{f"players-{name}-{size}": lineup(who=who, worth=worth) for name, who in (("played", 0), ("last", 1), ("last-three", 3))
+           for size, worth in (("third", 0.05), ("two-thirds", 0.10), ("full", 0.15), ("more", 0.20))},
+        "players-played-no-deep-bench": lineup(rotation=18),
+        "players-played-everyone": lineup(rotation=0),
+        "players-played-trust-sooner": lineup(prior=200),
+        "players-played-trust-later": lineup(prior=800),
+        "players-played-longer-memory": lineup(memory=0.998),
+        "players-played-shorter-memory": lineup(memory=0.985),
     }, "nfl": {
         # Quarterbacks
         "no-news": s(news=0),
@@ -152,11 +165,14 @@ def rate(settings=None, rosters=None, points=None, learn=None, noise=None, early
     for each team. learn: the margin to learn from. noise: each game's noise.
     early: how much faster teams change in the first 45 days. league: variance a
     conference shares each summer. deadline: variance each team gains in
-    mid-February, when trades stop. news: other options for the NFL's Players.
+    mid-February, when trades stop. news: other options for the NFL's Players, or
+    a function that returns each side's news.
     """
     settings = settings or W["settings"]
     games, ratings, rows = W["games"], Ratings(settings), []
-    if news is not None:
+    if callable(news):
+        games = games.assign(**news(games))
+    elif news is not None:
         games = games.assign(**W["data"].load(range(W["data"].FIRST_SEASON, max(W["seasons"]) + 1), **news)[0][["home_news", "away_news"]])
     extra_news = player_news(games, settings)
     learned = (games["margin"] if learn is None else learn(games)) - extra_news

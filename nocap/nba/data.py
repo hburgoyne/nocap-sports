@@ -59,5 +59,5 @@ def load(seasons):
     """Finished games, the league each season, and no roster facts."""
     download(seasons)
     schedules = {s: read_schedule(s) for s in seasons}
-    games = pd.concat([schedule.finished(schedules[s], s) for s in seasons]).reset_index(drop=True)
+    games = pd.concat([schedule.finished(schedules[s], s).join(schedules[s]["id"]) for s in seasons]).reset_index(drop=True)
     return games, {s: dict.fromkeys(schedule.teams(schedules[s]), "NBA") for s in seasons}, {}

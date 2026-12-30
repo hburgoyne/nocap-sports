@@ -1,0 +1,50 @@
+name: NBA player test
+
+# Runs by hand or when this file's branch changes the test. It needs the paid data
+# plan, so it stops at the first step if the key cannot read player stats.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-yy4zjm]
+    paths: [.github/workflows/nba-players.yml, experiments/nba_players.py]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    defaults:
+      run:
+        shell: bash # so that a failure before a pipe stops the job
+    env:
+      BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+      BALLDONTLIE_PER_MINUTE: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      # Raw data is encrypted because other people's workflows can read caches.
+      - uses: actions/cache/restore@v4
+        with:
+          path: past.enc
+          key: nba-players-${{ github.run_id }}
+          restore-keys: |
+            nba-players-
+            nba-past-
+      - if: hashFiles('past.enc') != ''
+        run: openssl enc -d -aes-256-cbc -pbkdf2 -pass env:BALLDONTLIE_API_KEY -in past.enc | tar xz
+      - run: python experiments/nba_players.py 2003 2022 | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: ${{ !cancelled() && hashFiles('data/raw/nba/2003-stats.json') != '' }} # keep what a failed run got
+        run: tar cz data/raw/nba | openssl enc -aes-256-cbc -pbkdf2 -pass env:BALLDONTLIE_API_KEY -out past.enc
+      - if: ${{ !cancelled() && hashFiles('data/raw/nba/2003-stats.json') != '' }}
+        uses: actions/cache/save@v4
+        with:
+          path: past.enc
+          key: nba-players-${{ github.run_id }}
+      - run: python experiments/run.py nba players | tee -a "$GITHUB_STEP_SUMMARY"
