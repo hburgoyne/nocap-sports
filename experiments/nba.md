@@ -2,7 +2,7 @@
 
 Every idea we tried for the NBA model, including the ones that failed. Read this before you test an idea, and add yours when you are done, whatever it found.
 
-**Last run:** 2026-12-28, on `nba-team-ratings` 0.1.0.
+**Last run:** 2026-12-30, on `nba-team-ratings` 0.1.0.
 
 ## How we test an idea
 
@@ -17,7 +17,7 @@ We started from the college model's design. A search over about 150 combinations
 python experiments/run.py nba rest     # rerun any idea whose name starts with "rest"
 ```
 
-This needs a free [BALLDONTLIE](https://www.balldontlie.io) key, saved as `BALLDONTLIE_API_KEY`. The first download takes over an hour, because the free plan allows five requests a minute.
+This needs a free [BALLDONTLIE](https://www.balldontlie.io) key, saved as `BALLDONTLIE_API_KEY`. The first download takes over an hour, because the free plan allows five requests a minute. The `players` and `stale` ideas need player stats, which are in our private archive: run the "NBA player test" workflow.
 
 ## The final check
 
@@ -101,7 +101,56 @@ On 2023-2026, log loss was 0.6138, against 0.6865 for the home win rate.
 | `less-home` | Home advantage 1.8 points, not 2.3 | +0.04 (-0.00 to +0.08) | +0.11 (+0.02 to +0.20) | 9 of 15 | Null |
 | `more-home` | 2.8 | -0.05 (-0.09 to -0.01) | -0.12 (-0.21 to -0.03) | 6 of 15 | Worse, slightly |
 
-**What this says:** scores alone have little left to give. Almost everything we added on top was null. The next gain should come from knowing who is playing.
+### Who is playing
+
+**Run 2026-12-30.** Player box scores, from BALLDONTLIE's paid plan, turn each lineup into points: usual minutes times skill, both from earlier games. See [nba_players.py](nba_players.py). No live model uses this yet.
+
+- **`played`** uses everyone who got into the game. That is hindsight, so treat it as a best case.
+- **`listed`** adds players who were listed in the box score but did not play. It is hindsight too, and a list can include injured players, so it is not a clean "known at tip-off" test.
+- **`last`** assumes the players from a team's last game play again, and `last-three` anyone from its last three. Neither needs hindsight.
+- **The size** is how many points a better player is worth: a third, two thirds, all, or 4/3 of 0.15 points a minute for a player twice as good as average, over an average one.
+
+| Name | Gain, 2008-2022 | Gain, 2020-2022 | Seasons better | Result |
+|---|---|---|---|---|
+| `players-played-third` | +5.46 (+4.68 to +6.27) | +7.64 (+5.57 to +9.91) | 15 of 15 | Clear help, with hindsight |
+| `players-played-two-thirds` | +7.97 (+6.50 to +9.52) | +11.89 (+7.93 to +16.15) | 15 of 15 | Clear help, with hindsight. Fits margins best |
+| `players-played-full` | +8.05 (+5.98 to +10.26) | +13.24 (+7.73 to +19.10) | 15 of 15 | Clear help, with hindsight |
+| `players-played-more` | +6.40 (+3.83 to +9.19) | +12.54 (+5.75 to +19.64) | 13 of 15 | Too much |
+| `players-listed-third` | +3.04 (+2.40 to +3.68) | +5.25 (+3.55 to +7.03) | 15 of 15 | Help, with hindsight |
+| `players-listed-two-thirds` | +4.22 (+3.00 to +5.46) | +8.06 (+4.79 to +11.47) | 14 of 15 | Help, with hindsight |
+| `players-listed-full` | +3.85 (+2.10 to +5.65) | +8.81 (+4.09 to +13.67) | 12 of 15 | Help, with hindsight |
+| `players-listed-more` | +2.34 (+0.19 to +4.61) | +8.03 (+2.08 to +14.11) | 11 of 15 | Too much |
+| `players-last-third` | +3.18 (+2.40 to +3.99) | +3.91 (+1.98 to +5.96) | 14 of 15 | **Clear help, no hindsight** |
+| `players-last-two-thirds` | +3.52 (+2.02 to +5.07) | +4.56 (+0.87 to +8.53) | 13 of 15 | **Clear help, no hindsight.** The best of these |
+| `players-last-full` | +1.72 (-0.42 to +3.88) | +2.86 (-2.45 to +8.50) | 10 of 15 | Null |
+| `players-last-more` | -1.42 (-4.05 to +1.26) | -0.16 (-6.96 to +6.88) | 7 of 15 | Null |
+| `players-last-three-third` | +2.23 (+1.64 to +2.82) | +2.46 (+1.04 to +3.98) | 14 of 15 | Help, less than `last` |
+| `players-last-three-two-thirds` | +2.70 (+1.58 to +3.82) | +3.07 (+0.31 to +5.95) | 14 of 15 | Help, less than `last` |
+| `players-last-three-full` | +1.78 (+0.17 to +3.41) | +2.25 (-1.75 to +6.40) | 12 of 15 | Small help |
+| `players-last-three-more` | -0.14 (-2.18 to +1.97) | +0.46 (-4.48 to +5.63) | 8 of 15 | Null |
+| `players-played-no-deep-bench` | +5.41 (+2.93 to +8.00) | +11.55 (+5.41 to +18.17) | 11 of 15 | Worse than counting anyone who usually plays 10 minutes |
+| `players-played-everyone` | +8.53 (+6.47 to +10.68) | +12.39 (+6.94 to +18.18) | 15 of 15 | Like 10 minutes, but deep reserves can leak a blowout |
+| `players-played-trust-sooner` | +7.77 (+5.65 to +10.05) | +12.97 (+7.17 to +19.06) | 14 of 15 | No real difference |
+| `players-played-trust-later` | +8.37 (+6.38 to +10.48) | +13.47 (+8.33 to +19.06) | 15 of 15 | No real difference |
+| `players-played-longer-memory` | +7.79 (+5.72 to +9.97) | +13.14 (+7.62 to +18.92) | 15 of 15 | No real difference |
+| `players-played-shorter-memory` | +7.75 (+5.77 to +9.88) | +12.68 (+7.54 to +18.47) | 14 of 15 | No real difference |
+
+**How fast the stats go stale.** These know who played, at the two-thirds size, but learn skill and usual minutes only now and then, as if we bought the stats that rarely. Compare them with `players-played-two-thirds`.
+
+| Name | Stats learned | Gain, 2008-2022 | Gain, 2020-2022 | Seasons better |
+|---|---|---|---|---|
+| `stale-month` | Every 30 days | +7.49 (+5.89 to +9.02) | +11.98 (+7.95 to +16.31) | 15 of 15 |
+| `stale-two-months` | Every 60 days | +7.37 (+5.72 to +8.96) | +11.53 (+7.45 to +15.87) | 14 of 15 |
+| `stale-three-months` | Every 90 days | +7.33 (+5.70 to +8.94) | +11.01 (+6.92 to +15.44) | 14 of 15 |
+| `stale-yearly` | Each summer | +7.96 (+6.35 to +9.63) | +11.38 (+7.27 to +15.74) | 15 of 15 |
+
+Stale stats cost at most 0.6, and once a year did as well as daily. Players with no stats yet, such as rookies, count for nothing until the next update. This still needs to know who is playing today.
+
+**What this says:** knowing the players helps more than any tweak to scores did. A live model that reads the injury list should land between `last` and `played`. The past injury lists needed to test that fairly are not in our plan.
+
+**The data is sound.** In all 20 seasons from 2003 to 2022, both teams had stats in every game, and player points matched the final score for at least 99.5% of teams. Before 2003, the weak spot is 1985, where 87% matched.
+
+**What the score-based ideas say:** scores alone have little left to give. Almost everything we added on top was null.
 
 ## Traps in the data
 
@@ -111,8 +160,8 @@ On 2023-2026, log loss was 0.6138, against 0.6865 for the home win rate.
 
 ## Not tried yet
 
-- **Injuries and rest.** A missing star is probably the biggest thing the model does not know. BALLDONTLIE's paid plan lists current injuries. Testing this fairly needs a record of who was known to be out before each past game.
-- **Ratings built from players,** so that trades, signings, and the draft count at once.
+- **Injuries and rest.** A missing star is probably the biggest thing the model does not know. The live model needs a source for who is out today. BALLDONTLIE's paid plan has one. Testing this fairly needs a record of who was known to be out before each past game.
+- **Better measures of a player** than Game Score, which mostly sees offense.
 - **Separate offense and defense ratings.**
 - **Scores without overtime.** A game that went to overtime was close, whatever the final margin says.
 - **Travel distance.**

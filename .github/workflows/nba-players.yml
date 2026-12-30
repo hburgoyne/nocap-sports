@@ -1,0 +1,31 @@
+name: NBA player test
+
+# Runs by hand, on the player stats in our archive, so it needs no data plan.
+on:
+  workflow_dispatch:
+    inputs:
+      ideas:
+        description: Ideas in experiments/run.py whose names start with these words
+        default: players stale
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      - run: python scripts/archive.py restore nba
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      - run: python experiments/run.py nba $IDEAS
+        env:
+          IDEAS: ${{ inputs.ideas }}

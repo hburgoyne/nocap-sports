@@ -13,18 +13,23 @@ import urllib.parse
 import urllib.request
 
 URL = "https://api.balldontlie.io"
-WAIT = 12.5  # seconds between requests: the free plan allows five a minute
+WAIT = 60 / float(os.environ.get("BALLDONTLIE_PER_MINUTE", 4.8))  # seconds between requests: the free plan allows five a minute
 
 
 def fetch_season(path, season):
     """Every game of a season, played or not, 100 to a request. The source names seasons for the year they start."""
-    games, cursor = [], None
+    return fetch_all(path, {"seasons[]": season})
+
+
+def fetch_all(path, query=()):
+    """Every row that matches a query."""
+    rows, cursor = [], None
     while True:
-        page = _get(path, {"seasons[]": season, "per_page": 100, **({"cursor": cursor} if cursor else {})})
-        games += page["data"]
+        page = _get(path, {**dict(query), "per_page": 100, **({"cursor": cursor} if cursor else {})})
+        rows += page["data"]
         cursor = page["meta"].get("next_cursor")
         if not cursor:
-            return games
+            return rows
 
 
 def _get(path, query, tries=6):
