@@ -2,6 +2,8 @@
 
 Record every source here before using it: what it is, its license, and any credit it requires.
 
+We keep a private copy of every file our models have read ([why](../HANDOFF.md#the-archive-of-inputs)). The terms of both private sources, BALLDONTLIE and CollegeBasketballData.com, allow this, even after a plan ends (read 2026-12-30).
+
 ## In use
 
 ### Retrosheet
