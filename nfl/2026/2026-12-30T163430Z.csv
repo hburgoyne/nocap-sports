@@ -1,0 +1,4 @@
+saved_at,game_id,starts_at,home,away,neutral_site,model,version,home_win_probability,low_80,high_80,results_through
+2026-12-30T16:34:30+00:00,2026_17_BAL_CIN,2027-01-01T01:15:00Z,cincinnati-bengals,baltimore-ravens,False,nfl-home-rate,0.1.0,0.54545,,,2026-12-28
+2026-12-30T16:34:30+00:00,2026_17_BAL_CIN,2027-01-01T01:15:00Z,cincinnati-bengals,baltimore-ravens,False,nfl-injury-ratings,0.1.0,0.77686,0.61679,0.88278,2026-12-28
+2026-12-30T16:34:30+00:00,2026_17_BAL_CIN,2027-01-01T01:15:00Z,cincinnati-bengals,baltimore-ravens,False,nfl-team-ratings,0.1.0,0.69309,0.48030,0.84658,2026-12-28

@@ -21,6 +21,13 @@ Predictions saved before each game, and scored after it.
 | `nba-home-rate` | 0.1.0 | baseline | No Cap | 13 | 0.6394 | 76.9% |
 | `nba-team-ratings` | 0.1.0 | primary | No Cap | 13 | 0.4461 | 76.9% |
 
+## NFL, 2026-27
+
+**0 games scored, 0 missed.** Updated 2026-12-30. Details: [nfl/summary.json](nfl/summary.json).
+
+| Model | Version | Status | Author | Games | Log loss | Accuracy |
+|---|---|---|---|---|---|---|
+
 Lower log loss is better, and it is the main measure. Compare models only on the same games: each `summary.json` has the baseline's score on each model's games, and the margin of error. A few hundred games can still mislead.
 
 ## Rules
@@ -35,4 +42,4 @@ Lower log loss is better, and it is the main measure. Compare models only on the
 - Only college games between two Division I teams count.
 - Baseball predictions are saved without the starting pitchers, because we have no source that names them in time.
 
-Code: [nocap-sports](https://github.com/hburgoyne/nocap-sports). Data provided by CollegeBasketballData.com. NBA results from BALLDONTLIE.
+Code: [nocap-sports](https://github.com/hburgoyne/nocap-sports). Data provided by CollegeBasketballData.com. NBA results from BALLDONTLIE. NFL data from nflverse, CC BY 4.0.
