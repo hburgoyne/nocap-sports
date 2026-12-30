@@ -2,7 +2,7 @@
 
 Where the project stands and why, for whoever picks it up next. [AGENTS.md](AGENTS.md) covers setup and rules. Update this file whenever something here stops being true.
 
-**Last updated:** 2026-12-29
+**Last updated:** 2026-12-30
 
 ## Where things stand
 
@@ -38,6 +38,8 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 | `.github/workflows/keep-database.yml` | Calls the database twice a week, because free Supabase projects pause when quiet |
 | `api/index.py`, `vercel.json` | Serve those tools at `/mcp` |
 | `server.json` | The listing in the public MCP registry |
+| `scripts/archive.py` | Keeps a private copy of every file the models have read, and brings any day's copy back |
+| `.github/workflows/archive.yml` | Run by hand: archives what the daily job does not download, then restores everything as a check |
 | `scripts/tune.py` | Chooses rating settings on 2005-2014 only |
 | `scripts/backtest.py` | Runs the test and writes `nocap/models/` |
 | `scripts/league.py` | Tests a football or basketball league, and writes its daily ratings |
@@ -64,6 +66,15 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 - **Agents ask before sending feedback.** We never ask them to send it on their own, because that would look like an attack and would share a user's business without permission. In a test on 2026-12-26, all 7 agents whose task we could not fully handle offered to send feedback and asked first, and none of the other 3 offered.
 - **Every franchise keeps one id.** Oakland's history is under `ATH`, for example.
 
+### The archive of inputs
+
+- **Every input is kept, as it was on the day we used it.** Sources revise their files, and a past day's injury report or roster cannot be downloaded again. Each daily job saves what changed to `inputs`, a private Supabase bucket. `scripts/archive.py restore nfl --as-of 2027-01-10T12:00Z` brings back that moment.
+- **Files, not tables,** because a rerun needs exact copies, and the free plan has more room for them (1 GB, against 500 MB).
+- **The public key cannot see it.** The bucket has no access rules, so only `SUPABASE_SECRET_KEY`, a GitHub secret, opens it. That key can also read signups and feedback, so give it only to the archive steps, and never to a step that runs contributed code.
+- **Watch the size.** All seasons to date take well under 100 MB, but the files that change each day add up to a few hundred MB a year. The job prints the total. The NFL's depth charts are saved weekly, because they are large and date every row.
+- **Past days before 2026-12-30 are not there.** For those we have the files as they stood on the first run.
+- **New sources:** save the file under `data/raw/<league>/` and the daily job archives it. Check first that the terms allow keeping a private copy.
+
 ### Registry listing
 
 - **`server.json` is the listing.** Descriptions are capped at 100 characters, so the longer pitch lives in the server's instructions, the README, and `llms.txt`.
@@ -82,7 +93,7 @@ Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in
 - **Missing regulars were null in practice and clear in the final check.** We kept them on the final check. See [the log](experiments/nfl.md), and judge them by the live record.
 - **The live model has to guess the starter.** It takes the top quarterback on the depth chart who is not ruled out. A user can name another.
 - **`nfl-team-ratings` runs only as a comparison,** so the live record shows what the news is worth.
-- **Nothing is cached between runs.** The data is open and downloads in a minute or two.
+- **Nothing is cached between runs,** only archived. The data is open and downloads in a minute or two.
 - **Final injury reports come out two days before most games.** Until then, `missing_inputs` says so and only the reserve list counts.
 
 ### NBA

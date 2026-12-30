@@ -38,14 +38,21 @@ def nfl(data, seasons):
     })
 
 
+def lines_file(season):
+    from nocap.cbb import data
+
+    path = data.RAW / f"{season}-lines.json"
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data.fetch_season(season, "lines", "gameId")))
+    return path
+
+
 def cbb(data, seasons):
     """The average over every bookmaker listed for a game."""
     rows = []
     for season in seasons:
-        path = data.RAW / f"{season}-lines.json"
-        if not path.exists():
-            path.write_text(json.dumps(data.fetch_season(season, "lines", "gameId")))
-        for game in json.loads(path.read_text()):
+        for game in json.loads(lines_file(season).read_text()):
             rows += [{"startDate": game["startDate"], "home": game["homeTeamId"], "away": game["awayTeamId"],
                       "h": line.get("homeMoneyline"), "a": line.get("awayMoneyline")} for line in game["lines"] or ()]
     lines = pd.DataFrame(rows)
@@ -61,18 +68,22 @@ STUDY = "https://data.mendeley.com/public-files/datasets/5mygfmbjsj/files/{}/fil
 STUDY_FILES = {"mlb": "190d8c3b-d958-450c-a18e-fafbe27f0f28", "nba": "2bb08727-1d71-4cd4-ae62-c52476141ac7"}
 
 
+def closing_file(league):
+    path = Path(__file__).resolve().parents[1] / "data" / "raw" / league / "closing.csv"
+    if not path.exists():
+        request = urllib.request.Request(STUDY.format(STUDY_FILES[league]), headers={"User-Agent": "nocap-sports"})
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(urllib.request.urlopen(request, timeout=60).read())
+    return path
+
+
 def study(league, games):
     """Closing chances from Edward Glush's study for Bet Better, by game. CC BY 4.0, doi.org/10.17632/5mygfmbjsj.1.
 
     Its dates are in universal time, so a night game can be listed a day late. The
     final score settles which game of a series each row is.
     """
-    path = Path(__file__).resolve().parents[1] / "data" / "raw" / league / "closing.csv"
-    if not path.exists():
-        request = urllib.request.Request(STUDY.format(STUDY_FILES[league]), headers={"User-Agent": "nocap-sports"})
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_bytes(urllib.request.urlopen(request, timeout=60).read())
-    odds = pd.read_csv(path).replace({"Los Angeles Clippers": "LA Clippers"})
+    odds = pd.read_csv(closing_file(league)).replace({"Los Angeles Clippers": "LA Clippers"})
     odds["dated"] = pd.to_datetime(odds["date_utc"])
     odds = odds.rename(columns={"home_no_vig_close_prob": "closing"})
     key = ["home_team", "away_team", "home_score", "away_score"]

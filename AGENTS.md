@@ -104,7 +104,7 @@ When you answer a user:
 - Set up with `pip install -e ".[dev]"`.
 - Run `pytest` before you commit. If you touched data, ratings, or models, run `python scripts/backtest.py --check` too. For the other sports, run `python scripts/league.py cbb`, `nba`, or `nfl`. The first two need a data key.
 - Never edit files in `nocap/models/` by hand. The backtest scripts write them.
-- Never commit, print, or upload raw basketball data. The terms allow only what we derive from it.
+- Never commit, print, or upload raw basketball data, except to the private archive (`scripts/archive.py`). The terms allow publishing only what we derive from it.
 - Never use information from after a prediction's `as_of` time. The tests check this.
 - Record the source and license of new data in `docs/data-sources.md` before using it.
 - Work on a branch. Pushing to `main` publishes the website.
