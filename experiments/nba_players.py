@@ -24,11 +24,15 @@ def download(seasons):
     for season in seasons:
         path = data.RAW / f"{season}-stats.json"
         if not path.exists():
-            rows = balldontlie.fetch_season("v1/stats", season - 1)
-            path.write_text(json.dumps([
-                [r["game"]["id"], r["team"]["id"], r["player"]["id"], minutes(r["min"]), *(r[c] or 0 for c in COUNTS)]
-                for r in rows if r.get("player") and r.get("team")
-            ]))
+            rows = [r for r in balldontlie.fetch_season("v1/stats", season - 1) if r.get("player") and r.get("team")]
+            path.write_text(json.dumps([  # everything but the details of the game, team, and player, which repeat
+                {k: v["id"] if isinstance(v, dict) else v for k, v in r.items()} for r in rows
+            ], separators=(",", ":")))
+    # Names, positions, heights, and draft years. The injury list is only today's.
+    for name, source in (("players", "v1/players"), ("injuries-today", "v1/player_injuries")):
+        path = data.RAW / f"{name}.json"
+        if not path.exists():
+            path.write_text(json.dumps(balldontlie.fetch_all(source)))
 
 
 def minutes(played):
@@ -38,24 +42,27 @@ def minutes(played):
 
 
 def read(season):
-    """One row per player per game, for players who got on the court."""
+    """One row per player per game. From 1997 the source also lists players who dressed but did not play."""
     rows = json.loads((data.RAW / f"{season}-stats.json").read_text())
-    table = pd.DataFrame(rows, columns=["game", "team", "player", "min", *COUNTS]).drop_duplicates(["game", "player"])
+    table = pd.DataFrame(rows)[["game", "team", "player", "min", *COUNTS]].drop_duplicates(["game", "player"])
+    table["min"] = table["min"].map(minutes)
+    table[COUNTS] = table[COUNTS].fillna(0).astype(float)
     # Hollinger's Game Score, a published summary of a box score.
     table["score"] = (
         table["pts"] + 0.4 * table["fgm"] - 0.7 * table["fga"] - 0.4 * (table["fta"] - table["ftm"]) + 0.7 * table["oreb"]
         + 0.3 * table["dreb"] + table["stl"] + 0.7 * table["ast"] + 0.7 * table["blk"] - 0.4 * table["pf"] - table["turnover"]
     )
-    return table[table["min"] > 0]
+    return table
 
 
-def news(games, who=0, worth=0.15, spare=0.7, prior=400, memory=0.995, rotation=10, recent=0.9):
+def news(games, who="played", worth=0.15, spare=0.7, prior=400, memory=0.995, rotation=10, recent=0.9):
     """Points each side's lineup is worth above spare players, before every game.
 
     Skill and usual minutes come only from earlier days. Who is in the lineup:
 
-    who: 0 uses the players who got into this game. That is HINDSIGHT: some are ruled
-    out in public hours before, but not all. 1 uses whoever played the team's last
+    who: "played" uses the players who got into this game. That is HINDSIGHT.
+    "listed" adds those who dressed and sat, so it is nearer what is public by
+    tip-off, though not the night before. 1 uses whoever played the team's last
     game, which needs no hindsight. 3 uses anyone from its last three.
     worth: points for each minute of a player twice as good as average, over an average one.
     spare: how good a spare player is, against an average one.
@@ -73,7 +80,10 @@ def news(games, who=0, worth=0.15, spare=0.7, prior=400, memory=0.995, rotation=
     score, played, often, lineups = defaultdict(float), defaultdict(float), {}, defaultdict(list)
 
     def lineup(game, team):
-        names = {p for p, _, _ in box.get((game, team), ())} if who == 0 else {p for past in lineups[team][-who:] for p in past}
+        if isinstance(who, int):
+            names = {p for past in lineups[team][-who:] for p in past}
+        else:
+            names = {p for p, m, _ in box.get((game, team), ()) if m > 0 or who == "listed"}
         known = [(often[p], (score[p] + prior * spare) / (played[p] + prior) - spare) for p in names if p in often and often[p] >= rotation]
         total = sum(m for m, _ in known)
         # Teammates cover for a missing player, up to a point. Spare players take the rest.
@@ -87,12 +97,13 @@ def news(games, who=0, worth=0.15, spare=0.7, prior=400, memory=0.995, rotation=
             rows[i] = lineup(game, home), lineup(game, away)
         for _, game, home, away in today:
             for team in (home, away):
-                for p, m, s in box.get((game, team), ()):
+                on_court = [row for row in box.get((game, team), ()) if row[1] > 0]
+                for p, m, s in on_court:
                     score[p] = memory * score[p] + s / average
                     played[p] = memory * played[p] + m
                     often[p] = recent * often.get(p, m) + (1 - recent) * m
-                if (game, team) in box:
-                    lineups[team].append([p for p, _, _ in box[game, team]])
+                if on_court:
+                    lineups[team].append([p for p, _, _ in on_court])
     return pd.DataFrame.from_dict(rows, orient="index", columns=["home_news", "away_news"]).loc[games.index]
 
 
@@ -102,7 +113,8 @@ def check(seasons):
     for season in seasons:
         games, _, _ = data.load([season])
         sides = pd.concat([games[["id", s, f"{s}_points"]].set_axis(["game", "team", "final"], axis=1) for s in ("home", "away")])
-        teams = read(season).groupby(["game", "team"]).agg(pts=("pts", "sum"), min=("min", "sum"), players=("player", "size"))
+        box = read(season)
+        teams = box[box["min"] > 0].groupby(["game", "team"]).agg(pts=("pts", "sum"), min=("min", "sum"), players=("player", "size"))
         sides = sides.merge(teams, on=["game", "team"], how="left")
         both = sides.groupby("game")["pts"].count().eq(2).mean()
         print(f"| {season} | {len(games):,} | {both:.1%} | {(sides['pts'] == sides['final']).mean():.1%} "

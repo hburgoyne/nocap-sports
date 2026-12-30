@@ -85,8 +85,8 @@ def ideas(league, settings):
         "trades-more": ({"deadline": 8}, {}),
         "rest-advantage": ({}, {"extra": lambda g, r: (lambda h, a: (h.clip(upper=4) - a.clip(upper=4)) / 4)(*rest(g))}),
         "third-game-in-four-nights": ({}, {"extra": lambda g, r: (lambda h, a: h - a)(*busy(g))}),
-        # Who plays. "played" knows who got into the game, which is hindsight. "last" does not.
-        **{f"players-{name}-{size}": lineup(who=who, worth=worth) for name, who in (("played", 0), ("last", 1), ("last-three", 3))
+        # Who plays. "played" and "listed" know this game's box score, which is hindsight. "last" does not.
+        **{f"players-{name}-{size}": lineup(who=who, worth=worth) for name, who in (("played", "played"), ("listed", "listed"), ("last", 1), ("last-three", 3))
            for size, worth in (("third", 0.05), ("two-thirds", 0.10), ("full", 0.15), ("more", 0.20))},
         "players-played-no-deep-bench": lineup(rotation=18),
         "players-played-everyone": lineup(rotation=0),

@@ -19,7 +19,7 @@ def games(monkeypatch, tmp_path):
     monkeypatch.setattr(nba_players.data, "RAW", tmp_path)
 
     def row(game, team, player, points):
-        return [game, team, player, 30.0, points, *[0] * (len(nba_players.COUNTS) - 1)]
+        return {**dict.fromkeys(nba_players.COUNTS), "game": game, "team": team, "player": player, "min": "30:00", "pts": points}
 
     rows = []
     for game in (1, 2, 3, 4):
@@ -29,7 +29,7 @@ def games(monkeypatch, tmp_path):
 
 
 def test_a_missing_star_costs_points_only_once_it_is_known(games):
-    hindsight = nba_players.news(games, who=0)["home_news"].tolist()
+    hindsight = nba_players.news(games, who="played")["home_news"].tolist()
     assert hindsight[0] == 0  # nobody has a history yet
     assert hindsight[2] < hindsight[1] < hindsight[3]
     last = nba_players.news(games, who=1)["home_news"].tolist()
@@ -39,13 +39,10 @@ def test_a_missing_star_costs_points_only_once_it_is_known(games):
 def test_a_game_does_not_change_its_own_news(games):
     before = nba_players.news(games, who=1)
     path = nba_players.data.RAW / "2010-stats.json"
-    rows = [r if r[0] != 4 else [*r[:4], 0, *r[5:]] for r in json.loads(path.read_text())]
-    usual = sum(r[4] for r in json.loads(path.read_text())) / sum(r[4] for r in rows)
-    path.write_text(json.dumps(rows))
+    path.write_text(json.dumps([r if r["game"] != 4 else r | {"pts": 1} for r in json.loads(path.read_text())]))
     # The first season has no earlier one to set the league average, so only the scale may move.
     after = nba_players.news(games, who=1)
     assert (before["home_news"] > before["away_news"]).tolist() == (after["home_news"] > after["away_news"]).tolist()
-    assert usual > 1
 
 
 def test_minutes():
