@@ -1,8 +1,12 @@
 name: NBA player test
 
-# Runs by hand. It needs the paid data plan, and stops if the key cannot read player stats.
+# Runs by hand, on the player stats in our archive, so it needs no data plan.
 on:
   workflow_dispatch:
+    inputs:
+      ideas:
+        description: Ideas in experiments/run.py whose names start with these words
+        default: players stale
 
 permissions:
   contents: read
@@ -10,21 +14,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 350
-    strategy:
-      max-parallel: 1 # they share one rate limit, and each adds to the last one's cache
-      matrix:
-        include:
-          - { first: 2003, last: 2022, test: true }
-          # Not for this test. The plan may lapse, so keep what later work could use.
-          - { first: 2023, last: 2027 }
-          - { first: 1980, last: 2002 }
-    defaults:
-      run:
-        shell: bash # so that a failure before a pipe stops the job
-    env:
-      BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
-      BALLDONTLIE_PER_MINUTE: 55
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,23 +23,9 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -e ".[dev]"
-      # Raw data is encrypted because other people's workflows can read caches.
-      - uses: actions/cache/restore@v4
-        with:
-          path: past.enc
-          key: nba-players-${{ github.run_id }}-${{ matrix.first }}
-          restore-keys: |
-            nba-players-
-            nba-past-
-      - if: hashFiles('past.enc') != ''
-        run: openssl enc -d -aes-256-cbc -pbkdf2 -pass env:BALLDONTLIE_API_KEY -in past.enc | tar xz
-      - run: python experiments/nba_players.py ${{ matrix.first }} ${{ matrix.last }} | tee -a "$GITHUB_STEP_SUMMARY"
-      - if: matrix.test
-        run: python experiments/run.py nba players | tee -a "$GITHUB_STEP_SUMMARY"
-      - if: ${{ !cancelled() && hashFiles('data/raw/nba/*-stats.json') != '' }} # keep what a failed run got
-        run: tar cz data/raw/nba | openssl enc -aes-256-cbc -pbkdf2 -pass env:BALLDONTLIE_API_KEY -out past.enc
-      - if: ${{ !cancelled() && hashFiles('data/raw/nba/*-stats.json') != '' }}
-        uses: actions/cache/save@v4
-        with:
-          path: past.enc
-          key: nba-players-${{ github.run_id }}-${{ matrix.first }}
+      - run: python scripts/archive.py restore nba
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      - run: python experiments/run.py nba $IDEAS
+        env:
+          IDEAS: ${{ inputs.ideas }}

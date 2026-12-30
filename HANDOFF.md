@@ -100,6 +100,7 @@ Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in
 
 - **Fitted on five seasons, not ten,** because home advantage has been shrinking.
 - **The first run needs over an hour.** The free data plan allows five requests a minute. After that, past seasons come from an encrypted cache and a run takes a few minutes.
+- **Player stats for 1980 to December 2026 are in the archive,** from a paid plan we may not keep. No live model reads them. `experiments/nba_players.py` does. To update a season, delete its `-stats.json` and run that script with a paid key. `BALLDONTLIE_PER_MINUTE` sets the plan's rate.
 - **Neutral sites are not in the data.** `nocap/nba/data.py` corrects only the ones we are sure of.
 
 ### College basketball
@@ -142,5 +143,5 @@ If this is skipped, the baseball job stops with an error in March, and 2028 pred
 ## Next steps, in order
 
 1. **Being found.** Agents that tried the server used it well, but one from outside Anthropic said it would never have found it alone. Get the public MCP registry listing live (see [Registry listing](#registry-listing)), then look at the directories that copy from it.
-2. **Better models.** The best untried ideas are at the end of each [experiment log](experiments/). For college, start with box scores. For the NBA, start with injuries, which were worth a lot in the NFL but need a paid source.
+2. **Better models.** The best untried ideas are at the end of each [experiment log](experiments/). For college, start with box scores. For the NBA, add who is playing: past seasons say it helps clearly ([log](experiments/nba.md#who-is-playing)). The live model still needs a daily source for injuries.
 3. **A second question type,** such as runs scored, to try the `count` format on a real model.

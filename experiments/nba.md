@@ -2,7 +2,7 @@
 
 Every idea we tried for the NBA model, including the ones that failed. Read this before you test an idea, and add yours when you are done, whatever it found.
 
-**Last run:** 2026-12-28, on `nba-team-ratings` 0.1.0.
+**Last run:** 2026-12-30, on `nba-team-ratings` 0.1.0.
 
 ## How we test an idea
 
@@ -17,7 +17,7 @@ We started from the college model's design. A search over about 150 combinations
 python experiments/run.py nba rest     # rerun any idea whose name starts with "rest"
 ```
 
-This needs a free [BALLDONTLIE](https://www.balldontlie.io) key, saved as `BALLDONTLIE_API_KEY`. The first download takes over an hour, because the free plan allows five requests a minute.
+This needs a free [BALLDONTLIE](https://www.balldontlie.io) key, saved as `BALLDONTLIE_API_KEY`. The first download takes over an hour, because the free plan allows five requests a minute. The `players` and `stale` ideas need player stats, which are in our private archive: run the "NBA player test" workflow.
 
 ## The final check
 
@@ -148,7 +148,7 @@ Stale stats cost at most 0.6, and once a year did as well as daily. Players with
 
 **What this says:** knowing the players helps more than any tweak to scores did. A live model that reads the injury list should land between `last` and `played`. The past injury lists needed to test that fairly are not in our plan.
 
-**The data is sound.** In all 20 seasons from 2003 to 2022, both teams had stats in every game, and player points matched the final score for at least 99.5% of teams.
+**The data is sound.** In all 20 seasons from 2003 to 2022, both teams had stats in every game, and player points matched the final score for at least 99.5% of teams. Before 2003, the weak spot is 1985, where 87% matched.
 
 **What the score-based ideas say:** scores alone have little left to give. Almost everything we added on top was null.
 
@@ -160,8 +160,8 @@ Stale stats cost at most 0.6, and once a year did as well as daily. Players with
 
 ## Not tried yet
 
-- **Injuries and rest.** A missing star is probably the biggest thing the model does not know. BALLDONTLIE's paid plan lists current injuries. Testing this fairly needs a record of who was known to be out before each past game.
-- **Ratings built from players,** so that trades, signings, and the draft count at once.
+- **Injuries and rest.** A missing star is probably the biggest thing the model does not know. The live model needs a source for who is out today. BALLDONTLIE's paid plan has one. Testing this fairly needs a record of who was known to be out before each past game.
+- **Better measures of a player** than Game Score, which mostly sees offense.
 - **Separate offense and defense ratings.**
 - **Scores without overtime.** A game that went to overtime was close, whatever the final margin says.
 - **Travel distance.**
