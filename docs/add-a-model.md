@@ -80,7 +80,7 @@ Include your file, the files the final test wrote, and a section in [experiments
 - it uses nothing from after each prediction
 - it is short enough to review, and you agree to the MIT License
 
-After that, it predicts every game each morning. To improve it, change `version` in the same file. The new version gets its own row, and the old scores stay.
+After that, it predicts every game each morning, in a job that cannot write to this repo. To improve it, change `version` in the same file. The new version gets its own row, and the old scores stay.
 
 **No better model? Send the log anyway.** A pull request that only adds failed ideas is welcome.
 

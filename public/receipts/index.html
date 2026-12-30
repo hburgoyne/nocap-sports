@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Receipts | No Cap</title>
 <meta name="description" content="Test scores for every No Cap model.">
+<meta property="og:title" content="No Cap: receipts">
+<meta property="og:description" content="Test scores for every No Cap model, compared with betting odds, and what did not work.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nocap.tools/receipts/">
+<meta property="og:image" content="https://nocap.tools/card.png">
+<meta property="og:image:alt" content="No Cap: open sports models for AI agents. One answer with its range.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1f4d36">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧢</text></svg>">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="For agents">
@@ -17,48 +24,48 @@
   <div class="wrap bar"><a class="name" href="/">🧢 No Cap</a><nav><a href="/how-it-works/">How it works</a><a href="/receipts/" aria-current="page">Receipts</a><a href="https://github.com/hburgoyne/nocap-sports">GitHub</a></nav></div>
   <div class="wrap title">
     <h1>Receipts</h1>
-    <p>How each model scored on past seasons, using only what was known before each game.</p>
+    <p>How each model scored on past seasons, predicting each day from earlier results.</p>
   </div>
 </header>
 <main class="wrap">
   <section>
     <h2>Test scores</h2>
-    <p>Log loss measures how far the probabilities were from what happened. Lower is better, within a sport.</p>
+    <p>Log loss measures how far the probabilities were from what happened. Lower is better, within a sport. These are seasons we did not use to choose settings.</p>
     <div class="pair">
       <div>
-        <h3>Men’s college basketball, 59,836 games</h3>
+        <h3>Men’s college basketball, 2024–26</h3>
         <table>
           <thead><tr><th scope="col">Model</th><th scope="col">Log loss</th></tr></thead>
           <tbody>
-            <tr class="best"><td>Team ratings with transfers</td><td>0.5254</td></tr>
-            <tr><td>Team ratings</td><td>0.5280</td></tr>
-            <tr><td>Home team rate (baseline)</td><td>0.6547</td></tr>
+            <tr class="best"><td>Team ratings with transfers</td><td>0.5269</td></tr>
+            <tr><td>Team ratings</td><td>0.5308</td></tr>
+            <tr><td>Home team rate (baseline)</td><td>0.6549</td></tr>
           </tbody>
         </table>
       </div>
       <div>
-        <h3>NBA, 14,164 games</h3>
+        <h3>NBA, 2023–26</h3>
         <table>
           <thead><tr><th scope="col">Model</th><th scope="col">Log loss</th></tr></thead>
           <tbody>
-            <tr class="best"><td>Team ratings</td><td>0.6167</td></tr>
-            <tr><td>Home team rate (baseline)</td><td>0.6842</td></tr>
+            <tr class="best"><td>Team ratings</td><td>0.6138</td></tr>
+            <tr><td>Home team rate (baseline)</td><td>0.6865</td></tr>
           </tbody>
         </table>
       </div>
       <div>
-        <h3>NFL, 4,587 games</h3>
+        <h3>NFL, 2022–26</h3>
         <table>
           <thead><tr><th scope="col">Model</th><th scope="col">Log loss</th></tr></thead>
           <tbody>
-            <tr class="best"><td>Team ratings with quarterbacks and injuries</td><td>0.6190</td></tr>
-            <tr><td>Team ratings</td><td>0.6293</td></tr>
-            <tr><td>Home team rate (baseline)</td><td>0.6868</td></tr>
+            <tr class="best"><td>Team ratings with quarterbacks and injuries</td><td>0.6202</td></tr>
+            <tr><td>Team ratings</td><td>0.6323</td></tr>
+            <tr><td>Home team rate (baseline)</td><td>0.6886</td></tr>
           </tbody>
         </table>
       </div>
       <div>
-        <h3>Major League Baseball, 27,621 games</h3>
+        <h3>Major League Baseball, 2015–26</h3>
         <table>
           <thead><tr><th scope="col">Model</th><th scope="col">Log loss</th></tr></thead>
           <tbody>
@@ -71,7 +78,7 @@
       </div>
     </div>
     <p>See every season for <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/cbb-results.json">college basketball</a>, the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/nba-results.json">NBA</a>, the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/nfl-results.json">NFL</a>, and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/mlb-results.json">baseball</a>, and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/evaluation.md">how we test</a>.</p>
-    <p class="note">The NFL and baseball tests used the quarterbacks and pitchers who actually started. Announced starters sometimes change.</p>
+    <p><strong>Two kinds of hindsight could flatter these scores.</strong> The NFL and baseball tests used the quarterbacks and pitchers who actually started, and announced starters sometimes change. Past college rosters partly reveal who stayed healthy and eligible.</p>
   </section>
 
   <section>
@@ -97,7 +104,7 @@
 
   <section>
     <h2>Live record</h2>
-    <p>We save predictions before each game, then score them. Saved predictions are never edited.</p>
+    <p>We save predictions before each game, then score them. Saved predictions are never edited. The record began on December 27, 2026, and is still too short to judge a model by.</p>
     <p><a href="https://github.com/hburgoyne/nocap-sports/tree/record">See the live record</a></p>
   </section>
 

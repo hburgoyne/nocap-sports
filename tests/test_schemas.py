@@ -85,8 +85,11 @@ def test_cards_link_to_a_real_experiment_log():
 def test_page_shows_the_published_scores(page):
     text = (ROOT / page).read_text(encoding="utf-8")
     ours = [path for path in CARDS if load(path)["author"]["name"] == "No Cap"]
-    for path in ours:
-        assert f"{load(path)['evaluation']['score']:.4f}" in text
+    for card in map(load, ours):
+        results = load(ROOT / card["evaluation"]["details"])["models"][card["id"]]
+        unseen = results.get("unseen_seasons", results["overall"])  # the fairer score leads on both pages
+        assert f"{unseen['log_loss']:.4f}" in text
+        assert page != "README.md" or f"{card['evaluation']['score']:.4f}" in text
 
 
 def test_rejects_bad_predictions():

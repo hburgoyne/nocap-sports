@@ -2,7 +2,8 @@
 
     python scripts/record.py cbb ratings/ record/
 
-Run it after `league.py LEAGUE --ratings`, which downloads the schedule.
+Run it after `league.py LEAGUE --ratings`, which downloads the schedule, and for
+college after contributed.py, which runs the contributed models.
 """
 
 import json
@@ -13,7 +14,6 @@ from pathlib import Path
 import pandas as pd
 from league import parts
 
-from nocap.catalog import runs_on
 from nocap.engine import record
 from nocap.mlb import daily, predictor as mlb
 
@@ -30,7 +30,7 @@ def main(league, ratings_folder, folder):
 
     runs = folder / league / str(season)
     runs.mkdir(parents=True, exist_ok=True)
-    contributed = contributed_models(data, season, now) if league == "cbb" else []
+    contributed = contributed_models(Path("contributed.csv")) if league == "cbb" else []
     upcoming = record.predict_upcoming(schedule, ratings, about.BASELINE, now, contributed, estimate)
     if len(upcoming):
         upcoming.to_csv(runs / f"{now:%Y-%m-%dT%H%M%SZ}.csv", index=False, float_format="%.5f")
@@ -49,16 +49,18 @@ def main(league, ratings_folder, folder):
           f"Scored {summary['games_scored']}, missed {summary['games_missed']}.")
 
 
-def contributed_models(data, season, now):
+def contributed_models(path):
+    """What contributed.py wrote, as (model id, version, function). Other people's code made it, so trust only the numbers."""
     from nocap.cbb import community
 
-    if not community.names():
+    if not path.exists():
         return []
-    history, found = data.load(range(data.FIRST_SEASON, season + 1)), []
-    for name in community.names():
-        card = community.card(name)
-        if card and runs_on(card["id"], now.date()):  # tested on past seasons, so it has earned a row
-            found.append((card["id"], card["version"], community.upcoming(name, season, *history)))
+    table, found = pd.read_csv(path), []
+    for card in filter(None, map(community.card, community.names())):
+        answers = table[table["model"] == card["id"]].drop_duplicates("game_id").set_index("game_id")[["p", "low", "high"]]
+        if len(answers):
+            found.append((card["id"], card["version"],
+                          lambda games, answers=answers: community.checked(answers.loc[games["id"]].to_numpy(), games)))
     return found
 
 

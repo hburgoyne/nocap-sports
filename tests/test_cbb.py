@@ -179,7 +179,7 @@ def test_range_depends_on_the_matchup_and_grows_with_time():
 @pytest.mark.parametrize("asked, school", [
     ("Miami", "miami"), ("Miami Ohio", "miami-oh"), ("Michigan St.", "michigan-state"),
     ("UNC", "north-carolina"), ("Saint Johns", "st-johns"), ("St. Mary's", "saint-marys"),
-    ("USC Upstate", "south-carolina-upstate"),
+    ("USC Upstate", "south-carolina-upstate"), ("University of Michigan", "michigan"),
 ])
 def test_school_names(asked, school):
     other = "Loyola Chicago"
@@ -218,7 +218,7 @@ def test_two_names_find_the_next_game_and_who_is_at_home():
     result = predict("USC", "Michigan", scheduled(), at=None)
     assert result["event"]["participants"][0]["id"] == "michigan"
     assert result["event"]["starts_at"].startswith("2026-12-29T14:00")
-    assert result["inputs"]["on_schedule"] and not result["warnings"] and not result["missing_inputs"]
+    assert result["inputs"]["on_schedule"] and not result["warnings"] and result["missing_inputs"] == ["injuries", "lineups"]
     assert predict("USC", "Michigan", scheduled(neutral=True), at=None)["inputs"]["neutral_site"]
 
 
@@ -235,10 +235,43 @@ def test_the_published_schedule_covers_the_next_week():
     assert not second["time_set"]
 
 
-def test_unscheduled_games_need_a_time():
-    with pytest.raises(ValueError, match="no game scheduled in the next 7 days"):
-        predict("USC", "Miami", scheduled(), at=None)
-    assert not predict("USC", "Miami", scheduled())["inputs"]["on_schedule"]
+def test_games_that_are_not_on_the_schedule_are_flagged():
+    made_up = predict("USC", "Miami", scheduled(), at=None)
+    assert made_up["warnings"][0].startswith("Not a real game") and not made_up["inputs"]["on_schedule"]
+    assert "not on the schedule" in predict("USC", "Miami", scheduled(), at="2026-12-29T14:00:00-05:00")["warnings"][0]
+    other_day = predict("Michigan", "USC", scheduled(), at="2026-12-31T14:00:00-05:00")["warnings"][0]
+    assert "not on the schedule" in other_day and "2026-12-29" in other_day
+    assert "no schedule for this date" in predict("USC", "Miami", scheduled())["warnings"][0]
+
+
+def test_one_moment_gives_one_answer_however_it_is_written():
+    eastern = predict("Michigan", "USC", scheduled(), at="2026-12-29T14:00:00-05:00")
+    assert predict("Michigan", "USC", scheduled(), at="2026-12-29T19:00:00Z") == eastern
+
+
+def test_the_schedule_corrects_a_wrong_time():
+    result = predict("Michigan", "USC", scheduled(), at="2026-12-29T19:00:00-05:00")
+    assert result["event"]["starts_at"].startswith("2026-12-29T14:00") and "2026-12-29 14:00" in result["warnings"][0]
+
+
+def test_a_game_under_way_is_refused():
+    late = datetime(2026, 12, 29, 20, tzinfo=timezone.utc)
+    for at in (None, "2026-12-29T15:30:00-05:00"):
+        with pytest.raises(ValueError, match="already started"):
+            predict_game("Michigan", "USC", at, now=late, ratings=scheduled())
+    assert predict_game("Michigan", "USC", now=late + timedelta(hours=12), ratings=scheduled())["warnings"]
+
+
+def test_a_game_with_no_time_yet_lasts_all_day():
+    ratings, morning = scheduled(), datetime(2026, 12, 29, 13, tzinfo=timezone.utc)
+    ratings["upcoming"][0] |= {"starts_at": "2026-12-29T00:00:00-05:00", "time_set": False}
+    assert "Trust only the date" in predict("Michigan", "USC", ratings, at=None)["warnings"][0]
+    assert "may have started" in predict_game("Michigan", "USC", now=morning, ratings=ratings)["warnings"][-1]
+    evening = predict_game("Michigan", "USC", "2026-12-29T20:00:00-05:00", now=morning, ratings=ratings)
+    assert evening["inputs"]["on_schedule"] and evening["event"]["starts_at"].startswith("2026-12-29T20:00")
+    listed = pd.DataFrame([{"startDate": "2026-12-29T05:00:00Z", "status": "scheduled", "startTimeTbd": tbd, "neutralSite": False,
+                            "homeTeam": "USC", "awayTeam": "Miami", "id": 1} for tbd in (True, False)])
+    assert [game["time_set"] for game in schedule.upcoming(listed, morning)] == [False]
 
 
 def test_a_wrong_site_is_flagged():

@@ -9,7 +9,7 @@ Every model has one status, set in [status.json](../nocap/models/status.json).
 | **deprecated** | No longer recommended. Its entry says why and since when | Until `runs_until`, then no |
 | **baseline** | The simple yardstick every model must beat | Always |
 
-Every sport has a live record in season.
+Every sport has a live record in season. The first began on December 27, 2026, so none has enough games yet to judge a model by.
 
 ## Reviews
 

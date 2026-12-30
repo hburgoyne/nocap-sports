@@ -9,7 +9,7 @@ import pandas as pd
 import pytest
 from jsonschema import Draft202012Validator
 
-from nocap.catalog import current_season, load, season_name
+from nocap.catalog import current_season, find, load, season_name
 from nocap.engine import record
 from nocap.mlb import backtest, daily, models, predictor, uncertainty
 from nocap.mlb.backtest import build_features
@@ -126,9 +126,21 @@ def test_prediction_matches_the_shared_format(model):
     assert away["range_80"] == pytest.approx([1 - x for x in reversed(home["range_80"])])
 
 
-@pytest.mark.parametrize("name", ["LAN", "LAD", "lad", "Dodgers", "Los Angeles Dodgers"])
+@pytest.mark.parametrize("name", ["LAN", "LAD", "lad", "Dodgers", "Los Angeles Dodgers", "LA Dodgers"])
 def test_teams_go_by_many_names(name):
     assert predict(home=name)["outcomes"][0]["outcome"] == "LAN"
+
+
+@pytest.mark.parametrize("name, team", [("A's", "ATH"), ("D-backs", "ARI"), ("NY Yankees", "NYA"), ("Philly", "PHI")])
+def test_teams_go_by_short_names(name, team):
+    assert predict(home=name)["outcomes"][0]["outcome"] == team
+
+
+def test_a_full_name_beats_a_longer_one():
+    pitchers = {"a": "Luis Castillo", "b": "Luis Felipe Castillo"}
+    assert find("Luis Castillo", pitchers, "pitcher", "") == "a"
+    with pytest.raises(ValueError, match="more than one"):
+        find("Castillo", pitchers, "pitcher", "")
 
 
 def test_every_abbreviation_is_a_real_team():
@@ -187,18 +199,19 @@ def test_prediction_says_what_is_missing():
 
 
 @pytest.mark.parametrize("change, warning", [
-    ({}, None),
+    ({}, "no schedule"),
     ({"starts_at": "2027-10-20T19:10:00-07:00"}, "postseason"),
     ({"model": "mlb-team-elo", "home_starter": "yamay001"}, "ignored"),
 ])
 def test_warnings(change, warning):
     warnings = predict(**change)["warnings"]
-    assert warnings == [] if warning is None else warning in warnings[0]
+    assert any(warning in found for found in warnings)
 
 
 @pytest.mark.parametrize("change, message", [
     ({"home": "XXX"}, "No team"),
-    ({"home": "New York"}, "more than one team"),
+    ({"home": "New York"}, "more than one team"), ({"home": "LA"}, "more than one team"),
+    ({"model": "nba-team-ratings"}, "not a baseball model"),
     ({"away": "LAD"}, "different teams"),
     ({"home_starter": "nobody"}, "leave him out"),
     ({"home_starter": "Lopez"}, "more than one starting pitcher"),
@@ -256,11 +269,11 @@ def test_two_names_are_enough_in_season(today):
     home, away = result["event"]["participants"]
     assert (home["id"], away["id"]) == ("SFN", "LAN") and result["event"]["starts_at"].startswith("2027-04-11")
     assert result["inputs"]["away_starter"] == "Yoshinobu Yamamoto" and result["inputs"]["on_schedule"]
-    assert result["missing_inputs"] == ["home starting pitcher"] and not result["warnings"]
+    assert result["missing_inputs"] == ["injuries", "lineups", "home starting pitcher"] and not result["warnings"]
     second = predictor.predict_game("SF", "LAD", "2027-04-12T16:10:00-07:00", now=now, ratings=ratings)
     assert second["inputs"]["on_schedule"]
-    with pytest.raises(ValueError, match="no game scheduled"):
-        predictor.predict_game("Cubs", "Mets", now=now, ratings=ratings)
+    made_up = predictor.predict_game("Cubs", "Mets", now=now, ratings=ratings)
+    assert made_up["warnings"][0].startswith("Not a real game")
 
 
 def test_uses_published_ratings_only_when_newer(today, monkeypatch):

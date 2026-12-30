@@ -155,16 +155,23 @@ def results(seasons):
 
 
 def team_facts(season, now):
-    """What the ratings file says about each team's quarterback and missing players, for its next game."""
+    """What the ratings file says about each team's quarterback and missing players, for its next game.
+
+    `later` says the same without this week's injury report, for any game after that one.
+    """
     seasons = range(FIRST_SEASON, season + 1)
     players = Players(table, seasons)
     players.history(results(seasons)[0])
     listed = read_schedule(season)
     soon = listed[pd.to_datetime(listed["startDate"], utc=True) > now].sort_values("startDate")
-    facts = {}
+    facts, chart = {}, depth_chart(season)
     for team in schedule.teams(listed):
         ahead = soon[(soon["homeTeamId"] == team) | (soon["awayTeamId"] == team)]
-        facts[team] = players.today(team, season, int(ahead["week"].iloc[0]) if len(ahead) else None, depth_chart(season))
+        facts[team] = players.today(team, season, None, chart)
+        if len(ahead):
+            starts = pd.Timestamp(ahead["startDate"].iloc[0]).tz_convert("America/New_York")
+            facts[team] = {**players.today(team, season, int(ahead["week"].iloc[0]), chart),
+                           "next_game": f"{starts:%Y-%m-%d}", "later": facts[team]}
     return facts
 
 

@@ -66,6 +66,18 @@ def test_agent_can_use_the_server(where, web):
     assert "have not started" in late
 
 
+def test_unknown_options_are_refused(web):
+    async def work(session):
+        tools = (await session.list_tools()).tools
+        assert all(tool.input_schema["additionalProperties"] is False for tool in tools)
+        return [await session.call_tool("predict_nba_game", {"home": "Lakers", "away": "Celtics", **more})
+                for more in ({"neutral": True}, {"starts_at": "x" * 3000})]
+
+    typo, long = use(streamable_http_client(web[0]), work)
+    assert typo.is_error and "no option neutral" in typo.content[0].text and "neutral_site" in typo.content[0].text
+    assert long.is_error and len(long.content[0].text) < 200
+
+
 def test_log_records_use_but_not_questions(web):
     async def work(session):
         await session.call_tool("get_model_card", {"model": "secret-question"})

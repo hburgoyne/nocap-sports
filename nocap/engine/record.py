@@ -17,6 +17,7 @@ from nocap.stats import expit
 
 LEAD = timedelta(minutes=15)
 AHEAD = timedelta(days=2)  # scheduled jobs can run hours late, so predict early
+ENOUGH = 1000  # games before we call the record evidence, as in docs/model-status.md
 
 
 def predict_upcoming(schedule, ratings, baseline, now, contributed=(), estimate=estimate):
@@ -114,6 +115,7 @@ def page(summaries):
         lines += [
             f"## {name}, {season_name(league, season)}", "",
             f"**{summary['games_scored']:,} games scored, {summary['games_missed']:,} missed.** "
+            + (f"**Too few to judge a model by.** We will call it evidence at {ENOUGH:,}. " if summary["games_scored"] < ENOUGH else "") +
             f"Updated {summary['updated_at'][:10]}. Details: [{league}/summary.json]({league}/summary.json).", "",
             "| Model | Version | Status | Author | Games | Log loss | Accuracy |", "|---|---|---|---|---|---|---|",
             *(f"| `{m['model']}` | {m['version']} | {m['status']} | {m['author']} | {m['games']:,} | {m['log_loss']:.4f} | {m['accuracy']:.1%} |"
@@ -122,7 +124,7 @@ def page(summaries):
         ]
     lines += [
         "Lower log loss is better, and it is the main measure. Compare models only on the same games: "
-        "each `summary.json` has the baseline's score on each model's games, and the margin of error. "
+        "each `summary.json` has the baseline's score on each model's games, and the margin of error once there are 10 days of games. "
         "A few hundred games can still mislead.", "",
         "## Rules", "",
         "- Saved predictions are never edited. Each `.csv` file is one run, and this branch's history shows when it was added.",

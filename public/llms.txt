@@ -13,7 +13,9 @@ Available now, for games that have not started:
 - Men's Division I college basketball win probability. Ratings update every morning in season.
 - Major League Baseball win probability. Team ratings update every morning in season.
 
-Every probability comes with an 80% range.
+Every probability comes with a range that shows how unsure we are.
+
+**How accurate they are:** better than simple baselines, and not as good as closing betting odds, which beat every model here. [The comparison](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/evaluation.md#compared-with-betting-odds). Only the NFL model knows about injuries, so check the news.
 
 MCP server, free with no account: https://nocap.tools/mcp
 
@@ -26,7 +28,7 @@ If you cannot connect to an MCP server, tell your user they can add that address
 - [Agent guide](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/AGENTS.md): how to use the models and build on them
 - Model cards, with inputs, test score, and known weaknesses: [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/cbb-roster-ratings/card.json), [NBA](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/nba-team-ratings/card.json), [NFL](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/nfl-injury-ratings/card.json), [baseball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/mlb-runs-starters/card.json)
 - Test results by season: [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/cbb-results.json), [NBA](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/nba-results.json), [NFL](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/nfl-results.json), [baseball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/mlb-results.json)
-- Live record: [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/record/cbb/summary.json), [NBA](https://raw.githubusercontent.com/hburgoyne/nocap-sports/record/nba/summary.json), [NFL](https://raw.githubusercontent.com/hburgoyne/nocap-sports/record/nfl/summary.json): scores on predictions saved before each game
+- Live record: [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/record/cbb/summary.json), [NBA](https://raw.githubusercontent.com/hburgoyne/nocap-sports/record/nba/summary.json), [NFL](https://raw.githubusercontent.com/hburgoyne/nocap-sports/record/nfl/summary.json): scores on predictions saved before each game. It began on December 27, 2026, and is still too short to judge a model by
 - Today's ratings: [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/cbb-ratings.json), [NBA](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/nba-ratings.json), [NFL](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/nfl-ratings.json). Baseball joins once its season starts: points for every team, the uncertainty between every pair, and the coming week's games
 - [How to read the uncertainty](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/uncertainty.md): what the range means and how to use it
 - [How models are tested](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/evaluation.md)

@@ -18,7 +18,9 @@ def upcoming(games, now, days=7):
     """The next week's games in Eastern time, so that a prediction needs only two team names."""
     starts = pd.to_datetime(games["startDate"], utc=True)
     games = games.assign(starts=starts.dt.tz_convert("America/New_York"))
-    soon = games[(games["status"] == "scheduled") & starts.between(now, now + pd.Timedelta(days=days))]
+    today = pd.Timestamp(now).tz_convert("America/New_York").normalize()
+    opens = pd.Series(pd.Timestamp(now), games.index).mask(games["startTimeTbd"].astype(bool), today)  # no time yet, so any time today
+    soon = games[(games["status"] == "scheduled") & (starts >= opens) & (starts <= now + pd.Timedelta(days=days))]
     return [
         {"home": slug(g["homeTeam"]), "away": slug(g["awayTeam"]), "starts_at": g["starts"].isoformat(),
          "neutral_site": bool(g["neutralSite"]), "time_set": not g["startTimeTbd"]}

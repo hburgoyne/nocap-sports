@@ -23,7 +23,14 @@ def published(upcoming=(), last_played="2026-12-26"):
     }
 
 
+@pytest.mark.parametrize("asked", ["LA", "Los Angeles", "City"])
+def test_vague_names_are_not_guessed(asked):
+    with pytest.raises(ValueError, match="could be|No single"):
+        predict_game(asked, "Celtics", "2027-01-16T19:30:00-05:00", now=NOW, ratings=published())
+
+
 @pytest.mark.parametrize("asked, team", [
+    ("NY Knicks", "new-york-knicks"), ("OKC Thunder", "oklahoma-city-thunder"), ("Philly", "philadelphia-76ers"),
     ("Lakers", "los-angeles-lakers"), ("LA Lakers", "los-angeles-lakers"), ("LAL", "los-angeles-lakers"),
     ("Los Angeles Clippers", "la-clippers"), ("Sixers", "philadelphia-76ers"), ("Blazers", "portland-trail-blazers"),
     ("OKC", "oklahoma-city-thunder"), ("New York", "new-york-knicks"),

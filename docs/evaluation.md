@@ -45,6 +45,7 @@ The method is the same as for college basketball, with these differences:
 - **Seasons** are named for the year they start. Settings were chosen on 2010-2021. The clean test is 2022-2026, scored once.
 - **News about players** uses only what came before each game: injury reports, reserve lists, and earlier games. Almost no player it counts as out went on to play that week.
 - **Known optimism:** the test uses the quarterback who really started. When we guessed starters from depth charts for 2025 and 2026, we were right about 96% of the time.
+- **Part of the gain needs care.** On the unseen seasons, news about players took log loss from 0.6323 to 0.6202. The quarterback alone took it to 0.6252. The rest, about 40%, comes from other missing regulars, which showed no gain in practice and which we kept after seeing this test.
 - **Ties** are left out.
 
 ## Compared with betting odds

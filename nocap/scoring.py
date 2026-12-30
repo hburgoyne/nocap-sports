@@ -17,10 +17,14 @@ def score(p, y):
     }
 
 
+FEWEST_DAYS = 10  # fewer than this say too little about how much days differ
+
+
 def compare(results, model, other, draws=2000, seed=0):
     """How much lower `model`'s log loss is, with a 95% interval.
 
     Whole dates are resampled together, because games on one day are related.
+    With too few dates there is no interval, because it would look far too sure.
     """
     y = results["home_win"]
     gain = log_loss(results[other], y) - log_loss(results[model], y)
@@ -32,7 +36,7 @@ def compare(results, model, other, draws=2000, seed=0):
     return {
         "versus": other,
         "log_loss_gain": round(float(gain.mean()), 5),
-        "interval_95": [round(float(low), 5), round(float(high), 5)],
+        "interval_95": [round(float(low), 5), round(float(high), 5)] if len(days) >= FEWEST_DAYS else None,
     }
 
 

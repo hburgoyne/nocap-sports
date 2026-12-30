@@ -2,8 +2,8 @@
 
 from datetime import datetime, timezone
 
-from nocap.catalog import MODELS_DIR, NotCovered, find, get_card, load, primary, winner_prediction
-from nocap.engine.predictor import League, freshness, locate
+from nocap.catalog import MODELS_DIR, NotCovered, find, get_card, list_models, load, primary, slug, winner_prediction
+from nocap.engine.predictor import PLACES, League, freshness, locate
 from nocap.mlb import models
 from nocap.mlb.ratings import Ratings
 from nocap.mlb.uncertainty import is_late
@@ -33,12 +33,17 @@ ABBREVIATIONS = {
     "SDP": "SDN", "SF": "SFN", "SFG": "SFN", "STL": "SLN", "TB": "TBA", "TBR": "TBA",
     "WSH": "WAS", "WSN": "WAS",
 }
+NICKNAMES = {"as": "athletics", "d": "", "backs": "diamondbacks", "dbacks": "diamondbacks"}  # the A's and the D-backs
 
 
 def _find_team(query):
     code = query.strip().upper()
     code = ABBREVIATIONS.get(code, code)
-    return code if code in TEAMS else find(query, TEAMS, "team", "Use the full team name.")
+    if code in TEAMS:
+        return code
+    words = {**PLACES, **NICKNAMES}
+    spelled = " ".join(words.get(word, word) for word in slug(query).split("-")).replace("-", " ")
+    return find(spelled, TEAMS, "team", "Use the full team name.")
 
 
 def _probability(model, features):
@@ -84,13 +89,16 @@ def predict_game(
     Teams and pitchers can be names or ids. With no `starts_at`, it predicts the
     teams' next scheduled game. `ratings` replaces the published ratings.
     """
+    choices = [known["id"] for known in list_models() if known["id"].startswith("mlb-")]
+    if model not in choices:
+        raise ValueError(f"{model!r} is not a baseball model. Choose from: {', '.join(choices)}")
     card = get_card(model)
     home, away = _find_team(home), _find_team(away)
     if home == away:
         raise ValueError("Home and away must be different teams.")
 
     now, saved, asked = now or datetime.now(timezone.utc), ratings or current_ratings(), home
-    home, away, start, game = locate(home, away, starts_at, now, saved, TEAMS)
+    home, away, start, game, notes = locate(home, away, starts_at, now, saved, TEAMS)
     if home != asked:  # the schedule has them the other way round, so the pitchers swap too
         home_starter, away_starter = away_starter, home_starter
     ratings, names = Ratings.from_dict(saved), saved["starter_names"]
@@ -109,7 +117,8 @@ def predict_game(
         raise ValueError("The same pitcher cannot start for both teams.")
 
     updated, warnings = freshness(saved, now)
-    missing = [] if "updated_at" in saved else [f"game results after {saved['results_through']}"]
+    warnings += notes
+    missing = ["injuries", "lineups"] + ([] if "updated_at" in saved else [f"game results after {saved['results_through']}"])
     if any(i["name"] == "home_starter" for i in card["inputs"]):
         missing += [f"{side} starting pitcher" for side in given if side not in starters]
     elif starters:
