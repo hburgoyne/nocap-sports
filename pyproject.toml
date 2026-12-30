@@ -9,7 +9,7 @@ description = "Open sports probability models with receipts, built for AI agents
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.11"
-dependencies = ["mcp>=2.3,<3", "numpy>=2"]
+dependencies = ["mcp>=2.3,<3", "numpy>=2", "tzdata"]
 
 [project.optional-dependencies]
 dev = ["jsonschema>=4.20", "pandas>=2.2", "pytest>=8"]

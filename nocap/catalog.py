@@ -5,12 +5,14 @@ import re
 import unicodedata
 from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 
 class NotCovered(ValueError):
     """A sensible request that these models cannot answer."""
 
 
+EASTERN = ZoneInfo("America/New_York")  # every league's schedule uses its dates
 MODELS_DIR = Path(__file__).resolve().parent / "models"
 
 
@@ -40,8 +42,9 @@ def find(query, names, kind, hint):
         key: name for key, name in names.items()
         if words and (words <= name_words(name) or name_words(name) <= words)
     }
-    if len(found) == 1:
-        return next(iter(found))
+    exact = [key for key, name in found.items() if name_words(name) == words]
+    if len(found) == 1 or len(exact) == 1:
+        return (exact or list(found))[0]
     if found:
         options = ", ".join(f"{name} ({key})" for key, name in found.items())
         raise ValueError(f"{query!r} fits more than one {kind}. Use an id: {options}")
@@ -103,13 +106,16 @@ def season_name(league, season):
 
 
 def start_time(starts_at, now):
-    """The start as a datetime. Refuses times with no zone and games already under way."""
+    """The start in Eastern time, so that one moment gives one answer however it was written.
+
+    Refuses times with no zone and games already under way.
+    """
     start = datetime.fromisoformat(starts_at)
     if start.tzinfo is None:
         raise ValueError("starts_at needs a time zone, such as 2027-05-06T19:10:00-07:00.")
     if start <= now:
         raise ValueError("This model predicts games that have not started.")
-    return start
+    return start.astimezone(EASTERN)
 
 
 def winner_prediction(card, league, start, now, home, away, p, spread, inputs, missing, warnings,

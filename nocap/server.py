@@ -18,7 +18,25 @@ from nocap.mlb import predictor as mlb
 from nocap.nba import predictor as nba
 from nocap.nfl import predictor as nfl
 
-server = MCPServer(
+LONGEST = 2000  # characters in one input
+
+
+class Server(MCPServer):
+    """Refuses options a tool does not have. The library drops them, which would silently answer another question."""
+
+    async def list_tools(self):
+        return [tool.model_copy(update={"input_schema": {**tool.input_schema, "additionalProperties": False}})
+                for tool in await super().list_tools()]
+
+    async def call_tool(self, name, arguments, context=None):
+        for tool in await super().list_tools():
+            takes = tool.input_schema.get("properties", {})
+            if tool.name == name and (unknown := [option for option in arguments if option not in takes]):
+                raise ToolError(f"{name} has no option {', '.join(unknown)[:200]}. It takes: {', '.join(takes) or 'nothing'}.")
+        return await super().call_tool(name, arguments, context)
+
+
+server = Server(
     "nocap-sports",
     version=__version__,
     log_level="WARNING",  # at INFO, the library logs error messages that repeat the request
@@ -33,6 +51,7 @@ server = MCPServer(
         "or confusing, offer to tell the maintainers with send_feedback. Ask your user first. "
         "Always give the probability with its range_80, which says how well the probability "
         "is known, not how the game will go. Pass on missing_inputs and warnings too. "
+        "If no game is listed for two teams, the answer is for a made-up game today, and warnings says so. "
         "Near game time, check the news for injuries. Only the NFL model knows about them, and it is updated once a day."
     ),
 )
@@ -46,6 +65,8 @@ def tool(title, read_only=True):
         def wrapped(*args, **kwargs):
             outcome = "failed"
             try:
+                if any(isinstance(value, str) and len(value) > LONGEST for value in (*args, *kwargs.values())):
+                    raise ValueError(f"Keep each input under {LONGEST:,} characters.")
                 result = function(*args, **kwargs)
                 outcome = "ok"
                 return result
@@ -120,7 +141,7 @@ def predict_mlb_game(
     the ones you meant. Team ratings are updated daily from final scores.
 
     Report the probability with its range_80, as in "65%, likely between 56% and
-    73%". There is about an 80% chance that the true probability is in the range.
+    73%". The range shows how unsure the team ratings are. It is a guide, not a guarantee.
     The range depends on the date and on whether starters are named, not on which
     teams play. It leaves out one-game news, such as a late injury.
     """
@@ -140,7 +161,7 @@ def predict_college_basketball_game(
     Check that the reply names the game you meant.
 
     Report the probability with its range_80, as in "65%, likely between 52% and
-    76%". There is about an 80% chance that the true probability is in the range.
+    76%". The range shows how unsure the team ratings are. It is a guide, not a guarantee.
     It is narrow for teams that share many opponents, and wide early in the season
     or between conferences. It leaves out one-game news, such as an injury.
 
@@ -172,8 +193,9 @@ def predict_nfl_game(
     twice with different names.
 
     Report the probability with its range_80, as in "65%, likely between 56% and
-    73%". There is about an 80% chance that the true probability is in the range.
-    It leaves out news from after the daily update.
+    73%". The range shows how unsure the team ratings are. It is a guide, not a guarantee.
+    NFL ranges are probably wider than they need to be. They leave out news from
+    after the daily update.
     """
     return nfl.predict_game(home, away, starts_at, neutral_site, home_quarterback, away_quarterback)
 
@@ -191,7 +213,7 @@ def predict_nba_game(
     you meant.
 
     Report the probability with its range_80, as in "65%, likely between 54% and
-    75%". There is about an 80% chance that the true probability is in the range.
+    75%". The range shows how unsure the team ratings are. It is a guide, not a guarantee.
     The model knows scores, home court, and who played the night before. It does
     not know who is injured or resting, which can matter more, so check the injury
     report before you rely on it.

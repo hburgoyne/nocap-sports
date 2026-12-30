@@ -32,6 +32,8 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 | `nocap/stats.py`, `scoring.py`, `catalog.py` | Shared by every sport: probability math, test scores, and model files |
 | `.github/workflows/daily.yml` | Each morning in season, for each league: rebuilds the ratings, updates the `ratings` branch, and adds to the `record` branch |
 | `scripts/record.py` | Saves predictions before games and scores them after |
+| `scripts/contributed.py` | Runs the contributed models, in a job that cannot change anything |
+| `scripts/get_branch.sh` | Copies the `ratings` or `record` branch, and fails if GitHub cannot be reached, because an empty copy would erase the other leagues |
 | `nocap/cbb/community/`, `scripts/test_model.py` | Contributed college models, one file each, and the command that tests them |
 | `nocap/server.py` | MCP tools, a thin layer over each `predictor.py`. Used locally and hosted |
 | `nocap/feedback.py`, `supabase/migrations/` | Send an agent's feedback, and define the table that stores it |
@@ -58,6 +60,7 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 - **Weights are plain JSON,** so loading a model cannot run hidden code.
 - **The hosted server logs no questions.** It records only the tool name and whether it worked.
 - **Signups and feedback go to one Supabase table,** from the website's two forms and the `send_feedback` tool. A page row with no `goal` is an update signup. An email on a feedback row was given for a reply only, so do not send it updates.
+- **`public/card.png` is the preview shown when someone shares a link.** Redo it if the headline or the leagues change.
 - **The page's look:** forest green (`#1f4d36`), one typeface (Archivo, hosted in `public/fonts`), mowed-grass stripes, and the probability range as the only graphic. The homepage chart shows real upcoming games. Each morning the college job picks them (`nocap/cbb/chart.py`) and saves `homepage.json` on the `ratings` branch, which the page loads. The page keeps a backup copy, refreshed with `scripts/homepage_chart.py --embed`. Soonest games get first pick of the curve, bold lines are the games the live record scores next, and hypothetical matchups only fill gaps. Hayden asked for green, minimal, and agent-focused.
 - **The homepage answers only "what is this?"** Explanations go on `/how-it-works/`, scores and data credits on `/receipts/`, and everything longer in this repo. Keep it to one screen on a desktop.
 - **The public address is `nocap.tools`,** and `www` redirects to it. Keep `nocap-sports.vercel.app` working, because agents connected before the change still use it.
@@ -101,13 +104,14 @@ Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in
 - **The live model has to guess the starter.** It takes the top quarterback on the depth chart who is not ruled out. A user can name another.
 - **`nfl-team-ratings` runs only as a comparison,** so the live record shows what the news is worth.
 - **Nothing is cached between runs,** only archived. The data is open and downloads in a minute or two. If a file fails, [our copy stands in](#the-archive-of-inputs).
-- **Final injury reports come out two days before most games.** Until then, `missing_inputs` says so and only the reserve list counts.
+- **Final injury reports come out two days before most games.** Until then, `missing_inputs` says so and only the reserve list counts. The report covers one game: for later ones, predictions use `later` in the ratings file, which leaves it out.
 
 ### NBA
 
 - **Fitted on five seasons, not ten,** because home advantage has been shrinking.
 - **The first run needs over an hour.** The free data plan allows five requests a minute. After that, past seasons come from an encrypted cache and a run takes a few minutes.
 - **Player stats for 1980 to December 2026 are in the archive,** from a paid plan we may not keep. No live model reads them. `experiments/nba_players.py` does. To update a season, delete its `-stats.json` and run that script with a paid key. `BALLDONTLIE_PER_MINUTE` sets the plan's rate.
+- **`missing_inputs` always lists injuries and lineups** for every league but the NFL, because agents pass that field on.
 - **Neutral sites are not in the data.** `nocap/nba/data.py` corrects only the ones we are sure of.
 
 ### College basketball
@@ -117,16 +121,18 @@ Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in
 - **Failed ideas stay out of the main code.** They live in `experiments/run.py`, and the log says what each one did.
 - **Ratings live on their own branch.** A push to `main` redeploys the site, and daily commits would bury the history. The server downloads the file and keeps it for an hour.
 - **The model stores uncertainty for every pair of teams,** not one number per team. This fit past margins better, and it is what makes the range depend on the matchup.
-- **Two names are enough for a game in the next week.** The daily ratings file carries that schedule, so a prediction needs no second lookup. `updated_at` in the same file tells a quiet week from a missed update.
+- **Two names are always enough.** The daily ratings file carries the coming week's schedule, so a prediction needs no second lookup. If the teams have no game listed, the answer is for a made-up game today, and the first warning says so. A time the schedule contradicts is corrected or flagged, never passed over.
+- **Every start is turned into Eastern time first.** Tired legs, dates, and ids depend on the day, so without this one game gave two answers. `updated_at` in the same file tells a quiet week from a missed update.
 - **The live record looks two days ahead.** Scheduled jobs can start hours late: the first one ran six hours after its set time. The last prediction saved before a game counts.
 - **The `record` branch is never force-pushed.** Its history is the proof that predictions came first.
 - **A new model joins the record as a file in `nocap/cbb/community/`,** with a card written by `scripts/test_model.py`. Every model is scored on the same games, and the page warns that with many models one will look best by luck.
-- **Read contributed code before merging it.** It runs in the daily job. The harness hides results until a model has predicted, but code could still read the raw files. The data key and the GitHub token are kept from the step that runs it. Rerun the final test yourself, because outside pull requests cannot use the key.
+- **Read contributed code before merging it.** It runs every day, in a job of its own (`contributed` in `daily.yml`) that cannot write to this repo and never holds the Supabase key. It passes on only a file of numbers, which `scripts/record.py` checks, and it cannot speak for our own models. The code can still read that job's raw college data, and a determined author might find its data key. Rerun the final test yourself, because outside pull requests cannot use the key.
 - **`nocap/models/status.json` decides which models run and which one answers.** The rules are in [docs/model-status.md](docs/model-status.md). Next reviews: 2027-02-01, and after the season.
 - **A daily run rebuilds everything from 2005.** It takes a few minutes, and a missed or corrected day fixes itself.
 
 ### Betting odds
 
+- **The NFL's range looks too wide for single games.** Closing odds fall inside it 98% of the time. We say so, and have not narrowed it, because season win totals disagree. `scripts/odds.py` prints the same check for the NBA and college, which need data keys and have not been run. Do that before changing any range.
 - **Odds are a yardstick, never an input.** `scripts/odds.py` compares every league with them. Rerun it when a primary model changes, and update the table in `docs/evaluation.md` and on the Receipts page.
 
 ## Traps
@@ -149,6 +155,6 @@ If this is skipped, the baseball job stops with an error in March, and 2028 pred
 
 ## Next steps, in order
 
-1. **Being found.** Agents that tried the server used it well, but one from outside Anthropic said it would never have found it alone. Get the public MCP registry listing live (see [Registry listing](#registry-listing)), then look at the directories that copy from it.
+1. **Being found.** Agents that tried the server used it well, but one from outside Anthropic said it would never have found it alone. No Cap has been in the public MCP registry since 2026-12-29 (see [Registry listing](#registry-listing)). Next, check whether the directories that copy from it have picked it up, and submit it to the ones that have not.
 2. **Better models.** The best untried ideas are at the end of each [experiment log](experiments/). For college, start with box scores. For the NBA, add who is playing: past seasons say it helps clearly ([log](experiments/nba.md#who-is-playing)). The live model still needs a daily source for injuries.
 3. **A second question type,** such as runs scored, to try the `count` format on a real model.

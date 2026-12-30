@@ -105,6 +105,7 @@ class Players:
             "news": round(self.quarterback(choices[0][0]) + missing, 2),
             "quarterback": choices[0][1],
             "quarterbacks": {name: round(self.quarterback(p), 2) for p, name in depth_chart.get(team, ())},
+            "quarterbacks_out": [name for p, name in depth_chart.get(team, ()) if p in gone],
             "missing_points": round(missing, 2),
             "missing": [self.names[p] for p in sorted(absent, key=absent.get, reverse=True) if absent[p] >= 0.5],
             "injury_report": (season, week, team) in self.reported,

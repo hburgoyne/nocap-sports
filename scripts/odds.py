@@ -17,9 +17,9 @@ import pandas as pd
 from league import parts
 
 from nocap.catalog import primary
-from nocap.engine import backtest, schedule
+from nocap.engine import backtest, model, schedule
 from nocap.scoring import compare, log_loss, score
-from nocap.stats import expit, fit_logistic
+from nocap.stats import expit, fit_logistic, range80
 
 
 def implied(price):
@@ -102,8 +102,10 @@ def by_ratings(league):
     history = games, _, _ = data.load(range(data.FIRST_SEASON, max(seasons) + 1))
     rated, _ = backtest.rate(*history, settings)
     everything = range(min(seasons) - 5, max(seasons) + 1)  # five earlier seasons fit the first blend
-    results, _ = backtest.walk_forward(games, rated, everything, settings.noise, about.FIT_SEASONS)
+    results, weights = backtest.walk_forward(games, rated, everything, settings.noise, about.FIT_SEASONS)
     table = results.assign(ours=results["p"], baseline=backtest.baseline(games, about.FIT_SEASONS))
+    slopes = results["season"].map({s: model.slope(w, settings.noise) for s, w in weights.items()})
+    table["low"], table["high"] = range80(results["p"], results["variance"] * slopes**2)
     if league == "nba":
         names = {t: x["name"] for s in everything for t, x in schedule.teams(data.read_schedule(s)).items()}
         table["closing"] = study(league, table.assign(
@@ -159,6 +161,8 @@ def main(league):
     if "blend" in names:
         found = compare(listed, "blend", "rescaled")
         print(f"blend against rescaled {found['log_loss_gain']:+.4f} {found['interval_95']}")
+    if "low" in listed:
+        print(f"Closing odds inside our 80% range: {listed['closing'].between(listed['low'], listed['high']).mean():.1%}")
     print(f"Share of the way from the baseline to closing odds: {(loss['baseline'] - loss['ours']) / (loss['baseline'] - loss['closing']):.0%}")
     for season, part in listed.groupby("season"):
         print(season, len(part), *(f"{name} {log_loss(part[name], part['home_win']).mean():.4f}" for name in ("ours", "closing")))

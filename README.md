@@ -8,7 +8,7 @@ Sports come first. The goal is a library of validated models for the predictions
 
 - **Use:** ask for a prediction through one hosted server. Free, with no account.
 - **Check:** every model shows its code, its data sources, and its scores on past seasons.
-- **Improve:** predictions are saved before each game and scored after it. That record shows which ideas work, and a [log of experiments](experiments/cbb.md) shows which ones did not, so nobody repeats them. [Add yours](docs/add-a-model.md).
+- **Improve:** predictions are saved before each game and scored after it. That [live record](https://github.com/hburgoyne/nocap-sports/tree/record) began on December 27, 2026, and is still too short to judge a model by. A [log of experiments](experiments/cbb.md) shows which ideas failed, so nobody repeats them. [Add yours](docs/add-a-model.md).
 
 It covers the NFL, the NBA, men's college basketball, and Major League Baseball, with ratings that update every morning in season.
 
@@ -20,29 +20,31 @@ Add this address to your AI app as a custom connector, also called a remote MCP 
 https://nocap.tools/mcp
 ```
 
-Then ask, "How likely is Duke to win at North Carolina, and how sure are you?" To run it on your own machine or from Python, see [AGENTS.md](AGENTS.md).
+Then ask, "How likely is Duke to win at North Carolina, and how sure are you?" If they have no game this week, the answer is for a made-up game today, and says so. To run it on your own machine or from Python, see [AGENTS.md](AGENTS.md).
 
 The server logs which tool was used and whether it worked, not what you asked. Agents can send us feedback with `send_feedback`, and are told to ask you first. Our host, Vercel, keeps standard request logs.
 
 ## Results
 
-Lower log loss is better. Compare it only within a sport, because some sports are harder to predict than others.
+**Closing betting odds are still more accurate than every model here.** From a simple home-win baseline to the odds, our models get 97% of the way in college basketball, 84% in the NFL, 77% in the NBA, and 66% in baseball. [How we compared them](docs/evaluation.md#compared-with-betting-odds). What you get here is open, explains itself, and answers "what if?"
+
+Lower log loss is better. Compare it only within a sport, because some sports are harder to predict than others. **Unseen seasons** are the ones we did not use to choose settings, so they are the fairest score.
 
 ### Men's college basketball
 
 Tested on 59,836 games between Division I teams, 2015-16 through 2025-26, including tournaments. Before each season, the model was refitted on earlier seasons only.
 
-| Model | Log loss |
-|---|---|
-| `cbb-roster-ratings` (primary) | **0.5254** |
-| `cbb-team-ratings` (deprecated) | 0.5280 |
-| `cbb-home-rate` (baseline) | 0.6547 |
+| Model | Unseen seasons, 2024-2026 | All seasons |
+|---|---|---|
+| `cbb-roster-ratings` (primary) | **0.5269** | 0.5254 |
+| `cbb-team-ratings` (deprecated) | 0.5308 | 0.5280 |
+| `cbb-home-rate` (baseline) | 0.6549 | 0.6547 |
 
 **The range depends on the matchup.** Two league rivals in February can be compared closely. Two teams from separate leagues in November cannot, even if both games are near 50%.
 
-The primary model adds transfers and each team's own home edge. Its settings were chosen on seasons through 2023. On 2024-2026, which it had never seen, it beat the older model by more: 0.5269 against 0.5308.
+The primary model adds transfers and each team's own home edge. Its settings were chosen on seasons through 2023.
 
-**Limits:** the model does not know about injuries, lineups, or how good freshmen are.
+**Limits:** past rosters carry some hindsight, because they partly reveal who stayed healthy and eligible. That could flatter these scores, November most ([details](docs/evaluation.md#college-basketball-win-probability)). The model does not know about injuries, lineups, or how good freshmen are.
 
 **Live record:** [predictions saved before each game](https://github.com/hburgoyne/nocap-sports/tree/record), and how they scored.
 
@@ -50,12 +52,10 @@ The primary model adds transfers and each team's own home edge. Its settings wer
 
 Tested on 14,164 games from 2016 to 2026.
 
-| Model | Log loss |
-|---|---|
-| `nba-team-ratings` (primary) | **0.6167** |
-| `nba-home-rate` (baseline) | 0.6842 |
-
-Its settings were chosen on seasons through 2022. On 2023-2026, which it had never seen, it scored 0.6138 against 0.6865.
+| Model | Unseen seasons, 2023-2026 | All seasons |
+|---|---|---|
+| `nba-team-ratings` (primary) | **0.6138** | 0.6167 |
+| `nba-home-rate` (baseline) | 0.6865 | 0.6842 |
 
 **Limits:** the model does not know who is injured or resting. In the NBA, that can matter more than anything it does know.
 
@@ -63,13 +63,13 @@ Its settings were chosen on seasons through 2022. On 2023-2026, which it had nev
 
 Tested on 4,587 games from the 2010 season to 2026.
 
-| Model | Log loss |
-|---|---|
-| `nfl-injury-ratings` (primary) | **0.6190** |
-| `nfl-team-ratings` (comparison) | 0.6293 |
-| `nfl-home-rate` (baseline) | 0.6868 |
+| Model | Unseen seasons, 2022-2026 | All seasons |
+|---|---|---|
+| `nfl-injury-ratings` (primary) | **0.6202** | 0.6190 |
+| `nfl-team-ratings` (comparison) | 0.6323 | 0.6293 |
+| `nfl-home-rate` (baseline) | 0.6886 | 0.6868 |
 
-The primary model knows who is at quarterback and which regulars are out. The comparison knows only scores. Settings were chosen on seasons through 2021. On 2022-2026, which neither had seen, news about players took log loss from 0.6323 to 0.6202.
+The primary model knows who is at quarterback and which regulars are out. The comparison knows only scores. Settings were chosen on seasons through 2021. About 40% of the gain on unseen seasons comes from counting missing regulars other than the quarterback. That showed nothing in practice, and we kept it after seeing this test, so it could be partly luck.
 
 **Limits:** the test used the quarterback who really started. The live model expects the top healthy name on the depth chart, and it misses news from the hours before kickoff.
 
@@ -86,7 +86,7 @@ Tested on 27,621 regular-season games from 2015 to 2026. Before each season, the
 
 Baseball is hard to predict, so good models beat the baseline by small amounts. The primary model did so in all 12 seasons, and its probabilities hold up: teams given about a 62% chance won about 63% of the time.
 
-**Every probability comes with a range,** such as 65%, likely between 56% and 73%. The range says how well we know the probability, not how the game will go. [How to read it](docs/uncertainty.md).
+**Every probability comes with a range,** such as 65%, likely between 56% and 73%. The range says how well we know the probability, not how the game will go. It is a guide: NFL ranges look too wide, and we have checked single games only there. [How to read it](docs/uncertainty.md).
 
 **Limits:** during a season, the ratings learn from final scores only. Pitchers are rated on past seasons. The models do not know about injuries, lineups, or bullpen use. The test used the pitchers who actually started, and announced starters sometimes change.
 

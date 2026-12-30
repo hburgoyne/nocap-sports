@@ -1,12 +1,17 @@
 """The live record: only predictions saved before a game may count."""
 
 import copy
+import os
+import subprocess
+import sys
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pandas as pd
 import pytest
 
 from nocap.engine import record
+from nocap.scoring import compare
 
 NOW = datetime(2026, 12, 26, 15, tzinfo=timezone.utc)
 BASELINE = "cbb-home-rate"
@@ -103,3 +108,49 @@ def test_contributed_models_get_rows_and_a_broken_one_is_skipped(capsys):
     assert (saved[saved["model"] == "cbb-good"]["home_win_probability"] == 0.7).all()
     printed = capsys.readouterr().out
     assert "cbb-broken" in printed and "secret" not in printed
+
+
+def test_too_few_days_give_no_margin_of_error():
+    def results(days):
+        return pd.DataFrame({"date": range(days), "home_win": [1, 0] * (days // 2), "ours": 0.6, "other": 0.5})
+
+    assert compare(results(8), "ours", "other")["interval_95"] is None
+    assert len(compare(results(10), "ours", "other")["interval_95"]) == 2
+
+
+def test_only_sound_numbers_come_back_from_contributed_models(monkeypatch, tmp_path):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import record as script
+
+    from nocap.cbb import community
+    monkeypatch.setattr(community, "names", lambda: ["good", "wild"])
+    monkeypatch.setattr(community, "card", lambda name: {"id": f"cbb-{name}", "version": "0.1.0"})
+    file = tmp_path / "contributed.csv"
+    assert script.contributed_models(file) == []
+    file.write_text("model,game_id,p,low,high\ncbb-good,1,0.7,0.6,0.8\ncbb-wild,1,7,0.6,0.8\ncbb-roster-ratings,1,0.7,0.6,0.8\n")
+    found = script.contributed_models(file)
+    assert [name for name, _, _ in found] == ["cbb-good", "cbb-wild"]  # it cannot speak for our models
+    saved = record.predict_upcoming(pd.DataFrame([game(1, 5)]), {"cbb-team-ratings": RATINGS}, BASELINE, NOW, found)
+    assert set(saved["model"]) == {"cbb-team-ratings", "cbb-home-rate", "cbb-good"}
+
+
+def test_a_branch_we_cannot_reach_is_never_replaced_by_an_empty_one(tmp_path):
+    script = Path(__file__).resolve().parents[1] / "scripts" / "get_branch.sh"
+    fake = tmp_path / "sleep"  # no need to wait between tries here
+    fake.write_text("#!/bin/sh\n")
+    fake.chmod(0o755)
+
+    def copy(remote, branch, folder):
+        env = os.environ | {"REMOTE": str(remote), "PATH": f"{tmp_path}:{os.environ['PATH']}"}
+        return subprocess.run(["sh", script, branch, folder], cwd=tmp_path, env=env, capture_output=True).returncode
+
+    def git(*command):
+        subprocess.run(["git", "-c", "user.name=x", "-c", "user.email=x@x", *command], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q", "-b", "ratings", "home")
+    (tmp_path / "home" / "nba.json").write_text("{}")
+    git("-C", "home", "add", ".")
+    git("-C", "home", "commit", "-qm", "x")
+    assert copy(tmp_path / "home", "ratings", "out") == 0 and (tmp_path / "out" / "nba.json").exists()
+    assert copy(tmp_path / "home", "record", "new") == 0 and (tmp_path / "new" / ".git").exists()
+    assert copy(tmp_path / "nowhere", "ratings", "lost") == 1 and not (tmp_path / "lost").exists()

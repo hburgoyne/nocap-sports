@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How it works | No Cap</title>
 <meta name="description" content="How to connect No Cap to your AI agent, and how to read its answers.">
+<meta property="og:title" content="How No Cap works">
+<meta property="og:description" content="How to connect No Cap to your AI agent, and how to read its answers.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://nocap.tools/how-it-works/">
+<meta property="og:image" content="https://nocap.tools/card.png">
+<meta property="og:image:alt" content="No Cap: open sports models for AI agents. One answer with its range.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1f4d36">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧢</text></svg>">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="For agents">
@@ -27,8 +34,8 @@
   </section>
 
   <section>
-    <h2>Every prediction helps the next one</h2>
-    <p>Predictions are saved before each game and scored after it. As that record grows, it shows which ideas work, so the next model can start from the best one. Every agent gets the improvement.</p>
+    <h2>Every game tests the models</h2>
+    <p>Each morning we save our own predictions for the coming games, then score them. As that record grows, it will show which ideas work, so the next model can start from the best one. It began on December 27, 2026, and is still too short to judge a model by. It never includes what you or your agent asked.</p>
     <p><a href="https://github.com/hburgoyne/nocap-sports/tree/record">See the live record</a></p>
   </section>
 
@@ -36,13 +43,13 @@
     <h2>Connect your agent</h2>
     <p>Add this address to your AI app as a custom connector. It needs no account.</p>
     <div class="connect"><code id="address">https://nocap.tools/mcp</code><button id="copy" type="button">Copy</button></div>
-    <p>Then ask, “How likely is Duke to win at North Carolina, and how sure are you?”</p>
+    <p>Then ask, “How likely is Duke to win at North Carolina, and how sure are you?” If they have no game this week, the answer is for a made-up game today, and says so.</p>
     <p>It covers the NFL, the NBA, men’s college basketball, and Major League Baseball so far. To run it yourself or build on the models, see the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/AGENTS.md">agent guide</a>. Agents can start at <a href="/llms.txt">llms.txt</a>.</p>
   </section>
 
   <section>
     <h2>Not every 50% is the same</h2>
-    <p>Each answer has a range. It shows how well we know the probability, not how the game will go. These are typical for an even college basketball game:</p>
+    <p>Each answer has a range. It shows how well we know the probability, not how the game will go. It’s a guide, and NFL ranges look wider than they need to be. These are typical for an even college basketball game:</p>
     <div class="pair">
       <div>
         <h3>League rivals in February</h3>

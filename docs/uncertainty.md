@@ -6,7 +6,9 @@ Every outcome comes with a probability and a `range_80`:
 { "outcome": "LAN", "probability": 0.651, "range_80": [0.561, 0.731] }
 ```
 
-Read it as: "Our best estimate is 65%. Given how wrong our view of these teams usually is, there is about an 80% chance that the true probability is between 56% and 73%."
+Read it as: "Our best estimate is 65%. Given how unsure we are about these teams, it is likely between 56% and 73%."
+
+**How far to trust "80%".** We build each range to hold the true probability about 80% of the time, but nobody ever sees the true probability of one game. What we can check is season win totals, and our ranges held about as many of those as they should. A second check, against closing odds, says the NFL's ranges are too wide for single games: [see below](#nfl-few-games-so-wider-doubt-about-teams). We have not run that check on the other leagues yet, so treat every range as a guide.
 
 ## Two kinds of uncertainty
 
@@ -20,7 +22,7 @@ A coin flip has a probability of 50% and almost no range. A game between two tea
 1. **Use the probability as the answer.** It is still the best single number. Do not swap in the low or high end, and do not average them.
 2. **Report both.** Say "65%, with a likely range of 56% to 73%."
 3. **Do not read the range as a forecast of the result.** A narrow range does not make a win more certain, and a wide one does not make an upset more likely.
-4. **Expect misses.** About one true probability in five falls outside its 80% range.
+4. **Expect misses.** The ranges are built so that about one true probability in five falls outside.
 5. **A range that includes 50% means we are not sure who the better side is.** The probability still says who is more likely to win.
 6. **Compare forecasts with care.** If another forecast falls inside our range, the two do not clearly disagree. If it falls outside, look for what one knows and the other does not, such as an injury. It is not proof that either is wrong.
 7. **Do not treat games as independent.** If we are wrong about a team, we are wrong in the same direction in all its games. Adding up a team's games averages out luck, but not this error.
@@ -80,7 +82,11 @@ Teams play once a week, so ratings stay uncertain all season. Near 50%, ranges r
 | Probabilities treated as exact | held 61% | held 73% |
 | With our uncertainty | held 78% | held 80% |
 
-These cover 544 win totals. **The range does not include doubt about the players:** how good a new quarterback is, or whether a listed player will play.
+These cover 544 win totals.
+
+**For single games, the range is probably too wide.** Closing betting odds, which are more accurate than our model, fell inside it in 97.7% of 1,374 games from 2022 to 2026, and in 97.5% of 4,587 games since 2010. If the range were right, and the odds close to the truth, that would be near 80%. The odds could share some of our mistakes, so this is strong evidence and not proof. We have not narrowed the range yet, because it held the right share of win totals. `python scripts/odds.py nfl` repeats the check.
+
+**The range does not include doubt about the players:** how good a new quarterback is, or whether a listed player will play.
 
 ## Baseball: ranges depend on the date
 

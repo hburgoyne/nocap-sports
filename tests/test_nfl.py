@@ -65,7 +65,7 @@ def test_missing_players_still_count_with_another_quarterback():
 
 def test_says_when_the_injury_report_is_not_out():
     result = predict(ratings=published(injury_report=False))
-    assert result["missing_inputs"] == ["home_injury_report"] and "injury report" in result["warnings"][0]
+    assert result["missing_inputs"] == ["home_injury_report"] and "injury report" in result["warnings"][-1]
     assert not predict()["missing_inputs"]
 
 
@@ -176,4 +176,20 @@ def test_names_inputs_that_are_behind(monkeypatch, tmp_path):
 def test_predictions_name_old_inputs():
     ratings = published() | {"updated_at": NOW.isoformat(), "missing_results": 0, "old_inputs": {"injury reports": "2026-12-26"}}
     assert "injury reports (last updated 2026-12-26)" in predict(ratings=ratings)["warnings"][0]
-    assert not predict(ratings=ratings | {"old_inputs": {}})["warnings"]
+    assert "last updated" not in str(predict(ratings=ratings | {"old_inputs": {}})["warnings"])
+
+
+def test_this_weeks_injuries_do_not_reach_later_games():
+    hurt = published(news=2.0, missing_points=-2.0, missing=["Big Tackle"], next_game="2027-01-03", later={
+        "news": 4.0, "quarterback": "Pat Star", "missing_points": 0, "missing": []})
+    now, later = predict(ratings=hurt), predict_game("Chiefs", "Bills", "2027-01-10T13:00:00-05:00", now=NOW, ratings=hurt)
+    assert now["inputs"]["home_missing"] == ["Big Tackle"] and not now["missing_inputs"]
+    assert later["inputs"]["home_missing"] == [] and later["missing_inputs"] == ["home_injury_report"]
+    assert chance(later) > chance(now) and "not the next game" in later["warnings"][-1]
+
+
+def test_an_unavailable_quarterback_is_named():
+    out = published(quarterback="Bo Backup", news=-3.0, quarterbacks_out=["Pat Star"])
+    assert predict(ratings=out)["inputs"]["home_missing"] == ["Pat Star"]
+    chosen = predict(ratings=out, home_quarterback="Pat Star")
+    assert "Pat Star was out" in chosen["warnings"][-1] and chosen["inputs"]["home_missing"] == []

@@ -6,12 +6,57 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency: daily-ratings
 
 jobs:
+  # Other people's code runs only here, in a job that cannot write to this repo.
+  # It passes on nothing but a file of predictions, which record.py checks.
+  contributed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: any
+        run: if ls nocap/cbb/community/*.py | grep -qv __init__; then echo "found=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.any.outputs.found
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - if: steps.any.outputs.found
+        run: pip install -e ".[dev]"
+      - id: past
+        if: steps.any.outputs.found
+        uses: actions/cache/restore@v4
+        with:
+          path: past.enc
+          key: cbb-past-none # so that the newest saved copy is used
+          restore-keys: cbb-past-
+      - if: steps.any.outputs.found && hashFiles('past.enc') != ''
+        run: openssl enc -d -aes-256-cbc -pbkdf2 -pass env:KEY -in past.enc | tar xz
+        env:
+          KEY: ${{ secrets.CBBD_API_KEY }}
+      - if: steps.any.outputs.found
+        run: python scripts/contributed.py download
+        env:
+          CBBD_API_KEY: ${{ secrets.CBBD_API_KEY }}
+      - if: steps.any.outputs.found
+        run: python scripts/contributed.py predict
+      - if: hashFiles('contributed.csv') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: contributed
+          path: contributed.csv
+          retention-days: 1
+
   publish:
+    needs: contributed
+    if: ${{ !cancelled() }} # a broken contributed model must not stop ours
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 180 # the first NBA run downloads its history, which takes over an hour
     strategy:
@@ -23,8 +68,7 @@ jobs:
           - { league: nba, key: BALLDONTLIE_API_KEY, save: true }
           - { league: mlb, key: BALLDONTLIE_API_KEY } # needs only the current season
           - { league: nfl } # open data, so no key, and nothing to save between runs
-    # Contributed models run in this job, so the data key and the token are given
-    # only to the steps that need them.
+    # The data keys and the token are given only to the steps that need them.
     env:
       LEAGUE: ${{ matrix.league }}
       GIT_AUTHOR_NAME: nocap-bot
@@ -79,8 +123,7 @@ jobs:
           path: past.enc
           key: ${{ matrix.league }}-past-${{ steps.season.outputs.season }}
 
-      # Before the step that runs contributed code, which must not see this key. The
-      # ratings still go out if it fails, and the last step then reports it.
+      # The ratings still go out if this fails, and the last step then reports it.
       - id: archive
         run: python scripts/archive.py save "$LEAGUE"
         env:
@@ -95,7 +138,7 @@ jobs:
       # Only what we derive leaves this job. The ratings branch is one commit that
       # holds every league's latest file. Vercel is told to ignore both branches.
       - run: |
-          git clone -q --depth 1 -b ratings "$REMOTE" out || mkdir out
+          sh scripts/get_branch.sh ratings out
           rm -rf out/.git
           for model in cbb-roster-ratings nba-team-ratings nfl-injury-ratings mlb-runs-starters; do
             if [ -f "ratings/$model.json" ]; then cp "ratings/$model.json" "out/$LEAGUE-ratings.json"; fi
@@ -109,10 +152,15 @@ jobs:
           REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
       # The record only grows: no force push, so a saved prediction cannot be replaced.
       - run: |
-          git clone -q --depth 1 -b record "$REMOTE" record || git init -q -b record record
+          sh scripts/get_branch.sh record record
           echo '{"git":{"deploymentEnabled":false}}' > record/vercel.json
         env:
           REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+      - if: matrix.league == 'cbb'
+        uses: actions/download-artifact@v4
+        with:
+          name: contributed
+        continue-on-error: true # there is none without contributed models
       - run: python scripts/record.py "$LEAGUE" ratings/ record
       - run: |
           cd record && git add .

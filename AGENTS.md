@@ -73,14 +73,14 @@ predict_game("Dodgers", "Giants", "2027-05-06T19:10:00-07:00", home_starter="Yos
 ```python
 from nocap.cbb.predictor import predict_game  # downloads today's ratings. nocap.nba.predictor and nocap.nfl.predictor work the same way
 
-predict_game("UCLA", "San Diego State")  # their next game this week, from the schedule
+predict_game("UCLA", "San Diego State")  # their next game this week, from the schedule, or a made-up one today
 predict_game("North Carolina", "Duke", "2027-01-16T18:00:00-05:00")  # any other game
 ```
 
 When you answer a user:
 
-1. Two team names are enough for a game in the next week. For any other game, give the time, and set `neutral_site` for most tournament games. For the NFL, check the quarterbacks in `inputs`, and pass a name if the news says someone else will start. For baseball, pass both starting pitchers if they are announced. If one is unknown, leave it out. Do not guess.
-2. Check that the reply names the game and pitchers you meant. `on_schedule` says whether it is on the schedule.
+1. Two team names are enough for a game in the next week. If there is no such game, the reply is for a made-up game today, and `warnings` says so. For any other game, give the time, and set `neutral_site` for most tournament games. For the NFL, check the quarterbacks in `inputs`, and pass a name if the news says someone else will start. For baseball, pass both starting pitchers if they are announced. If one is unknown, leave it out. Do not guess.
+2. Check that the reply names the game and pitchers you meant. `on_schedule` says whether it is on the schedule. If it is not, check that the game exists before you answer.
 3. Report the probability with its range, the model, and anything in `missing_inputs` or `warnings`. For example: "65%, likely between 56% and 73%."
 4. If the user asks why a basketball or football team is favored, `details` has the expected margin, both team ratings, and what home advantage and news about players are worth, in points.
 5. Read the range correctly. It says how well we know the probability, not how the game will go. Use the probability as the answer, never an end of the range. [docs/uncertainty.md](docs/uncertainty.md) has the full rules.
@@ -94,7 +94,7 @@ When you answer a user:
 
 - **Try one idea on a basketball or football model:** add a line to `ideas` in `experiments/run.py` and run it. It prints a finished row for the log.
 - **Add your own college model:** write one file and test it with one command. It gets your name, a card, and a row in the live record. See [docs/add-a-model.md](docs/add-a-model.md).
-- **Adapt basketball or football:** `nocap/engine/ratings.py` holds the ratings, and each league's `models.py` holds its settings. `predict_game(..., ratings=yours)` accepts any file in the same format as the published one. Develop on college seasons through 2023 NBA seasons through 2022, and NFL seasons through 2021.
+- **Adapt basketball or football:** `nocap/engine/ratings.py` holds the ratings, and each league's `models.py` holds its settings. `predict_game(..., ratings=yours)` accepts any file in the same format as the published one. Develop on college seasons through 2023, NBA seasons through 2022, and NFL seasons through 2021.
 - **Adapt baseball:** add a rating to `Ratings` in `nocap/mlb/ratings.py`, list it in `MODELS` in `nocap/mlb/models.py`, and describe the model in `scripts/backtest.py`. Its uncertainty is measured for you.
 - **Combine:** `combine([p1, p2])` in `nocap/mlb/models.py` averages probabilities on the log-odds scale.
 - **Judge fairly:** develop baseball on 2005-2014. The 2015-2026 scores are already public, so picking ideas by them is not a fair test.
