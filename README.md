@@ -4,13 +4,13 @@ Predictions saved before each game, and scored after it.
 
 ## Men's college basketball, 2026-27
 
-**11 games scored, 0 missed.** Updated 2026-12-29. Details: [cbb/summary.json](cbb/summary.json).
+**66 games scored, 0 missed.** Updated 2026-12-30. Details: [cbb/summary.json](cbb/summary.json).
 
 | Model | Version | Status | Author | Games | Log loss | Accuracy |
 |---|---|---|---|---|---|---|
-| `cbb-home-rate` | 0.1.0 | baseline | No Cap | 11 | 0.4370 | 100.0% |
-| `cbb-roster-ratings` | 0.1.0 | primary | No Cap | 11 | 0.0644 | 100.0% |
-| `cbb-team-ratings` | 0.1.0 | deprecated | No Cap | 11 | 0.0740 | 100.0% |
+| `cbb-home-rate` | 0.1.0 | baseline | No Cap | 66 | 0.5372 | 83.3% |
+| `cbb-roster-ratings` | 0.1.0 | primary | No Cap | 66 | 0.2575 | 86.4% |
+| `cbb-team-ratings` | 0.1.0 | deprecated | No Cap | 66 | 0.2582 | 87.9% |
 
 ## NBA, 2026-27
 
