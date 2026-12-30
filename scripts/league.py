@@ -49,6 +49,9 @@ def publish_ratings(league, folder):
     names, through = schedule.teams(listed), iso(int(games["date"].max()))
     upcoming = schedule.upcoming(listed, now)
     facts = data.team_facts(season, now) if hasattr(data, "team_facts") else {}
+    checks = {"missing_results": schedule.missing_results(listed, now),
+              "old_inputs": data.old_inputs(season, now) if hasattr(data, "old_inputs") else {}}
+    schedule.report(checks)
     folder.mkdir(exist_ok=True)
     for model, settings in about.SETTINGS.items():
         if not runs_on(model, now.date()):
@@ -62,6 +65,7 @@ def publish_ratings(league, folder):
             "season": season,
             "updated_at": now.isoformat(timespec="seconds"),
             "results_through": through,
+            **checks,
             "upcoming": upcoming,
             "teams": [{"id": slug(names[t]["name"]), **names[t], "rating": round(float(ratings.rating[i]), 2),
                        "home_edge": round(float(ratings.home_edge(t)), 2),

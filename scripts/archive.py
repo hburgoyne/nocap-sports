@@ -3,6 +3,7 @@
     python scripts/archive.py save nba                              # save what changed in data/raw/nba
     python scripts/archive.py restore nba                           # bring back the latest copy of every file
     python scripts/archive.py restore nfl --as-of 2027-01-10T12:00Z # as it stood then
+    python scripts/archive.py fill nfl                              # download today's files, and use our copy of any that fail
     python scripts/archive.py fetch mlb                             # download what the daily job does not
 
 Needs SUPABASE_SECRET_KEY. The files go to the private `inputs` bucket, named
@@ -86,9 +87,7 @@ def restore(folder, to, as_of):
 
     def one(item):
         name, (_, digest, _, full) = item
-        content = lzma.decompress(call(f"authenticated/{BUCKET}/{urllib.parse.quote(full)}", None, method="GET"))
-        if hash_of(content) != digest:
-            raise ValueError(f"{full} is damaged.")
+        content = unpack(full, digest)
         path = to / folder / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(content)
@@ -96,6 +95,38 @@ def restore(folder, to, as_of):
     with ThreadPoolExecutor(4) as pool:
         list(pool.map(one, chosen.items()))
     print(f"{folder}: restored {len(chosen)} files, and every one matches its hash.")
+
+
+def fill(now):
+    """Download the NFL's files, and bring back our last copy of any that will not come.
+
+    Notes when each copy was saved, so that predictions can say so.
+    """
+    from nocap.catalog import current_season
+    from nocap.nfl import data
+    from nocap.nfl.models import OFF_SEASON
+
+    data.COPIES.unlink(missing_ok=True)
+    if now.month in OFF_SEASON:
+        return print("No games this month.")
+    failed = data.download(current_season("nfl", now))
+    copies = saved("nfl") if failed else {}
+    used = {name: copies[name][-1] for name in failed if name in copies}
+    for name, (_, digest, _, full) in used.items():
+        (RAW / "nfl" / name).write_bytes(unpack(full, digest))
+    if used:
+        data.COPIES.write_text(json.dumps({name: when.isoformat() for name, (when, *_) in used.items()}))
+        print(f"::warning::Used our own copy of {', '.join(used)}.")
+    if rest := [name for name in failed if name not in used]:
+        print(f"Not available, and we have no copy: {', '.join(rest)}.")
+
+
+def unpack(full, digest):
+    """One saved file, checked against its hash."""
+    content = lzma.decompress(call(f"authenticated/{BUCKET}/{urllib.parse.quote(full)}", None, method="GET"))
+    if hash_of(content) != digest:
+        raise ValueError(f"{full} is damaged.")
+    return content
 
 
 def fetch(league):
@@ -119,7 +150,7 @@ def fetch(league):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("action", choices=["save", "restore", "fetch"])
+    parser.add_argument("action", choices=["save", "restore", "fetch", "fill"])
     parser.add_argument("league", choices=["cbb", "mlb", "nba", "nfl"])
     parser.add_argument("--as-of", type=datetime.fromisoformat, default=datetime.now(timezone.utc))
     parser.add_argument("--to", type=Path, default=RAW)
@@ -128,6 +159,10 @@ if __name__ == "__main__":
         fetch(args.league)
     elif not os.environ.get("SUPABASE_SECRET_KEY"):
         sys.exit("Set SUPABASE_SECRET_KEY first.")
+    elif args.action == "fill":
+        if args.league != "nfl":
+            parser.error("Only the NFL has files to fill in.")
+        fill(datetime.now(timezone.utc))
     else:
         for folder in FOLDERS.get(args.league, [args.league]):
             if args.action == "save":

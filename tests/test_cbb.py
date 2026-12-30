@@ -255,6 +255,21 @@ def test_old_ratings_are_flagged_and_a_break_in_the_schedule_is_not():
     assert "missed their daily update" in predict("USC", "Michigan", scheduled(updated_at=late), at=None)["warnings"][0]
 
 
+def test_notices_a_source_that_stops_adding_results():
+    def games(*rows):
+        return pd.DataFrame(rows, columns=["startDate", "status"])
+
+    old, late, tonight = "2026-12-22T20:00:00Z", "2026-12-24T20:00:00Z", "2026-12-25T23:00:00Z"
+    assert schedule.missing_results(games((old, "final"), (late, "scheduled"), (late, "in_progress"), (tonight, "scheduled")), NOW) == 2
+    assert schedule.missing_results(games((old, "scheduled"), (late, "final"), (tonight, "scheduled")), NOW) == 0  # one stray game
+    assert schedule.missing_results(games((old, "final"), (late, "postponed")), NOW) == 0
+    assert schedule.missing_results(games((old, "scheduled"), (late, "scheduled")), NOW) == 2  # none since the season began
+
+    warned = predict("USC", "Michigan", scheduled(missing_results=2), at=None)["warnings"]
+    assert "2 games that should be over have no result" in warned[0]
+    assert not predict("USC", "Michigan", scheduled(missing_results=0), at=None)["warnings"]
+
+
 def test_details_explain_the_number():
     rated = published(SCHOOLS, [0, 0, 10] + [0] * 9)
     details = predict("Michigan", "USC", rated, neutral_site=True)["details"]

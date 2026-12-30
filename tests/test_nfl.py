@@ -1,6 +1,8 @@
 """NFL: reading the source, news about players, and predictions."""
 
-from datetime import datetime, timezone
+import json
+import urllib.error
+from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 import pytest
@@ -138,3 +140,40 @@ def test_reads_the_source(monkeypatch, tmp_path):
     listed = data.read_schedule(2026)
     assert listed["startTimeTbd"].tolist() == [False, False, False, True]
     assert listed["startDate"].iloc[0] == "2026-09-13T17:00:00Z" and listed["status"].iloc[3] == "scheduled"
+
+
+def test_one_failed_download_does_not_stop_the_others(monkeypatch, tmp_path):
+    def fetch(source, path):
+        if "injuries_2026" in source:
+            raise urllib.error.HTTPError(source, 404, "gone", {}, None)
+        if "games" in source:
+            raise TimeoutError
+        path.write_text("ok")
+
+    monkeypatch.setattr(data, "RAW", tmp_path)
+    monkeypatch.setattr(data, "_fetch", fetch)
+    monkeypatch.setattr(data.time, "sleep", lambda seconds: None)
+    assert sorted(data.download(2026)) == ["games.csv", "injuries-2026.csv"]
+    assert (tmp_path / "depth-2026.csv").exists() and (tmp_path / "injuries-2025.csv").exists()
+
+
+def test_names_inputs_that_are_behind(monkeypatch, tmp_path):
+    listed = pd.DataFrame({"startDate": ["2026-12-20T18:00:00Z", "2026-12-27T18:00:00Z"], "week": [15, 16]})
+    monkeypatch.setattr(data, "read_schedule", lambda season: listed)
+    monkeypatch.setattr(data, "RAW", tmp_path)
+    monkeypatch.setattr(data, "COPIES", tmp_path / "copies.json")
+    for name in data.FILES:
+        pd.DataFrame({"week": [15, 16]}).to_csv(tmp_path / f"{name}-2026.csv")
+    pd.DataFrame({"dt": ["2026-12-27T12:00:00Z"]}).to_csv(tmp_path / "depth-2026.csv")
+    assert data.old_inputs(2026, NOW) == {}
+
+    pd.DataFrame({"week": [14]}).to_csv(tmp_path / "injuries-2026.csv")
+    data.COPIES.write_text(json.dumps({"snaps-2026.csv": "2026-12-26T09:00:00+00:00", "snaps-2019.csv": "2026-12-26T09:00:00+00:00"}))
+    assert data.old_inputs(2026, NOW) == {"snap counts": "2026-12-26", "injury reports": "in week 14"}
+    assert "depth charts" in data.old_inputs(2026, NOW + timedelta(days=8))
+
+
+def test_predictions_name_old_inputs():
+    ratings = published() | {"updated_at": NOW.isoformat(), "missing_results": 0, "old_inputs": {"injury reports": "2026-12-26"}}
+    assert "injury reports (last updated 2026-12-26)" in predict(ratings=ratings)["warnings"][0]
+    assert not predict(ratings=ratings | {"old_inputs": {}})["warnings"]

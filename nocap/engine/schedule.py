@@ -5,9 +5,13 @@ seasonType, neutralSite, and for each side homeTeam, homeTeamId, homeConference,
 homePoints.
 """
 
+from pathlib import Path
+
 import pandas as pd
 
 from nocap.catalog import slug
+
+PROBLEMS = Path("problems.txt")
 
 
 def upcoming(games, now, days=7):
@@ -20,6 +24,30 @@ def upcoming(games, now, days=7):
          "neutral_site": bool(g["neutralSite"]), "time_set": not g["startTimeTbd"]}
         for g in soon.sort_values(["starts", "id"]).to_dict("records")
     ]
+
+
+def missing_results(games, now):
+    """How many games should be over but have no result, counting from the last result the source gave.
+
+    A source can keep answering and stop adding results, and then its file looks
+    healthy. One old game that never got a score does not count, because later
+    results show that the source is still working.
+    """
+    starts = pd.to_datetime(games["startDate"], utc=True)
+    called_off = games["status"].isin(["postponed", "canceled", "cancelled"])
+    last = starts[(games["status"] == "final") & (starts <= now)].max()
+    due = starts.between(now - pd.Timedelta(days=7), now - pd.Timedelta(hours=12))
+    return int((due & (games["status"] != "final") & ~called_off & ~(starts <= last)).sum())
+
+
+def report(ratings):
+    """Tell us what a prediction will warn about. The daily job fails at its end if this file exists."""
+    found = []
+    if ratings["missing_results"]:
+        found.append(f"{ratings['missing_results']} games should be over but have no result. The source may have stopped updating.")
+    found += [f"Out of date: {name}, last updated {when}." for name, when in ratings.get("old_inputs", {}).items()]
+    if found:
+        PROBLEMS.write_text("\n".join(found) + "\n")
 
 
 def teams(games):

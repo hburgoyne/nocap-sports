@@ -60,6 +60,7 @@ def current(saved, listed, season, now):
         "credit": CREDIT,
         "updated_at": now.isoformat(timespec="seconds"),
         "results_through": f"{last.tz_convert('America/New_York'):%Y-%m-%d}" if len(done) else saved["results_through"],
+        "missing_results": schedule.missing_results(listed, now),
         "upcoming": [{**game, "home": codes[game["home"]], "away": codes[game["away"]]}
                      for game in schedule.upcoming(listed, now)],
         **ratings.to_dict(keep_weight=0),
@@ -74,4 +75,5 @@ def publish(folder, model, season, now):
     folder.mkdir(exist_ok=True)
     found = current(json.loads(RATINGS.read_text()), listed, season, now)
     (folder / f"{model}.json").write_text(json.dumps(found, separators=(",", ":")))
+    schedule.report(found)
     print(f"Ratings through {found['results_through']}, with {len(found['upcoming'])} games in the next week.")
