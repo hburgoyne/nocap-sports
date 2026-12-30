@@ -1,0 +1,47 @@
+name: Archive
+
+# Saves what our tests have used and the daily job does not, then brings the whole
+# archive back to prove that it works. Run it by hand after adding a source.
+on:
+  workflow_dispatch:
+    inputs:
+      league:
+        type: choice
+        options: [cbb, mlb, nba, nfl]
+  push: # until this is merged
+    branches: [claude/project-thread-jrds6z]
+    paths: [.github/workflows/archive.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      LEAGUE: ${{ inputs.league || 'mlb' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      - run: python scripts/archive.py fetch "$LEAGUE"
+        env:
+          CBBD_API_KEY: ${{ secrets.CBBD_API_KEY }}
+      - run: |
+          python scripts/archive.py save "$LEAGUE"
+          python scripts/archive.py restore "$LEAGUE" --to "$RUNNER_TEMP/restored"
+          diff -r data/raw "$RUNNER_TEMP/restored" | grep -v "^Only in $RUNNER_TEMP" && exit 1 || true
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      # The key in our code is public, so it must see nothing here.
+      - run: |
+          seen=$(curl -sS -X POST https://gtcbcknepnygahribffn.supabase.co/storage/v1/object/list/inputs \
+            -H "apikey: $(python -c 'from nocap.feedback import KEY; print(KEY)')" \
+            -H "Content-Type: application/json" -d "{\"prefix\": \"$LEAGUE\"}")
+          echo "$seen" | head -c 200
+          [ "$seen" = "[]" ] || echo "$seen" | grep -q '"error"'

@@ -1,0 +1,136 @@
+"""Keep a private copy of every file our models have read, and bring it back.
+
+    python scripts/archive.py save nba                              # save what changed in data/raw/nba
+    python scripts/archive.py restore nba                           # bring back the latest copy of every file
+    python scripts/archive.py restore nfl --as-of 2027-01-10T12:00Z # as it stood then
+    python scripts/archive.py fetch mlb                             # download what the daily job does not
+
+Needs SUPABASE_SECRET_KEY. The files go to the private `inputs` bucket, named
+league/file@time@hash.xz. A saved file is never replaced: a changed one is saved
+beside it. Prints totals only, because the logs are public.
+"""
+
+import argparse
+import hashlib
+import json
+import lzma
+import os
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+RAW = Path(__file__).resolve().parents[1] / "data" / "raw"
+URL = "https://gtcbcknepnygahribffn.supabase.co/storage/v1/object"
+BUCKET = "inputs"
+FOLDERS = {"mlb": ["mlb", "retrosheet"]}  # every other league has one folder, with its own name
+BIG = 50_000_000  # bytes. A file this size is saved weekly. Only the NFL's depth charts are, and they date every row
+TIME = "%Y-%m-%dT%H%M%SZ"
+PAGE = 1000
+
+
+def call(path, body, kind="application/json", method="POST"):
+    request = urllib.request.Request(f"{URL}/{path}", data=body, method=method, headers={
+        "apikey": os.environ["SUPABASE_SECRET_KEY"], "Content-Type": kind, "User-Agent": "nocap-sports"})
+    try:
+        with urllib.request.urlopen(request, timeout=300) as response:
+            return response.read()
+    except urllib.error.HTTPError as error:
+        raise RuntimeError(f"The archive answered {error.code}: {error.read(300).decode(errors='replace')}") from error
+
+
+def saved(folder):
+    """{file name: [(time, hash, size, full name), ...]}, oldest first."""
+    found, offset = {}, 0
+    while True:
+        page = json.loads(call(f"list/{BUCKET}", json.dumps({
+            "prefix": folder, "limit": PAGE, "offset": offset, "sortBy": {"column": "name", "order": "asc"}}).encode()))
+        for item in page:
+            name, time, digest = item["name"].removesuffix(".xz").split("@")
+            when = datetime.strptime(time, TIME).replace(tzinfo=timezone.utc)
+            found.setdefault(name, []).append((when, digest, item["metadata"]["size"], f"{folder}/{item['name']}"))
+        if len(page) < PAGE:
+            return {name: sorted(copies) for name, copies in found.items()}
+        offset += PAGE
+
+
+def hash_of(content):
+    return hashlib.sha256(content).hexdigest()[:16]
+
+
+def save(folder, now):
+    """Save each file that differs from its latest copy."""
+    before = saved(folder)
+
+    def one(path):
+        content, last = path.read_bytes(), before.get(path.name, [None])[-1]
+        if last and (last[1] == hash_of(content) or len(content) > BIG and now - last[0] < timedelta(days=6)):
+            return 0
+        packed = lzma.compress(content)
+        call(f"{BUCKET}/{urllib.parse.quote(f'{folder}/{path.name}@{now:{TIME}}@{hash_of(content)}.xz')}", packed, "application/x-xz")
+        return len(packed)
+
+    paths = [p for p in sorted((RAW / folder).glob("*")) if p.is_file() and p.suffix != ".partial"]
+    with ThreadPoolExecutor(4) as pool:
+        sizes = [size for size in pool.map(one, paths) if size]
+    total = sum(sizes) + sum(size for copies in before.values() for _, _, size, _ in copies)
+    print(f"{folder}: saved {len(sizes)} of {len(paths)} files, {sum(sizes) / 1e6:.1f} MB. The archive holds {total / 1e6:.0f} MB.")
+
+
+def restore(folder, to, as_of):
+    """Bring back the last copy of each file saved by `as_of`, and check it against its hash."""
+    chosen = {name: found[-1] for name, copies in saved(folder).items() if (found := [c for c in copies if c[0] <= as_of])}
+
+    def one(item):
+        name, (_, digest, _, full) = item
+        content = lzma.decompress(call(f"authenticated/{BUCKET}/{urllib.parse.quote(full)}", None, method="GET"))
+        if hash_of(content) != digest:
+            raise ValueError(f"{full} is damaged.")
+        path = to / folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(one, chosen.items()))
+    print(f"{folder}: restored {len(chosen)} files, and every one matches its hash.")
+
+
+def fetch(league):
+    """Download what our tests have used and the daily job does not: box scores, odds, and recruiting ratings."""
+    import odds
+    from nocap.cbb import data as cbb
+    from nocap.mlb import data as mlb
+
+    if league == "mlb":
+        mlb.download()
+    if league in odds.STUDY_FILES:
+        odds.closing_file(league)
+    if league == "cbb":  # about 65 calls of the 1,000 a month
+        for season in range(2019, 2027):
+            odds.lines_file(season)
+        for season in range(cbb.FIRST_SEASON + 1, 2024):
+            path = cbb.RAW / f"{season}-recruits.json"
+            if not path.exists():
+                path.write_text(json.dumps(cbb._get("recruiting/players", year=season - 1)))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("action", choices=["save", "restore", "fetch"])
+    parser.add_argument("league", choices=["cbb", "mlb", "nba", "nfl"])
+    parser.add_argument("--as-of", type=datetime.fromisoformat, default=datetime.now(timezone.utc))
+    parser.add_argument("--to", type=Path, default=RAW)
+    args = parser.parse_args()
+    if args.action == "fetch":
+        fetch(args.league)
+    elif not os.environ.get("SUPABASE_SECRET_KEY"):
+        sys.exit("Set SUPABASE_SECRET_KEY first.")
+    else:
+        for folder in FOLDERS.get(args.league, [args.league]):
+            if args.action == "save":
+                save(folder, datetime.now(timezone.utc))
+            else:
+                restore(folder, args.to, args.as_of if args.as_of.tzinfo else args.as_of.replace(tzinfo=timezone.utc))
