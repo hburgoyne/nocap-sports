@@ -52,7 +52,7 @@ server = Server(
         "Always give the probability with its range_80, which says how well the probability "
         "is known, not how the game will go. Pass on missing_inputs and warnings too. "
         "If no game is listed for two teams, the answer is for a made-up game today, and warnings says so. "
-        "Near game time, check the news for injuries. Only the NFL model knows about them, and it is updated once a day."
+        "Near game time, check the news for injuries. The NFL model knows about them, updated once a day. The NBA tool takes the names of players who are out."
     ),
 )
 
@@ -65,7 +65,7 @@ def tool(title, read_only=True):
         def wrapped(*args, **kwargs):
             outcome = "failed"
             try:
-                if any(isinstance(value, str) and len(value) > LONGEST for value in (*args, *kwargs.values())):
+                if any(len(str(value)) > LONGEST for value in (*args, *kwargs.values())):
                     raise ValueError(f"Keep each input under {LONGEST:,} characters.")
                 result = function(*args, **kwargs)
                 outcome = "ok"
@@ -202,7 +202,12 @@ def predict_nfl_game(
 
 @tool("Predict an NBA game")
 def predict_nba_game(
-    home: str, away: str, starts_at: str | None = None, neutral_site: bool | None = None
+    home: str,
+    away: str,
+    starts_at: str | None = None,
+    neutral_site: bool | None = None,
+    home_out: list[str] | None = None,
+    away_out: list[str] | None = None,
 ) -> dict[str, Any]:
     """The likelihood, or win probability, of each team winning an NBA game that has not started.
 
@@ -214,11 +219,15 @@ def predict_nba_game(
 
     Report the probability with its range_80, as in "65%, likely between 54% and
     75%". The range shows how unsure the team ratings are. It is a guide, not a guarantee.
-    The model knows scores, home court, and who played the night before. It does
-    not know who is injured or resting, which can matter more, so check the injury
-    report before you rely on it.
+    The model knows scores, home court, and who played the night before. It cannot
+    look up who is injured or resting, which matters a lot, so look it up first and
+    pass home_out and away_out: the names of players who are out or doubtful, or an
+    empty list if nobody is. Leave out anyone who has missed his team's last 10
+    games, because the ratings already reflect that. If a star is questionable,
+    call this twice, with and without him, and give both answers.
+    `details.players_out_points` says what each absence costs.
     """
-    return nba.predict_game(home, away, starts_at, neutral_site)
+    return nba.predict_game(home, away, starts_at, neutral_site, home_out, away_out)
 
 
 @tool("Send feedback to the maintainers", read_only=False)

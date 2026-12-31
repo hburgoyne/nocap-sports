@@ -2,7 +2,7 @@
 
 Where the project stands and why, for whoever picks it up next. [AGENTS.md](AGENTS.md) covers setup and rules. Update this file whenever something here stops being true.
 
-**Last updated:** 2026-12-30
+**Last updated:** 2026-12-31
 
 ## Where things stand
 
@@ -110,7 +110,9 @@ Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in
 
 - **Fitted on five seasons, not ten,** because home advantage has been shrinking.
 - **The first run needs over an hour.** The free data plan allows five requests a minute. After that, past seasons come from an encrypted cache and a run takes a few minutes.
-- **Player stats for 1980 to December 2026 are in the archive,** from a paid plan we may not keep. No live model reads them. `experiments/nba_players.py` does. To update a season, delete its `-stats.json` and run that script with a paid key. `BALLDONTLIE_PER_MINUTE` sets the plan's rate.
+- **Agents say who is out.** No source of injury news that we may use is free, so `home_out` and `away_out` take names. `nocap/models/nba-team-ratings/players.json` holds what each player is worth. With no names, predictions are exactly as before, so the live record and version did not change. The record never knows who is out.
+- **An absence stops counting after 10 games,** because the team's rating has adjusted by then.
+- **Refresh what players are worth about once a month,** while we have a paid NBA plan: run the "NBA player worth" workflow, and commit the file it prints. If the plan lapses, the file still works, but yearly stats give about two thirds of the gain. `BALLDONTLIE_PER_MINUTE` sets the plan's rate. Player stats since 1980 are in the archive.
 - **`missing_inputs` always lists injuries and lineups** for every league but the NFL, because agents pass that field on.
 - **Neutral sites are not in the data.** `nocap/nba/data.py` corrects only the ones we are sure of.
 
@@ -156,5 +158,5 @@ If this is skipped, the baseball job stops with an error in March, and 2028 pred
 ## Next steps, in order
 
 1. **Being found.** Agents that tried the server used it well, but one from outside Anthropic said it would never have found it alone. No Cap has been in the public MCP registry since 2026-12-29 (see [Registry listing](#registry-listing)). Next, check whether the directories that copy from it have picked it up, and submit it to the ones that have not.
-2. **Better models.** The best untried ideas are at the end of each [experiment log](experiments/). For college, start with box scores. For the NBA, add who is playing: past seasons say it helps clearly ([log](experiments/nba.md#who-is-playing)). The live model still needs a daily source for injuries.
+2. **Better models.** The best untried ideas are at the end of each [experiment log](experiments/). For college, start with box scores. For the NBA, rate whole lineups ([log](experiments/nba.md#who-is-playing)), which needs box scores every day.
 3. **A second question type,** such as runs scored, to try the `count` format on a real model.

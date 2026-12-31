@@ -6,7 +6,7 @@
     "name": "No Cap",
     "url": "https://github.com/hburgoyne/nocap-sports"
   },
-  "summary": "Rates every NBA team in points from scores, updated daily. Knows each team's home edge and who played the night before.",
+  "summary": "Rates every NBA team in points from scores, updated daily. Knows each team's home edge and who played the night before, and takes the names of players who are out.",
   "sport": "basketball",
   "league": "NBA",
   "question_types": [
@@ -27,6 +27,16 @@
       "name": "neutral_site",
       "description": "True if neither team is at home",
       "required": false
+    },
+    {
+      "name": "home_out",
+      "description": "Names of home players who are out and have played in the last 10 games. Not used by the baseline",
+      "required": false
+    },
+    {
+      "name": "away_out",
+      "description": "The same for the away team",
+      "required": false
     }
   ],
   "training_period": {
@@ -35,7 +45,7 @@
   },
   "data_sources": [
     {
-      "name": "BALLDONTLIE game results",
+      "name": "BALLDONTLIE game results and player box scores",
       "license": "Allows commercial use and models. It does not speak for the NBA. See docs/data-sources.md.",
       "url": "https://www.balldontlie.io/"
     }
@@ -60,7 +70,9 @@
     "scale": "variance in points squared, for every pair of teams, in the daily ratings file"
   },
   "known_weaknesses": [
-    "Does not know about players: injuries, rest, trades, or lineups. A star's absence can matter more than anything it does know.",
+    "Cannot look up who is out. Unless you pass home_out and away_out, it ignores injuries and rest, and the test scores here are without them.",
+    "What a player is worth comes from box scores, which miss much of defense, and is refreshed about once a month at best. New players count for nothing until then.",
+    "Does not know about trades, returning players, or who else is in the lineup.",
     "Starts each season from last season's ratings, so summer signings and the draft are missed until games are played.",
     "The data does not mark neutral sites. Regular-season games abroad count as home games unless you say otherwise."
   ],

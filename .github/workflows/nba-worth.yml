@@ -1,0 +1,34 @@
+name: NBA player worth
+
+# Run by hand, about once a month in season while we have a paid NBA data plan.
+# Downloads this season's player stats, archives them, and prints what each player
+# is worth. Commit that as nocap/models/nba-team-ratings/players.json.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  worth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      - run: python scripts/archive.py restore nba
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      - run: python scripts/player_worth.py --refresh
+        env:
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+          BALLDONTLIE_PER_MINUTE: 50
+      - run: python scripts/archive.py save nba
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      - run: cat nocap/models/nba-team-ratings/players.json
