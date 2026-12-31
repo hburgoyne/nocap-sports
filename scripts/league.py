@@ -88,14 +88,12 @@ def nba_players_out(games, names, now):
         before = nba.LEAGUE.current_ratings()  # yesterday's, which count how long each player has been out
     except ValueError:
         before = {}
-    try:
-        rows = injuries.download(now)
-    except Exception as error:  # the ratings must go out anyway. Name the kind of error only, because this log is public
-        print(f"::warning::No injury list: {type(error).__name__}")
+    rows, source = injuries.download(now, names)
+    if rows is None:
         return {}, {"old_inputs": {"injury list": before.get("injuries_checked", "never")[:10]}}
     players = load(MODELS_DIR / nba.LEAGUE.model / "players.json")
     found = injuries.team_facts(rows, players, games, names, before, now)
-    print(f"{sum(p['sure'] for team in found.values() for p in team['out'])} regulars are out.")
+    print(f"{sum(p['sure'] for team in found.values() for p in team['out'])} regulars are out, by {source}.")
     return found, {"injuries_checked": now.isoformat(timespec="seconds")}
 
 

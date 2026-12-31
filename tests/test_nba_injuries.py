@@ -1,5 +1,7 @@
 """NBA: our own list of who is out, from the source to a prediction and the live record."""
 
+import io
+import json
 from datetime import datetime, timedelta, timezone
 
 import pandas as pd
@@ -25,7 +27,7 @@ def rated(*rows, checked=NOW, before=None):
 
 
 SOON = "2026-12-29T19:00:00-05:00"
-STAR = ("Big Star", 1, "out", "2027-01-05")
+STAR = ("Big Star", "boston-celtics", "out", "2027-01-05")
 
 
 def test_our_list_is_used_unless_the_caller_gives_one():
@@ -39,15 +41,15 @@ def test_our_list_is_used_unless_the_caller_gives_one():
 
 def test_a_player_counts_only_until_he_is_due_back():
     assert ask("2027-01-05T19:00:00-05:00", ratings=rated(STAR))["inputs"]["home_out"] == []
-    today = ("Big Star", 1, "out", "2026-12-28")  # due back today, but still out
+    today = ("Big Star", "boston-celtics", "out", "2026-12-28")  # due back today, but still out
     assert ask("2026-12-28T19:00:00-05:00", ratings=rated(today))["inputs"]["home_out"] == ["Big Star"]
-    assert facts(("Big Star", 1, "out", None))[1]["out"][0]["until"] == "2027-01-04"
+    assert facts(("Big Star", "boston-celtics", "out", None))[1]["out"][0]["until"] == "2027-01-04"
 
 
 def test_a_player_who_may_play_is_named_but_not_counted():
-    result = ask(SOON, ratings=rated(("Big Star", 1, "day-to-day", "2026-12-29")))
+    result = ask(SOON, ratings=rated(("Big Star", "boston-celtics", "day-to-day", "2026-12-29")))
     assert result["inputs"]["home_out"] == [] and not result["warnings"][-1].startswith("Big Star")  # due back by then
-    result = ask(SOON, ratings=rated(("Big Star", 1, "questionable", "2026-12-30")))
+    result = ask(SOON, ratings=rated(("Big Star", "boston-celtics", "questionable", "2026-12-30")))
     assert result["inputs"]["home_out"] == [] and "Big Star (Boston Celtics) may not play" in result["warnings"][-1]
 
 
@@ -57,24 +59,24 @@ def test_an_old_list_is_not_used():
 
 
 def test_leaves_out_who_changes_nothing():
-    rows = [("End Bench", 1, "out", None), ("Just Moved", 1, "out", None), ("New Rookie", 1, "out", None),
-            ("Big Star", 1, "probable", None), ("Big Star", 9, "out", None)]
+    rows = [("End Bench", "boston-celtics", "out", None), ("Just Moved", "boston-celtics", "out", None), ("New Rookie", "boston-celtics", "out", None),
+            ("Big Star", "boston-celtics", "probable", None), ("Big Star", "utah-jazz", "out", None)]
     assert facts(*rows)[1]["out"] == []
-    assert ask(SOON, ratings=rated(("Long Gone", 1, "out", None)))["inputs"]["home_out"] == []
+    assert ask(SOON, ratings=rated(("Long Gone", "boston-celtics", "out", None)))["inputs"]["home_out"] == []
 
 
 def test_counts_games_missed_from_one_day_to_the_next():
     assert facts(STAR)[1]["out"][0]["missed"] == 0  # he played the last game our stats saw
-    assert facts(("Long Gone", 1, "out", None))[1]["out"][0]["missed"] == 21  # and one game since
+    assert facts(("Long Gone", "boston-celtics", "out", None))[1]["out"][0]["missed"] == 21  # and one game since
     before = {"results_through": "2026-12-27", "injuries_checked": NOW.isoformat(),
               "teams": [{"id": "boston-celtics", "out": [{"name": "Big Star", "missed": 9}]}]}
     assert facts(STAR, before=before)[1]["out"][0]["missed"] == 9  # no new game
     later = pd.concat([GAMES, pd.DataFrame({"date": [20261228], "home": [1], "away": [2]})])
     found = injuries.team_facts([STAR], PLAYERS, later, NAMES, before, NOW)
     assert found[1]["out"][0]["missed"] == 10
-    assert facts(("Long Gone", 1, "out", None), before=before)[1]["out"][0]["missed"] == 0  # he came back, and is out again
+    assert facts(("Long Gone", "boston-celtics", "out", None), before=before)[1]["out"][0]["missed"] == 0  # he came back, and is out again
     del before["injuries_checked"]  # the list failed yesterday, so nobody was counted
-    assert facts(("Long Gone", 1, "out", None), before=before)[1]["out"][0]["missed"] == 21
+    assert facts(("Long Gone", "boston-celtics", "out", None), before=before)[1]["out"][0]["missed"] == 21
 
 
 def test_the_record_keeps_both_versions():
@@ -91,13 +93,31 @@ def test_the_record_keeps_both_versions():
     assert summary["games_scored"] == 1 and [m["games"] for m in summary["models"] if m["model"] == "nba-team-ratings"] == [1, 1]
 
 
+RULED_OUT = "Star (knee) has been ruled out for Monday's game."
+
+
 def test_reads_the_source(monkeypatch, tmp_path):
     def row(status, back, description="Star (knee) is hurt."):
         return {"player": {"first_name": "Big", "last_name": "Star", "team_id": 1}, "status": status, "return_date": back, "description": description}
 
-    ruled_out = "Star (knee) has been ruled out for Monday's game."
-    rows = [row("Out", None), row("Day-To-Day", "2026-12-30", ruled_out), row("Day-To-Day", "2026-12-28", ruled_out), row("Day-To-Day", "2026-12-30")]
+    rows = [row("Out", None), row("Day-To-Day", "2026-12-30", RULED_OUT), row("Day-To-Day", "2026-12-28", RULED_OUT), row("Day-To-Day", "2026-12-30")]
     monkeypatch.setattr(injuries.data, "RAW", tmp_path)
     monkeypatch.setattr(injuries.balldontlie, "fetch_all", lambda path: rows)
-    found = injuries.download(NOW)
-    assert found[0] == ("Big Star", 1, "out", None) and [r[2] for r in found] == ["out", "out", "day-to-day", "day-to-day"]
+    found, source = injuries.download(NOW, NAMES)
+    assert found[0] == ("Big Star", "boston-celtics", "out", None) and source == "BALLDONTLIE"
+    assert [r[2] for r in found] == ["out", "out", "day-to-day", "day-to-day"]
+
+
+def test_a_second_source_stands_in(monkeypatch, tmp_path):
+    def fails(*_):
+        raise OSError("secret detail")
+
+    answer = {"date": "2026-12-28", "injuries": [{"name": "Big Star", "team": "BOS", "status": "Out", "return_date": None}]}
+    monkeypatch.setattr(injuries.data, "RAW", tmp_path)
+    monkeypatch.setattr(injuries.balldontlie, "fetch_all", fails)
+    monkeypatch.setenv("DUNK_API_KEY", "key")
+    monkeypatch.setattr(injuries.urllib.request, "urlopen", lambda *_, **__: io.StringIO(json.dumps({"data": answer})))
+    names = {1: {"name": "Boston Celtics"}}
+    assert injuries.download(NOW, names) == ([("Big Star", "boston-celtics", "out", None)], "DunkAPI")
+    answer["date"] = "2026-12-20"
+    assert injuries.download(NOW, names) == (None, None)

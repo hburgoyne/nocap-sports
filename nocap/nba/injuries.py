@@ -1,10 +1,12 @@
-"""Who is out of each NBA team's next games, from the source's current injury list.
+"""Who is out of each NBA team's next games, from a current injury list.
 
 The daily job adds this to the published ratings. A prediction then uses it unless
 the caller says who is out.
 """
 
 import json
+import os
+import urllib.request
 from datetime import date, timedelta
 
 from nocap import balldontlie
@@ -15,19 +17,57 @@ OUT = {"out", "doubtful"}
 UNSURE = {"day-to-day", "questionable"}  # may play, so named but not counted
 
 
-def download(now):
-    """Today's list, as (player's name, the source's team id, status, day he may return, if given)."""
-    rows, day = balldontlie.fetch_all("v1/player_injuries"), now.astimezone(EASTERN).date()
+def from_balldontlie(day, names):
+    """Needs a paid plan, in BALLDONTLIE_API_KEY."""
+    rows = balldontlie.fetch_all("v1/player_injuries")
+    _save("injuries-today.json", rows)
+    return [(f"{r['player']['first_name']} {r['player']['last_name']}".strip(), slug(names[r["player"]["team_id"]]["name"]),
+             _status(r["status"], r["description"], r["return_date"], day), r["return_date"]) for r in rows if r["player"]["team_id"] in names]
+
+
+def from_dunkapi(day, names):
+    """Needs a key, in DUNK_API_KEY. The free plan allows about 250 lists a month."""
+    from nocap.nba.predictor import LEAGUE
+
+    request = urllib.request.Request("https://mcp.dunkapi.com/v1/get_injuries", data=b"{}", headers={
+        "x-api-key": os.environ["DUNK_API_KEY"], "Content-Type": "application/json", "User-Agent": "nocap-sports"})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        found = json.load(response)["data"]
+    _save("injuries-dunkapi.json", found)
+    if found["date"] < (day - timedelta(days=1)).isoformat():
+        raise ValueError("The list is old.")
+    ids = {slug(team["name"]): team["name"] for team in names.values()}
+    return [(r["name"], LEAGUE.find_team(r["team"], ids), _status(r["status"], r.get("detail"), r.get("return_date"), day), r.get("return_date"))
+            for r in found["injuries"]]
+
+
+SOURCES = {"BALLDONTLIE": from_balldontlie, "DunkAPI": from_dunkapi}  # in the order we try them
+
+
+def download(now, names):
+    """Today's list, as (player's name, team, status, day he may return, if given), and which source gave it.
+
+    names: each team's name, by BALLDONTLIE's id.
+    """
+    for source, read in SOURCES.items():
+        try:
+            if rows := read(now.astimezone(EASTERN).date(), names):
+                return rows, source
+            print(f"::warning::{source} has an empty injury list.")
+        except Exception as error:  # try the next one. Name the kind of error only, because this log is public
+            print(f"::warning::No injury list from {source}: {type(error).__name__}")
+    return None, None
+
+
+def _save(name, value):
     data.RAW.mkdir(parents=True, exist_ok=True)
-    (data.RAW / "injuries-today.json").write_text(json.dumps(rows))
-    return [(f"{r['player']['first_name']} {r['player']['last_name']}".strip(), r["player"]["team_id"],
-             _status(r, day), r["return_date"]) for r in rows]
+    (data.RAW / name).write_text(json.dumps(value))
 
 
-def _status(row, day):
-    """The source's status. It leaves some players "Day-To-Day" once their team rules them out of the next game."""
-    status, back = (row["status"] or "").lower(), row["return_date"] or ""
-    ruled_out = "has been ruled out for" in (row["description"] or "").lower() and back[:10] > day.isoformat()
+def _status(status, description, back, day):
+    """Sources leave some players "Day-To-Day" once their team rules them out of the next game."""
+    status = (status or "").lower()
+    ruled_out = "has been ruled out for" in (description or "").lower() and (back or "")[:10] > day.isoformat()
     return "out" if status == "day-to-day" and ruled_out else status
 
 
@@ -44,10 +84,11 @@ def team_facts(rows, players, games, teams, before, now):
     # Yesterday's count is newer than our player stats, but only if yesterday had a list.
     use_earlier = "injuries_checked" in before and before["results_through"] > players["through"]
     facts = {team: {"out": []} for team in teams}
-    for name, team, status, back in rows:
-        if team not in facts or status not in OUT | UNSURE:
+    ids = {slug(about["name"]): team for team, about in teams.items()}
+    for name, us, status, back in rows:
+        if us not in ids or status not in OUT | UNSURE:
             continue
-        us = slug(teams[team]["name"])
+        team = ids[us]
         # Someone who has never played for this team is not in its rating, so his absence changes nothing.
         if not (p := known.get((slug(name), us))):
             continue

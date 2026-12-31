@@ -34,6 +34,14 @@ We keep a private copy of every file our models have read ([why](../HANDOFF.md#t
 - **Limits:** the free plan allows five requests a minute, so the first NBA download takes over an hour, and a baseball season takes about six minutes. It does not name probable pitchers or mark neutral sites
 - **Derived files:** `nocap/models/nba-*`, and `nba-ratings.json` and `mlb-ratings.json` on the `ratings` branch
 
+### DunkAPI
+
+- **Contents:** the current NBA injury list. It also has expected and confirmed starters, and official injury reports as they stood at any time since 2021-22, which we do not use yet
+- **Terms:** commercial use, storage, model training, and selling predictions are allowed. Passing the data on as a dataset or feed is not ([terms](https://dunkapi.com/docs/usage-rights), read 2026-12-31). It says it is not affiliated with the NBA and names no source for each dataset
+- **Used for:** the list of who is out, when BALLDONTLIE's fails
+- **Limits:** the free plan has 500 credits a month, and a list costs two
+- **Derived files:** `nba-ratings.json` on the `ratings` branch
+
 ### CollegeBasketballData.com
 
 - **Contents:** men's college basketball scores, rosters, player season totals, and betting odds, which only `scripts/odds.py` reads

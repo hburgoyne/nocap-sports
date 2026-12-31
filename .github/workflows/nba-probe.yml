@@ -16,48 +16,27 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -e ".[dev]"
+      - run: python scripts/archive.py restore nba
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       - run: |
+          python scripts/league.py nba --ratings a/
+          BALLDONTLIE_API_KEY=wrong python scripts/league.py nba --ratings b/
+          mkdir record && python scripts/record.py nba a record
           python - <<'P'
-          import collections, json, os, urllib.request
-          from datetime import datetime, timezone
-          from nocap.catalog import slug
-          from nocap.nba import injuries
-          C = collections.Counter
-          def ask(tool, **body):
-              q = urllib.request.Request("https://mcp.dunkapi.com/v1/" + tool, data=json.dumps(body).encode(), headers={
-                  "x-api-key": os.environ["DUNK_API_KEY"], "Content-Type": "application/json", "User-Agent": "nocap-sports"})
-              try:
-                  with urllib.request.urlopen(q, timeout=60) as r:
-                      print(tool, body, "credits left", r.headers.get("X-Credits-Remaining"))
-                      return json.load(r)["data"]
-              except urllib.error.HTTPError as e:
-                  print(tool, body, "FAILED", e.code, e.read()[:200])
-          print("keys saved", {k: bool(os.environ.get(k)) for k in ("REALTIME_SPORTS_API_KEY", "DUNK_API_KEY")})
-          now = datetime.now(timezone.utc)
-          players = {slug(p["name"]): p for p in json.load(open("nocap/models/nba-team-ratings/players.json"))["players"]}
-          reg = lambda n: slug(n) in players and players[slug(n)]["points"] > 0
-          theirs = ask("get_injuries")
-          if theirs:
-              rows = theirs["injuries"]
-              print(sorted(theirs), "count", theirs["count"], "date", theirs["date"], theirs.get("report_at"), theirs.get("captured_at"), "now", now)
-              print("fields", sorted(rows[0]))
-              print("statuses", C(str(r.get("status")).lower() for r in rows))
-              name = next(k for k in ("player", "player_name", "name") if k in rows[0])
-              b = {slug(n): s for n, t, s, d in injuries.download(now)}
-              d = {slug(r[name]): str(r.get("status")).lower() for r in rows}
-              both = [(b.get(n, "not listed"), d.get(n, "not listed")) for n in b.keys() | d.keys() if reg(n)]
-              print("regulars, BALLDONTLIE v DunkAPI", C(both))
-              short = [(b.get(n, "not listed"), d.get(n, "not listed")) for n in b.keys() | d.keys() if reg(n) and players[n]["missed"] < 10]
-              print("same, not long gone", C(short))
-          for at in ("2026-12-31T12:30", "2023-01-18T17:30"):
-              x = ask("get_injuries", at=at)
-              if x:
-                  print(x.get("report_at"), x["count"], C(str(r.get("status")).lower() for r in x["injuries"]), sorted(x["injuries"][0]) if x["injuries"] else "", "teams not listed", len(x.get("teams_not_listed") or []))
-          x = ask("get_starting_lineups")
-          if x:
-              print("lineups", x["count"], C(t["lineup_status"] for g in x["games"] for t in g["teams"]), "starters", C(len(t["starters"]) for g in x["games"] for t in g["teams"]), "inactive", sum(len(t["inactive"]) for g in x["games"] for t in g["teams"]))
+          import glob, json, pandas as pd
+          got = {}
+          for f in "ab":
+              r = json.load(open(f + "/nba-team-ratings.json"))
+              out = {(t["id"], p["name"]): p for t in r["teams"] for p in t.get("out", ())}
+              got[f] = {k for k, p in out.items() if p["sure"] and p["missed"] < 10}
+              print(f, r.get("injuries_checked"), r["old_inputs"], "listed", len(out), "sure", sum(p["sure"] for p in out.values()), "long gone", sum(p["missed"] >= 10 for p in out.values()), "counted", len(got[f]))
+          print("counted by both", len(got["a"] & got["b"]), "only one", len(got["a"] ^ got["b"]))
+          t = pd.read_csv(glob.glob("record/nba/*/*.csv")[0])
+          t = t[t.model == "nba-team-ratings"].pivot(index="game_id", columns="version", values="home_win_probability")
+          d = (t["0.2.0"] - t["0.1.0"]).abs()
+          print("games", len(t), "moved", (d > 0.001).sum(), "mean", d.mean().round(3), "most", d.max().round(3))
           P
         env:
           BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
           DUNK_API_KEY: ${{ secrets.DUNK_API_KEY }}
-          REALTIME_SPORTS_API_KEY: ${{ secrets.REALTIME_SPORTS_API_KEY }}
