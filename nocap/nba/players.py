@@ -1,7 +1,7 @@
 """What each NBA player is worth to his team, in points, from box scores.
 
 Box scores need a BALLDONTLIE plan with player stats, so they are not read every
-day. scripts/nba_players.py turns them into players.json, which the live model uses
+day. scripts/player_worth.py turns them into players.json, which the live model uses
 when an agent says who is out. experiments/nba.md has the tests behind the settings.
 """
 

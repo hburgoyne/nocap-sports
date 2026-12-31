@@ -21,7 +21,7 @@ jobs:
       - run: python scripts/archive.py restore nba
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-      - run: python scripts/nba_players.py && cat nocap/models/nba-team-ratings/players.json
+      - run: python scripts/player_worth.py && cat nocap/models/nba-team-ratings/players.json
       - shell: python
         run: |
           import sys; sys.path[:0] = ["scripts", "experiments", "."]

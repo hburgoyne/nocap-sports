@@ -1,7 +1,7 @@
 """Work out what each NBA player is worth, for the live model.
 
-    python scripts/nba_players.py            # from the player stats on this machine
-    python scripts/nba_players.py --refresh  # first download this season's again. Needs a paid data plan
+    python scripts/player_worth.py            # from the player stats on this machine
+    python scripts/player_worth.py --refresh  # first download this season's again. Needs a paid data plan
 
 The "NBA player worth" workflow runs this on the stats in our archive. Commit the
 file it prints. Our test found that monthly stats do nearly as well as daily ones,
