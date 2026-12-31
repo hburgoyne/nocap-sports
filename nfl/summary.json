@@ -2,7 +2,7 @@
   "league": "NFL",
   "season": 2026,
   "credit": "NFL data from nflverse, CC BY 4.0.",
-  "updated_at": "2026-12-30T16:34:30+00:00",
+  "updated_at": "2026-12-31T16:48:46+00:00",
   "first_saved_at": "2026-12-30T16:34:30+00:00",
   "main_measure": "log_loss",
   "games_scored": 0,
