@@ -4,17 +4,17 @@ Predictions saved before each game, and scored after it.
 
 ## Men's college basketball, 2026-27
 
-**66 games scored, 0 missed.** Updated 2026-12-30. Details: [cbb/summary.json](cbb/summary.json).
+**109 games scored, 0 missed.** **Too few to judge a model by.** We will call it evidence at 1,000. Updated 2026-12-31. Details: [cbb/summary.json](cbb/summary.json).
 
 | Model | Version | Status | Author | Games | Log loss | Accuracy |
 |---|---|---|---|---|---|---|
-| `cbb-home-rate` | 0.1.0 | baseline | No Cap | 66 | 0.5372 | 83.3% |
-| `cbb-roster-ratings` | 0.1.0 | primary | No Cap | 66 | 0.2575 | 86.4% |
-| `cbb-team-ratings` | 0.1.0 | deprecated | No Cap | 66 | 0.2582 | 87.9% |
+| `cbb-home-rate` | 0.1.0 | baseline | No Cap | 109 | 0.6025 | 72.5% |
+| `cbb-roster-ratings` | 0.1.0 | primary | No Cap | 109 | 0.3572 | 81.7% |
+| `cbb-team-ratings` | 0.1.0 | deprecated | No Cap | 109 | 0.3603 | 81.7% |
 
 ## NBA, 2026-27
 
-**13 games scored, 0 missed.** Updated 2026-12-30. Details: [nba/summary.json](nba/summary.json).
+**13 games scored, 0 missed.** **Too few to judge a model by.** We will call it evidence at 1,000. Updated 2026-12-30. Details: [nba/summary.json](nba/summary.json).
 
 | Model | Version | Status | Author | Games | Log loss | Accuracy |
 |---|---|---|---|---|---|---|
@@ -23,12 +23,12 @@ Predictions saved before each game, and scored after it.
 
 ## NFL, 2026-27
 
-**0 games scored, 0 missed.** Updated 2026-12-30. Details: [nfl/summary.json](nfl/summary.json).
+**0 games scored, 0 missed.** **Too few to judge a model by.** We will call it evidence at 1,000. Updated 2026-12-30. Details: [nfl/summary.json](nfl/summary.json).
 
 | Model | Version | Status | Author | Games | Log loss | Accuracy |
 |---|---|---|---|---|---|---|
 
-Lower log loss is better, and it is the main measure. Compare models only on the same games: each `summary.json` has the baseline's score on each model's games, and the margin of error. A few hundred games can still mislead.
+Lower log loss is better, and it is the main measure. Compare models only on the same games: each `summary.json` has the baseline's score on each model's games, and the margin of error once there are 10 days of games. A few hundred games can still mislead.
 
 ## Rules
 
