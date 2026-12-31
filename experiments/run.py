@@ -50,9 +50,9 @@ def ideas(league, settings):
     def lineup(**changes):  # needs player stats: see nba_players.py
         return {"settings": replace(settings, news=1), "news": lambda games: nba_players.news(games, **changes)}, {}
 
-    def out(track=False, **changes):  # told who is out. Unless we `track` every past lineup, ratings learn from plain scores
+    def out(track=False, worth=0.10, **changes):  # told who is out. Unless we `track` every past lineup, ratings learn from plain scores
         plain = {} if track else {"learn": lambda g: g["margin"] + g["home_news"] - g["away_news"]}
-        return {"settings": replace(settings, news=1), "news": lambda games: nba_players.absences(games, **changes), **plain}, {}
+        return {"settings": replace(settings, news=1), "news": lambda games: nba_players.absences(games, worth, **changes), **plain}, {}
 
     def also(column):  # one more input: this column of nflverse's list of games, for the home team
         return {}, {"extra": lambda g, r: g["id"].map(column(W["data"].all_games().set_index("game_id"))).fillna(0) * g["at_home"]}

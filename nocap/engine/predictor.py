@@ -34,7 +34,7 @@ def matchup(home, away, day, neutral_site, ratings):
     ours, theirs = ratings["teams"][h], ratings["teams"][a]
     edge = 0 if neutral_site else ours.get("home_edge", 0)
     legs = weights.get("tired", 0) * (_tired(theirs, day, ratings) - _tired(ours, day, ratings))
-    news = weights.get("news", 0) * (ours.get("news", 0) - theirs.get("news", 0))
+    news = weights.get("news", 1) * (ours.get("news", 0) - theirs.get("news", 0))
     gap = ours["rating"] - theirs["rating"] + edge + legs + news
     spread = ratings["covariance"]
     days = max((day - date.fromisoformat(ratings["results_through"])).days, 0)
@@ -48,7 +48,7 @@ def matchup(home, away, day, neutral_site, ratings):
         "expected_home_margin": round(gap + at_home, 1),
         "home_advantage_points": round(at_home + edge, 1),
         **({"tired_legs_points": round(legs, 1)} if "tired" in weights else {}),
-        **({"player_news_points": round(news, 1)} if "news" in weights else {}),
+        **({"player_news_points": round(news, 1)} if "news" in weights or "news" in ours else {}),
         "team_ratings": {home: ours["rating"], away: theirs["rating"]},
         "typical_rating_error": round(variance**0.5, 1),
     }

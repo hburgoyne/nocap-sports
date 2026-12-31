@@ -21,4 +21,35 @@ jobs:
       - run: python scripts/archive.py restore nba
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-      - run: python experiments/run.py nba out
+      - run: python scripts/nba_players.py && cat nocap/models/nba-team-ratings/players.json
+      - shell: python
+        run: |
+          import sys; sys.path[:0] = ["scripts", "experiments", "."]
+          import numpy as np, pandas as pd, odds, nba_players
+          from nocap.engine import backtest, model, schedule
+          from nocap.nba import data, models
+          from nocap.scoring import compare, log_loss, score
+          s = models.SETTINGS["nba-team-ratings"]
+          history = games, _, _ = data.load(range(2003, 2027))
+          rated, _ = backtest.rate(*history, s)
+          plain, weights = backtest.walk_forward(games, rated, range(2008, 2027), s.noise, 5)
+          base = backtest.baseline(games, 5)
+          names = {t: x["name"] for y in range(2018, 2027) for t, x in schedule.teams(data.read_schedule(y)).items()}
+          for label, options in (("fresh", {}), ("monthly", {"refresh": 30}), ("yearly", {"refresh": "season"})):
+              lost = nba_players.absences(games, **options)
+              more = (lost["home_news"] - lost["away_news"])[plain.index]
+              t = plain.assign(old=plain["p"], baseline=base[plain.index], more=more)
+              t["new"] = np.nan
+              for y, g in t.groupby("season"):
+                  t.loc[g.index, "new"] = model.probability(weights[y], g["at_home"], g["gap"] + g["more"], g["variance"], s.noise)
+              for first, last in ((2008, 2022), (2023, 2026)):
+                  g = t[t["season"].between(first, last)]
+                  f = compare(g, "new", "old")
+                  better = int(((log_loss(g["old"], g["home_win"]) - log_loss(g["new"], g["home_win"])).groupby(g["season"]).mean() > 0).sum())
+                  told = g[g["more"].abs() > 2]
+                  print("CHECK", label, first, last, len(g), f["log_loss_gain"], f["interval_95"], "seasons better", better, score(g["new"], g["home_win"]), "games moved over 2 points", len(told), compare(told, "new", "old")["log_loss_gain"], score(told["new"], told["home_win"]))
+              late = t[t["season"] >= 2023].copy()
+              late["closing"] = odds.study("nba", late.assign(home_team=late["home"].map(names), away_team=late["away"].map(names), home_score=late["home_points"], away_score=late["away_points"]))
+              late = late[late["closing"].between(0.001, 0.999)]
+              L = {c: log_loss(late[c], late["home_win"]).mean() for c in ("baseline", "old", "new", "closing")}
+              print("ODDS", label, len(late), {k: round(float(v), 4) for k, v in L.items()}, "old share", round((L["baseline"] - L["old"]) / (L["baseline"] - L["closing"]), 3), "new share", round((L["baseline"] - L["new"]) / (L["baseline"] - L["closing"]), 3))
