@@ -1,0 +1,24 @@
+name: NBA who is out test
+# Temporary: runs the experiment from the archive on this branch.
+on:
+  push:
+    branches: [claude/project-thread-yy4zjm]
+    paths: [.github/workflows/nba-out.yml]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      - run: python scripts/archive.py restore nba
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      - run: python experiments/run.py nba out stale-yearly players-played-two-thirds

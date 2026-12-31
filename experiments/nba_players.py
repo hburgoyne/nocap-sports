@@ -55,7 +55,57 @@ def read(season):
     return table
 
 
-def news(games, who="played", worth=0.15, spare=0.7, prior=400, memory=0.995, rotation=10, recent=0.9, refresh=0):
+class Players:
+    """Walks through past games in order. At any point it knows only what came before.
+
+    spare: how good a spare player is, against an average one.
+    prior: a new player counts as this many minutes of a spare player.
+    memory: how much each game's stats still count one game later. recent: the same, for usual minutes.
+    refresh: learn skill and usual minutes only once this many days have passed since
+    the last time, as if we bought the stats that rarely. "season" means each summer.
+    """
+
+    def __init__(self, seasons, spare=0.7, prior=400, memory=0.995, recent=0.9, refresh=0):
+        self.spare, self.prior, self.memory, self.recent, self.refresh = spare, prior, memory, recent, refresh
+        self.score, self.played, self.often = defaultdict(float), defaultdict(float), {}
+        self.waiting, self.bought = [], None
+        self.box, self.usual = defaultdict(list), {}
+        for season in sorted(seasons):
+            table = read(season)
+            self.usual[season] = table["score"].sum() / table["min"].sum()
+            for game, team, player, played, score in table[["game", "team", "player", "min", "score"]].itertuples(index=False):
+                self.box[game, team].append((player, played, score))
+
+    def skill(self, player):
+        """How much better than a spare player, where an average player is 1 - spare."""
+        return (self.score[player] + self.prior * self.spare) / (self.played[player] + self.prior) - self.spare
+
+    def on_court(self, game, team):
+        return [row for row in self.box.get((game, team), ()) if row[1] > 0]
+
+    def days(self, games):
+        """Each day's games, as (index, id, home, away), before anything is learned from them."""
+        for (season, day), today in games.groupby(["season", "day"], sort=True):
+            due = self.bought is None or (
+                season != self.bought[0] if self.refresh == "season" else day - self.bought[1] >= self.refresh)
+            if due:
+                self.catch_up()
+                self.bought = season, day
+            today = list(zip(today.index, today["id"], today["home"], today["away"]))
+            yield season, today
+            average = self.usual[max(season - 1, min(self.usual))]  # last season's, except in the very first
+            for _, game, home, away in today:
+                self.waiting += [(p, m, s / average) for team in (home, away) for p, m, s in self.on_court(game, team)]
+
+    def catch_up(self):
+        for p, m, s in self.waiting:
+            self.score[p] = self.memory * self.score[p] + s
+            self.played[p] = self.memory * self.played[p] + m
+            self.often[p] = self.recent * self.often.get(p, m) + (1 - self.recent) * m
+        self.waiting = []
+
+
+def news(games, who="played", worth=0.15, rotation=10, **options):
     """Points each side's lineup is worth above spare players, before every game.
 
     Skill and usual minutes come only from earlier days. Who is in the lineup:
@@ -65,50 +115,68 @@ def news(games, who="played", worth=0.15, spare=0.7, prior=400, memory=0.995, ro
     tip-off, though not the night before. 1 uses whoever played the team's last
     game, which needs no hindsight. 3 uses anyone from its last three.
     worth: points for each minute of a player twice as good as average, over an average one.
-    spare: how good a spare player is, against an average one.
-    prior: a new player counts as this many minutes of a spare player.
-    memory: how much each game's stats still count one game later. recent: the same, for usual minutes.
     rotation: ignore players who usually play less. Benches empty in blowouts, so
     seeing deep reserves would leak the result.
-    refresh: learn skill and usual minutes only once this many days have passed since
-    the last time, as if we bought the stats that rarely. "season" means each summer.
     """
-    box, usual = {}, {}
-    for season in sorted(games["season"].unique()):
-        table = read(season)
-        usual[season] = table["score"].sum() / table["min"].sum()
-        for game, team, player, played, score in table[["game", "team", "player", "min", "score"]].itertuples(index=False):
-            box.setdefault((game, team), []).append((player, played, score))
-    score, played, often, lineups = defaultdict(float), defaultdict(float), {}, defaultdict(list)
+    players, lineups, rows = Players(games["season"].unique(), **options), defaultdict(list), {}
 
     def lineup(game, team):
         if isinstance(who, int):
             names = {p for past in lineups[team][-who:] for p in past}
         else:
-            names = {p for p, m, _ in box.get((game, team), ()) if m > 0 or who == "listed"}
-        known = [(often[p], (score[p] + prior * spare) / (played[p] + prior) - spare) for p in names if p in often and often[p] >= rotation]
+            names = {p for p, m, _ in players.box.get((game, team), ()) if m > 0 or who == "listed"}
+        known = [(players.often[p], players.skill(p)) for p in names if p in players.often and players.often[p] >= rotation]
         total = sum(m for m, _ in known)
         # Teammates cover for a missing player, up to a point. Spare players take the rest.
         return worth * min(COURT / total, 1.2) * sum(m * v for m, v in known) if total else 0.0
 
-    rows, waiting, bought = {}, [], None
-    for (season, day), today in games.groupby(["season", "day"], sort=True):
-        average = usual[max(season - 1, min(usual))]  # last season's, except in the very first
-        if bought is None or (season != bought[0] if refresh == "season" else day - bought[1] >= refresh):
-            for p, m, s in waiting:
-                score[p] = memory * score[p] + s
-                played[p] = memory * played[p] + m
-                often[p] = recent * often.get(p, m) + (1 - recent) * m
-            waiting, bought = [], (season, day)
-        today = list(zip(today.index, today["id"], today["home"], today["away"]))
+    for _, today in players.days(games):
         for i, game, home, away in today:
             rows[i] = lineup(game, home), lineup(game, away)
         for _, game, home, away in today:
             for team in (home, away):
-                on_court = [row for row in box.get((game, team), ()) if row[1] > 0]
-                waiting += [(p, m, s / average) for p, m, s in on_court]
-                if on_court:
+                if on_court := players.on_court(game, team):
                     lineups[team].append([p for p, _, _ in on_court])
+    return pd.DataFrame.from_dict(rows, orient="index", columns=["home_news", "away_news"]).loc[games.index]
+
+
+def absences(games, worth=0.10, within=10, back=0, rotation=10, **options):
+    """Points each side loses to regulars who did not play, as if someone had told us who was out. HINDSIGHT.
+
+    A regular has played for this team this season and usually plays `rotation` minutes.
+    within: count him only if he has missed fewer than this many of the team's games so
+    far, because the team's rating adjusts to longer absences by itself.
+    back: add points for a regular who returns after missing at least this many games.
+    """
+    players, seen, count, rows = Players(games["season"].unique(), **options), {}, defaultdict(int), {}
+
+    def points(game, team, season):
+        here = {p for p, _, _ in players.on_court(game, team)}
+        if not here:
+            return 0.0
+        total = 0.0
+        for p, last in seen.get((season, team), {}).items():
+            missed = count[season, team] - last
+            if current.get(p) != team or players.often.get(p, 0) < rotation:
+                continue
+            value = worth * players.often[p] * max(players.skill(p), 0)
+            if p not in here and missed < within:
+                total -= value
+            elif p in here and back and missed >= back:
+                total += value
+        return total
+
+    current = {}
+    for season, today in players.days(games):
+        for i, game, home, away in today:
+            rows[i] = points(game, home, season), points(game, away, season)
+        for _, game, home, away in today:
+            for team in (home, away):
+                if on_court := players.on_court(game, team):
+                    count[season, team] += 1
+                    for p, _, _ in on_court:
+                        seen.setdefault((season, team), {})[p] = count[season, team]
+                        current[p] = team
     return pd.DataFrame.from_dict(rows, orient="index", columns=["home_news", "away_news"]).loc[games.index]
 
 

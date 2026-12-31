@@ -50,6 +50,10 @@ def ideas(league, settings):
     def lineup(**changes):  # needs player stats: see nba_players.py
         return {"settings": replace(settings, news=1), "news": lambda games: nba_players.news(games, **changes)}, {}
 
+    def out(track=False, **changes):  # told who is out. Unless we `track` every past lineup, ratings learn from plain scores
+        plain = {} if track else {"learn": lambda g: g["margin"] + g["home_news"] - g["away_news"]}
+        return {"settings": replace(settings, news=1), "news": lambda games: nba_players.absences(games, **changes), **plain}, {}
+
     def also(column):  # one more input: this column of nflverse's list of games, for the home team
         return {}, {"extra": lambda g, r: g["id"].map(column(W["data"].all_games().set_index("game_id"))).fillna(0) * g["at_home"]}
 
@@ -91,6 +95,14 @@ def ideas(league, settings):
         # Stats bought only now and then, but today's lineup known
         **{f"stale-{name}": lineup(worth=0.10, refresh=days) for name, days in
            (("never", 0), ("month", 30), ("two-months", 60), ("three-months", 90), ("yearly", "season"))},
+        # An agent says who is out, and we know nothing else about past lineups
+        **{f"out-within-{n}": out(within=n) for n in (1, 3, 5, 10, 20, 100)},
+        **{f"out-worth-{name}": out(worth=worth) for name, worth in (("half", 0.05), ("more", 0.15), ("double", 0.20))},
+        "out-yearly-stats": out(refresh="season"),
+        "out-with-returns": out(back=10),
+        "out-regulars-only": out(rotation=20),
+        "out-tracked": out(track=True, within=100),
+        "out-tracked-more": out(track=True, within=100, worth=0.15),
         "players-played-no-deep-bench": lineup(rotation=18),
         "players-played-everyone": lineup(rotation=0),
         "players-played-trust-sooner": lineup(prior=200),
