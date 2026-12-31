@@ -9,13 +9,13 @@
 Available now, for games that have not started:
 
 - NFL win probability, with quarterbacks and injuries. Updates every morning in season.
-- NBA win probability. Takes the names of players who are out. Ratings update every morning in season.
+- NBA win probability. Counts players who are out. Ratings update every morning in season.
 - Men's Division I college basketball win probability. Ratings update every morning in season.
 - Major League Baseball win probability. Team ratings update every morning in season.
 
 Every probability comes with a range that shows how unsure we are.
 
-**How accurate they are:** better than simple baselines, and not as good as closing betting odds, which beat every model here. [The comparison](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/evaluation.md#compared-with-betting-odds). Only the NFL model looks up injuries. For the NBA, look up who is out and pass the names. For the others, check the news.
+**How accurate they are:** better than simple baselines, and not as good as closing betting odds, which beat every model here. [The comparison](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/evaluation.md#compared-with-betting-odds). The NFL and NBA models read the injury list once a day. For later news, pass the NBA tool the names of players who are out. The other models do not know about injuries, so check the news.
 
 MCP server, free with no account: https://nocap.tools/mcp
 

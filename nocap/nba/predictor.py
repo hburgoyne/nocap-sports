@@ -1,9 +1,10 @@
 """Predict one NBA game from today's published ratings, and who is out."""
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 
 from nocap.catalog import MODELS_DIR, NotCovered, find, load, slug
-from nocap.engine.predictor import PLACES, League
+from nocap.engine.predictor import PLACES, STALE, League, estimate as from_ratings
+from nocap.nba import injuries
 
 # Other names for a team, as ids. Any word that fits one team, such as "Lakers", also works.
 NICKNAMES = {
@@ -11,7 +12,7 @@ NICKNAMES = {
     "chi": "chicago-bulls", "cle": "cleveland-cavaliers", "cavs": "cleveland-cavaliers",
     "dal": "dallas-mavericks", "mavs": "dallas-mavericks", "den": "denver-nuggets", "det": "detroit-pistons",
     "la": ("los-angeles-lakers", "la-clippers"), "los-angeles": ("los-angeles-lakers", "la-clippers"),
-    "gsw": "golden-state-warriors", "hou": "houston-rockets", "ind": "indiana-pacers",
+    "gs": "golden-state-warriors", "gsw": "golden-state-warriors", "hou": "houston-rockets", "ind": "indiana-pacers",
     "lac": "la-clippers", "los-angeles-clippers": "la-clippers", "lal": "los-angeles-lakers",
     "la-lakers": "los-angeles-lakers", "mem": "memphis-grizzlies", "mia": "miami-heat",
     "mil": "milwaukee-bucks", "min": "minnesota-timberwolves", "wolves": "minnesota-timberwolves",
@@ -20,8 +21,10 @@ NICKNAMES = {
     "philadelphia-sixers": "philadelphia-76ers", "phx": "phoenix-suns", "por": "portland-trail-blazers",
     "portland-blazers": "portland-trail-blazers", "sac": "sacramento-kings", "sas": "san-antonio-spurs",
     "tor": "toronto-raptors", "uta": "utah-jazz", "was": "washington-wizards",
+    "wsh": "washington-wizards", "pho": "phoenix-suns", "cho": "charlotte-hornets", "brk": "brooklyn-nets",
 }
 LEAGUE = League("nba", NICKNAMES, "NBA team", "Use the team's full name.", PLACES)
+STAR = 1.0  # points. Say so when someone worth this much may not play
 ADJUSTED = 10  # games in a row. A team's rating already reflects a longer absence
 
 
@@ -29,17 +32,20 @@ def predict_game(home, away, starts_at=None, neutral_site=None, home_out=None, a
                  now=None, ratings=None, players=None):
     """League.predict_game, less what each team loses without the players who are out.
 
-    `home_out` and `away_out` are lists of names. An empty list means nobody is out,
-    and None means you do not know. `players` replaces our file of what each is worth.
+    `home_out` and `away_out` are lists of names, which replace our own list for that
+    team. An empty list means nobody is out. `players` replaces our file of what each is worth.
     """
     ratings = ratings or LEAGUE.current_ratings()
     players = players or load(MODELS_DIR / LEAGUE.model / "players.json")
+    now = now or datetime.now(timezone.utc)
     names = {team["id"]: team["name"] for team in ratings["teams"]}
     asked = {LEAGUE.find_team(team, names): out for team, out in ((home, home_out), (away, away_out))}
+    playing = set(asked)
     found = {team: _players(out, team, names[team], players["players"]) for team, out in asked.items() if out is not None}
     if len({id(p) for out in found.values() for p in out}) < sum(map(len, found.values())):
         raise ValueError("The same player cannot be out for both teams.")
     lost, notes = {}, []
+    ours = _current_list(ratings, now)
 
     def without(ratings, start):
         """The ratings, with each team's loss as news about its players."""
@@ -56,9 +62,14 @@ def predict_game(home, away, starts_at=None, neutral_site=None, home_out=None, a
                            "If he has not played since, leave him out of the list, because the ratings already reflect that."))
                 if p["team"] != team:
                     notes.append(f"Our stats last saw {p['name']} with {names.get(p['team'], p['team'])}. Check that he is on this team.")
-        return {**ratings, "teams": [
-            {**team, "news": sum(lost[team["id"]].values())} if team["id"] in lost else team for team in ratings["teams"]
-        ]} if found else ratings
+        for team in ratings["teams"] if ours else ():
+            if team["id"] in playing - found.keys():
+                sure, unsure = injuries.on(team, start.date(), ADJUSTED)
+                lost[team["id"]] = {p["name"]: -p["points"] for p in sure}
+                notes.extend(
+                    f"{p['name']} ({team['name']}) may not play. We counted him as playing. He is worth {p['points']:.1f} points. "
+                    f"If he is out, ask again with everyone who is out in home_out or away_out." for p in unsure if p["points"] >= STAR)
+        return _with_news(ratings, lost)
 
     prediction = LEAGUE.predict_game(home, away, starts_at, neutral_site, now, ratings, without)
     sides = {side["role"]: side["id"] for side in prediction["event"]["participants"]}
@@ -67,6 +78,8 @@ def predict_game(home, away, starts_at=None, neutral_site=None, home_out=None, a
             prediction["inputs"][f"{role}_out"] = list(lost[team])
         else:
             prediction["missing_inputs"].append(f"{role}_out")
+    if ours and playing - found.keys():
+        prediction["inputs"]["injuries_checked"] = f"{datetime.fromisoformat(ratings['injuries_checked']):%Y-%m-%d %H:%M} UTC"
     if lost:
         prediction["inputs"]["player_stats"] = f"Through {players['through']}"
         prediction["details"]["players_out_points"] = {name: round(p, 1) for out in lost.values() for name, p in out.items()}
@@ -76,6 +89,25 @@ def predict_game(home, away, starts_at=None, neutral_site=None, home_out=None, a
                      f"{' and '.join(prediction['missing_inputs'])}.")
     prediction["warnings"] += notes
     return prediction
+
+
+def _current_list(ratings, now):
+    """Whether the ratings came with a list of who is out that is still fresh."""
+    return "injuries_checked" in ratings and now - datetime.fromisoformat(ratings["injuries_checked"]) <= STALE
+
+
+def _with_news(ratings, lost):
+    """The ratings, with what each team loses as news about its players."""
+    return {**ratings, "teams": [
+        {**team, "news": sum(lost[team["id"]].values())} if team["id"] in lost else team for team in ratings["teams"]
+    ]} if lost else ratings
+
+
+def estimate(home, away, day, neutral_site, ratings):
+    """What predict_game answers when nobody says who is out. For the live record."""
+    lost = {team["id"]: {p["name"]: -p["points"] for p in injuries.on(team, day, ADJUSTED)[0]}
+            for team in ratings["teams"] if team["id"] in (home, away)}
+    return from_ratings(home, away, day, neutral_site, _with_news(ratings, lost))
 
 
 def _players(asked, team, name, players):

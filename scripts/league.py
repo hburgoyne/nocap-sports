@@ -16,7 +16,8 @@ from pathlib import Path
 import numpy as np
 
 from nocap.engine import backtest, schedule
-from nocap.catalog import MODELS_DIR, current_season, primary, runs_on, slug
+from nocap.nba import injuries, predictor as nba
+from nocap.catalog import MODELS_DIR, current_season, load, primary, runs_on, slug
 from nocap.mlb import daily
 from nocap.scoring import calibration, compare, score
 
@@ -51,6 +52,9 @@ def publish_ratings(league, folder):
     facts = data.team_facts(season, now) if hasattr(data, "team_facts") else {}
     checks = {"missing_results": schedule.missing_results(listed, now),
               "old_inputs": data.old_inputs(season, now) if hasattr(data, "old_inputs") else {}}
+    if league == "nba":
+        who_is_out, lists = nba_players_out(games, names, now)
+        checks |= lists
     schedule.report(checks)
     folder.mkdir(exist_ok=True)
     for model, settings in about.SETTINGS.items():
@@ -70,11 +74,27 @@ def publish_ratings(league, folder):
             "teams": [{"id": slug(names[t]["name"]), **names[t], "rating": round(float(ratings.rating[i]), 2),
                        "home_edge": round(float(ratings.home_edge(t)), 2),
                        "last_played": day_iso(ratings.last_played.get(t)),
-                       **(facts.get(t, {}) if settings.news else {})} for t, i in ratings.index.items()],
+                       **(facts.get(t, {}) if settings.news else {}),
+                       **(who_is_out.get(t, {}) if league == "nba" else {})} for t, i in ratings.index.items()],
             # Row i holds the covariance of team i with teams 0 to i.
             "covariance": [[round(float(v), 2) for v in row[: i + 1]] for i, row in enumerate(ratings.spread)],
         }, separators=(",", ":")))
     print(f"Ratings for {len(names)} teams through {through}.")
+
+
+def nba_players_out(games, names, now):
+    """Who is out of each team, and when we looked. Without the list, predictions say that they do not know."""
+    try:
+        before = nba.LEAGUE.current_ratings()  # yesterday's, which count how long each player has been out
+    except ValueError:
+        before = {}
+    rows, source = injuries.download(now, names)
+    if rows is None:
+        return {}, {"old_inputs": {"injury list": before.get("injuries_checked", "never")[:10]}}
+    players = load(MODELS_DIR / nba.LEAGUE.model / "players.json")
+    found = injuries.team_facts(rows, players, games, names, before, now)
+    print(f"{sum(p['sure'] for team in found.values() for p in team['out'])} regulars are out, by {source}.")
+    return found, {"injuries_checked": now.isoformat(timespec="seconds")}
 
 
 def day_iso(day):

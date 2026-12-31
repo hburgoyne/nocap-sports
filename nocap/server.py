@@ -52,7 +52,7 @@ server = Server(
         "Always give the probability with its range_80, which says how well the probability "
         "is known, not how the game will go. Pass on missing_inputs and warnings too. "
         "If no game is listed for two teams, the answer is for a made-up game today, and warnings says so. "
-        "Near game time, check the news for injuries. The NFL model knows about them, updated once a day. The NBA tool takes the names of players who are out."
+        "Near game time, check the news for injuries. The NFL model knows about them, and so does the NBA model, both updated once a day. For later news, pass the NBA tool the names of players who are out."
     ),
 )
 
@@ -219,12 +219,13 @@ def predict_nba_game(
 
     Report the probability with its range_80, as in "65%, likely between 54% and
     75%". The range shows how unsure the team ratings are. It is a guide, not a guarantee.
-    The model knows scores, home court, and who played the night before. It cannot
-    look up who is injured or resting, which matters a lot, so look it up first and
-    pass home_out and away_out: the names of players who are out or doubtful, or an
-    empty list if nobody is. Leave out anyone who has missed his team's last 10
-    games, because the ratings already reflect that. If a star is questionable,
-    call this twice, with and without him, and give both answers.
+    The model knows scores, home court, who played the night before, and who is out.
+    It checks the injury list once a day: `inputs` says when, and names the players.
+    You need home_out and away_out only for later news, or if `missing_inputs` asks.
+    Each replaces our whole list for that team, so name everyone who is out or
+    doubtful, or give an empty list if nobody is. Leave out anyone who has missed
+    his team's last 10 games, because the ratings already reflect that. If a
+    warning says a star may not play, call this twice and give both answers.
     `details.players_out_points` says what each absence costs.
     """
     return nba.predict_game(home, away, starts_at, neutral_site, home_out, away_out)

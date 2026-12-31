@@ -16,6 +16,7 @@ from league import parts
 
 from nocap.engine import record
 from nocap.mlb import daily, predictor as mlb
+from nocap.nba import predictor as nba
 
 
 def main(league, ratings_folder, folder):
@@ -26,12 +27,12 @@ def main(league, ratings_folder, folder):
         return print("No ratings today, so nothing to predict.")
     season, folder = next(iter(ratings.values()))["season"], Path(folder)
     schedule = (daily if league == "mlb" else data).read_schedule(season)
-    estimate = mlb.estimate if league == "mlb" else record.estimate
+    estimate = {"mlb": mlb.estimate, "nba": nba.estimate}.get(league, record.estimate)
 
     runs = folder / league / str(season)
     runs.mkdir(parents=True, exist_ok=True)
     contributed = contributed_models(Path("contributed.csv")) if league == "cbb" else []
-    upcoming = record.predict_upcoming(schedule, ratings, about.BASELINE, now, contributed, estimate)
+    upcoming = record.predict_upcoming(schedule, ratings, about.BASELINE, now, contributed, estimate, getattr(about, "PLAIN_VERSION", None))
     if len(upcoming):
         upcoming.to_csv(runs / f"{now:%Y-%m-%dT%H%M%SZ}.csv", index=False, float_format="%.5f")
 

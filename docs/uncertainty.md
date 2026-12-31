@@ -71,7 +71,7 @@ All 30 teams play each other, so NBA ranges differ less from game to game than c
 | Probabilities treated as exact | held 44% | held 58% |
 | With our uncertainty | held 81% | held 77% |
 
-These cover 330 win totals, so a few points either side of 80% could be chance. **The range does not include injuries.** If a star is out and you have not said so, the true probability can fall outside it. If you have, it does not count our doubt about what he is worth.
+These cover 330 win totals, so a few points either side of 80% could be chance. **The range does not include injury news we missed.** If a star is out and `inputs` does not name him, the true probability can fall outside it. If it does, the range does not count our doubt about what he is worth.
 
 ## NFL: few games, so wider doubt about teams
 

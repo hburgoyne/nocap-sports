@@ -110,7 +110,10 @@ Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in
 
 - **Fitted on five seasons, not ten,** because home advantage has been shrinking.
 - **The first run needs over an hour.** The free data plan allows five requests a minute. After that, past seasons come from an encrypted cache and a run takes a few minutes.
-- **Agents say who is out.** No source of injury news that we may use is free, so `home_out` and `away_out` take names. `nocap/models/nba-team-ratings/players.json` holds what each player is worth. With no names, predictions are exactly as before, so the live record and version did not change. The record never knows who is out.
+- **The morning job reads the injury list** (`nocap/nba/injuries.py`) from the paid BALLDONTLIE plan, and publishes which regulars are out with the ratings. `players.json` holds what each is worth. Names an agent passes in `home_out` or `away_out` replace our list. Only "out" and "doubtful" count. A star who may not play gets a warning.
+- **DunkAPI stands in if BALLDONTLIE's list fails,** as it will when the paid plan ends. On 2026-12-31 the two lists agreed on nearly every regular, so they probably share a source: a second provider, not a second opinion. DunkAPI missed 4 of the 30 players we counted, because it called them day-to-day after they were ruled out. If both fail, predictions say they do not know who is out, and the daily job fails at its end to tell us.
+- **The live record runs both versions:** 0.2.0 with the injury list and 0.1.0 without. Compare them on the same games. It is the first fair test, because past injury lists are not in our plan.
+- **The record still uses morning news.** Predicting again shortly before each game needs a scheduler we can trust: GitHub starts our daily job hours late.
 - **An absence stops counting after 10 games,** because the team's rating has adjusted by then.
 - **Refresh what players are worth about once a month,** while we have a paid NBA plan: run the "NBA player worth" workflow, and commit the file it prints. If the plan lapses, the file still works, but yearly stats give about two thirds of the gain. `BALLDONTLIE_PER_MINUTE` sets the plan's rate. Player stats since 1980 are in the archive.
 - **`missing_inputs` always lists injuries and lineups** for every league but the NFL, because agents pass that field on.
