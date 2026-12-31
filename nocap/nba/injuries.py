@@ -51,7 +51,7 @@ def from_realtime_sports(day, names):
     if max(r["date"] for r in latest.values())[:10] < (day - timedelta(days=1)).isoformat():
         raise ValueError("The list is old.")
     ids = {slug(team["name"]): team["name"] for team in names.values()}
-    return [(name, LEAGUE.find_team(_team_name(r["team"]), ids), _status(r["status"], r["shortComment"], r["returnDate"], day), r["returnDate"])
+    return [(name, LEAGUE.find_team(r["team"]["displayName"], ids), _status(r["status"], r["shortComment"], r["returnDate"], day), r["returnDate"])
             for name, r in latest.items()]
 
 

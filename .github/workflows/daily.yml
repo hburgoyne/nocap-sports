@@ -111,6 +111,7 @@ jobs:
         env:
           KEY: ${{ secrets[matrix.key] }}
           DUNK_API_KEY: ${{ matrix.league == 'nba' && secrets.DUNK_API_KEY || '' }}
+          REALTIMESPORTS_API_KEY: ${{ matrix.league == 'nba' && secrets.REALTIMESPORTS_API_KEY || '' }}
       - id: save
         if: matrix.save && steps.past.outputs.cache-hit != 'true' && hashFiles(format('data/raw/{0}/{1}.json', matrix.league, steps.season.outputs.season)) != ''
         run: >

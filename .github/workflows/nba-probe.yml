@@ -16,14 +16,21 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -e ".[dev]"
+      - run: python scripts/archive.py restore nba
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       - run: |
+          python scripts/league.py nba --ratings a/
+          BALLDONTLIE_API_KEY=wrong DUNK_API_KEY=wrong python scripts/league.py nba --ratings b/
           python - <<'P'
-          import collections, json, os
-          from datetime import datetime, timezone
-          from nocap.nba import injuries as I
-          key = os.environ["REALTIMESPORTS_API_KEY"]
-          t = I._ask("https://www.realtimesportsapi.com/api/v1/sports/basketball/leagues/nba/injuries", {"Authorization": "Bearer " + key})["injuries"][0]
-          print("TEAM", type(t["team"]).__name__, sorted(t["team"]) if isinstance(t["team"], dict) else len(str(t["team"])), t["team"])
+          import json
+          got = {}
+          for f in "ab":
+              r = json.load(open(f + "/nba-team-ratings.json"))
+              got[f] = {(t["id"], p["name"]) for t in r["teams"] for p in t["out"] if p["sure"] and p["missed"] < 10}
+          print("COUNTED", {f: len(v) for f, v in got.items()}, "both", len(got["a"] & got["b"]))
           P
         env:
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+          DUNK_API_KEY: ${{ secrets.DUNK_API_KEY }}
           REALTIMESPORTS_API_KEY: ${{ secrets.REALTIMESPORTS_API_KEY }}

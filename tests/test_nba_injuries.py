@@ -121,3 +121,18 @@ def test_a_second_source_stands_in(monkeypatch, tmp_path):
     assert injuries.download(NOW, names) == ([("Big Star", "boston-celtics", "out", None)], "DunkAPI")
     answer["date"] = "2026-12-20"
     assert injuries.download(NOW, names) == (None, None)
+
+
+def test_a_third_source_stands_in(monkeypatch, tmp_path):
+    def row(day, status):
+        return {"athlete": {"displayName": "Big Star"}, "team": {"displayName": "Boston Celtics"}, "status": status, "date": f"{day}T20:00Z",
+                "returnDate": "2026-12-30", "shortComment": RULED_OUT}
+
+    answer = {"injuries": [row("2026-12-28", "Day-To-Day"), row("2026-12-20", "Out")]}
+    monkeypatch.setattr(injuries.data, "RAW", tmp_path)
+    monkeypatch.setattr(injuries, "SOURCES", {"third": injuries.from_realtime_sports})
+    monkeypatch.setenv("REALTIMESPORTS_API_KEY", "key")
+    monkeypatch.setattr(injuries.urllib.request, "urlopen", lambda *_, **__: io.StringIO(json.dumps({"data": answer})))
+    assert injuries.download(NOW, NAMES) == ([("Big Star", "boston-celtics", "out", "2026-12-30")], "third")  # the newest record
+    answer["injuries"].pop(0)
+    assert injuries.download(NOW, NAMES) == (None, None)  # too old
