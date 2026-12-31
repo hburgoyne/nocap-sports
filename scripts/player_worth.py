@@ -12,7 +12,7 @@ import argparse
 import json
 from datetime import datetime, timezone
 
-from league import iso, write
+from league import iso
 
 from nocap.catalog import MODELS_DIR, current_season, slug
 from nocap.engine import schedule
@@ -33,8 +33,9 @@ def main(refresh):
     games = games[(games["season"] < season) | games["id"].isin(counted)].reset_index(drop=True)
     names = {p["id"]: f"{p['first_name']} {p['last_name']}".strip() for p in json.loads((data.RAW / "players.json").read_text())}
     teams = {team: slug(about["name"]) for s in seasons for team, about in schedule.teams(data.read_schedule(s)).items()}
-    write(MODELS_DIR / "nba-team-ratings" / "players.json", {
-        "through": iso(int(games["date"].max())), "players": players.table(games, names, teams)})
+    rows = ",\n".join(json.dumps(row, ensure_ascii=False) for row in players.table(games, names, teams))
+    text = f'{{"through": "{iso(int(games["date"].max()))}", "players": [\n{rows}\n]}}\n'
+    (MODELS_DIR / "nba-team-ratings" / "players.json").write_text(text, encoding="utf-8")
 
 
 if __name__ == "__main__":

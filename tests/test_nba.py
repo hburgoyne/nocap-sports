@@ -41,6 +41,68 @@ def test_team_names(asked, team):
     assert result["event"]["league"] == "NBA"
 
 
+PLAYERS = {"through": "2026-12-26", "players": [
+    {"name": "Big Star", "team": "boston-celtics", "minutes": 35, "points": 3.0, "missed": 0},
+    {"name": "Long Gone", "team": "boston-celtics", "minutes": 35, "points": 2.0, "missed": 20},
+    {"name": "End Bench", "team": "boston-celtics", "minutes": 5, "points": 0.0, "missed": 0},
+    {"name": "Other Star", "team": "brooklyn-nets", "minutes": 35, "points": 3.0, "missed": 0},
+    {"name": "Just Moved", "team": "new-york-knicks", "minutes": 30, "points": 1.0, "missed": 0},
+]}
+
+
+def ask(starts_at="2027-01-10T19:00:00-05:00", home="Celtics", away="Nets", ratings=None, **out):
+    return predict_game(home, away, starts_at, now=NOW, ratings=ratings or published(), players=PLAYERS, **out)
+
+
+def chance(result):
+    return result["outcomes"][0]["probability"]
+
+
+def test_a_missing_star_lowers_the_chance():
+    usual, out = ask(), ask(home_out=["Star"], away_out=[])
+    assert chance(out) < chance(usual) < chance(ask(home_out=[], away_out=["Other Star"]))
+    assert out["details"]["player_news_points"] == -3 and out["details"]["players_out_points"] == {"Big Star": -3.0}
+    assert out["inputs"]["home_out"] == ["Big Star"] and out["inputs"]["away_out"] == [] and not out["missing_inputs"]
+    assert chance(ask(home_out=["Big Star"], away_out=["Other Star"])) == chance(usual)
+    assert chance(ask(home_out=["Big Star", "star", "End Bench"])) == chance(out)  # nobody counts twice
+
+
+def test_says_when_nobody_said_who_is_out():
+    assert ask()["missing_inputs"] == ["home_out", "away_out"] and "injury news" in ask()["warnings"][-1]
+    assert ask(home_out=[])["missing_inputs"] == ["away_out"]
+    nobody = ask(home_out=[], away_out=[])
+    assert chance(nobody) == chance(ask()) and not nobody["missing_inputs"]
+
+
+def test_a_long_absence_is_already_in_the_ratings():
+    soon, later = ask(home_out=["Long Gone"]), ask("2027-03-10T19:00:00-05:00", home_out=["Long Gone"])
+    assert soon["details"]["player_news_points"] == 0 and "We did not count him" in " ".join(soon["warnings"])
+    assert later["details"]["player_news_points"] == -2 and "leave him out" in " ".join(later["warnings"])
+
+
+def test_players_are_matched_with_care():
+    assert "last saw Just Moved with New York Knicks" in " ".join(ask(home_out=["Just Moved"])["warnings"])
+    with pytest.raises(ValueError, match="regulars: Big Star, Long Gone"):
+        ask(home_out=["Nobody Known"])
+    with pytest.raises(ValueError, match="both teams"):
+        ask(home_out=["Big Star"], away_out=["Big Star"])
+
+
+def test_absences_follow_the_team_when_the_schedule_swaps_home_and_away():
+    game = {"home": "brooklyn-nets", "away": "boston-celtics", "starts_at": "2026-12-29T19:00:00-05:00",
+            "neutral_site": False, "time_set": True}
+    result = ask(None, ratings=published([game]), home_out=["Big Star"])
+    assert result["inputs"]["away_out"] == ["Big Star"] and result["missing_inputs"] == ["home_out"]
+    assert result["details"]["player_news_points"] == 3
+
+
+def test_the_published_players_are_sound():
+    from nocap.catalog import MODELS_DIR, load
+
+    found = load(MODELS_DIR / "nba-team-ratings" / "players.json")["players"]
+    assert len({p["team"] for p in found}) == 30 and all(0 <= p["points"] < 6 for p in found)
+
+
 def test_unclear_team_is_refused():
     with pytest.raises(ValueError, match="No single NBA team"):
         predict_game("Seattle", "Celtics", "2027-01-10T19:00:00-05:00", now=NOW, ratings=published())

@@ -21,12 +21,14 @@ CREDIT = "NBA results from BALLDONTLIE."
 # ---------- what the cards say ----------
 
 SUMMARIES = {
-    "nba-team-ratings": "Rates every NBA team in points from scores, updated daily. Knows each team's home edge and who played the night before.",
+    "nba-team-ratings": "Rates every NBA team in points from scores, updated daily. Knows each team's home edge and who played the night before, and takes the names of players who are out.",
     BASELINE: "Gives every home team the recent home win rate, and 50% at neutral sites. The baseline to beat.",
 }
 WEAKNESSES = {
     "nba-team-ratings": [
-        "Does not know about players: injuries, rest, trades, or lineups. A star's absence can matter more than anything it does know.",
+        "Cannot look up who is out. Unless you pass home_out and away_out, it ignores injuries and rest, and the test scores here are without them.",
+        "What a player is worth comes from box scores, which miss much of defense, and is refreshed about once a month at best. New players count for nothing until then.",
+        "Does not know about trades, returning players, or who else is in the lineup.",
         "Starts each season from last season's ratings, so summer signings and the draft are missed until games are played.",
         "The data does not mark neutral sites. Regular-season games abroad count as home games unless you say otherwise.",
     ],
@@ -40,10 +42,12 @@ GAME_CARD = {
         {"name": "home", "description": "Home team name, or either team at a neutral site", "required": True},
         {"name": "away", "description": "Away team name", "required": True},
         {"name": "neutral_site", "description": "True if neither team is at home", "required": False},
+        {"name": "home_out", "description": "Names of home players who are out and have played in the last 10 games. Not used by the baseline", "required": False},
+        {"name": "away_out", "description": "The same for the away team", "required": False},
     ],
 }
 DATA_SOURCES = [{
-    "name": "BALLDONTLIE game results",
+    "name": "BALLDONTLIE game results and player box scores",
     "license": "Allows commercial use and models. It does not speak for the NBA. See docs/data-sources.md.",
     "url": "https://www.balldontlie.io/",
 }]
