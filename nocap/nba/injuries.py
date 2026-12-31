@@ -29,10 +29,7 @@ def from_dunkapi(day, names):
     """Needs a key, in DUNK_API_KEY. The free plan allows about 250 lists a month."""
     from nocap.nba.predictor import LEAGUE
 
-    request = urllib.request.Request("https://mcp.dunkapi.com/v1/get_injuries", data=b"{}", headers={
-        "x-api-key": os.environ["DUNK_API_KEY"], "Content-Type": "application/json", "User-Agent": "nocap-sports"})
-    with urllib.request.urlopen(request, timeout=60) as response:
-        found = json.load(response)["data"]
+    found = _ask("https://mcp.dunkapi.com/v1/get_injuries", {"x-api-key": os.environ["DUNK_API_KEY"], "Content-Type": "application/json"}, b"{}")
     _save("injuries-dunkapi.json", found)
     if found["date"] < (day - timedelta(days=1)).isoformat():
         raise ValueError("The list is old.")
@@ -41,7 +38,25 @@ def from_dunkapi(day, names):
             for r in found["injuries"]]
 
 
-SOURCES = {"BALLDONTLIE": from_balldontlie, "DunkAPI": from_dunkapi}  # in the order we try them
+def from_realtime_sports(day, names):
+    """Needs a key, in REALTIMESPORTS_API_KEY. The free plan allows 125 lists a month."""
+    from nocap.nba.predictor import LEAGUE
+
+    found = _ask("https://www.realtimesportsapi.com/api/v1/sports/basketball/leagues/nba/injuries",
+                 {"Authorization": f"Bearer {os.environ['REALTIMESPORTS_API_KEY']}"})
+    _save("injuries-realtime-sports.json", found)
+    latest = {}  # a player can have more than one record
+    for r in sorted(found["injuries"], key=lambda r: r["date"]):
+        latest[r["athlete"]["displayName"]] = r
+    if max(r["date"] for r in latest.values())[:10] < (day - timedelta(days=1)).isoformat():
+        raise ValueError("The list is old.")
+    ids = {slug(team["name"]): team["name"] for team in names.values()}
+    return [(name, LEAGUE.find_team(_team_name(r["team"]), ids), _status(r["status"], r["shortComment"], r["returnDate"], day), r["returnDate"])
+            for name, r in latest.items()]
+
+
+# In the order we try them.
+SOURCES = {"BALLDONTLIE": from_balldontlie, "DunkAPI": from_dunkapi, "Realtime Sports API": from_realtime_sports}
 
 
 def download(now, names):
@@ -59,13 +74,19 @@ def download(now, names):
     return None, None
 
 
+def _ask(url, headers, body=None):
+    request = urllib.request.Request(url, data=body, headers={**headers, "User-Agent": "nocap-sports"})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return json.load(response)["data"]
+
+
 def _save(name, value):
     data.RAW.mkdir(parents=True, exist_ok=True)
     (data.RAW / name).write_text(json.dumps(value))
 
 
 def _status(status, description, back, day):
-    """BALLDONTLIE leaves some players "Day-To-Day" once their team rules them out of the next game."""
+    """Two sources leave some players "Day-To-Day" once their team rules them out of the next game."""
     status = (status or "").lower()
     ruled_out = "has been ruled out for" in (description or "").lower() and (back or "")[:10] > day.isoformat()
     return "out" if status == "day-to-day" and ruled_out else status

@@ -18,49 +18,12 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: |
           python - <<'P'
-          import collections, json, os, urllib.request, urllib.error
+          import collections, json, os
           from datetime import datetime, timezone
-          from nocap import balldontlie
-          from nocap.catalog import slug
-          C = collections.Counter
-          keys = {"REALTIME_SPORTS_API_KEY": os.environ["K1"], "REALTIME_SPORTS_KEY": os.environ["K2"], "REALTIME_API_KEY": os.environ["K3"], "REALTIME_SPORTS_API": os.environ["K4"], "REALTIMESPORTS_API_KEY": os.environ["K5"], "REALTIMESPORTSAPI_KEY": os.environ["K6"]}
-          print("KEYS", {k: bool(v) for k, v in keys.items()})
-          key = next((v for v in keys.values() if v), None)
-          def rt(path):
-              q = urllib.request.Request("https://www.realtimesportsapi.com/api/v1/sports/basketball/leagues/nba/" + path, headers={"Authorization": "Bearer " + key, "User-Agent": "nocap-sports"})
-              try:
-                  return json.load(urllib.request.urlopen(q, timeout=60))
-              except urllib.error.HTTPError as e:
-                  print("FAILED", path, e.code)
-          now = datetime.now(timezone.utc)
-          players = {slug(p["name"]): p for p in json.load(open("nocap/models/nba-team-ratings/players.json"))["players"]}
-          b = {slug(r["player"]["first_name"] + " " + r["player"]["last_name"]): r for r in balldontlie.fetch_all("v1/player_injuries")}
-          q = urllib.request.Request("https://mcp.dunkapi.com/v1/get_injuries", data=b"{}", headers={"x-api-key": os.environ["DUNK"], "Content-Type": "application/json", "User-Agent": "nocap-sports"})
-          d = {slug(r["name"]): r for r in json.load(urllib.request.urlopen(q))["data"]["injuries"]}
-          x = rt("injuries")
-          rows = x["data"]["injuries"]
-          print("META", {k: v for k, v in x["meta"].items() if k != "note"}, "count", x["data"]["count"], len(rows), "fields", sorted(rows[0]))
-          print("STATUSES", C(r["status"] for r in rows), "newest", max(str(r["date"]) for r in rows), "now", now)
-          r3 = {}
-          for r in sorted(rows, key=lambda r: str(r["date"])):
-              r3[slug(r["athlete"]["displayName"])] = r
-          print("PLAYERS", len(r3), "BDL", len(b), "DUNK", len(d))
-          low = lambda t: str(t).lower()
-          print("ALL THREE", C((low(b[n]["status"]) if n in b else "-", low(d[n]["status"]) if n in d else "-", low(r3[n]["status"]) if n in r3 else "-") for n in b.keys() | d.keys() | r3.keys() if n in players and players[n]["points"] > 0))
-          both = b.keys() & r3.keys()
-          norm = lambda t: "".join(c for c in low(t) if c.isalnum())
-          print("SAME WORDS as BALLDONTLIE", sum(norm(b[n]["description"]) and (norm(b[n]["description"])[:80] in norm(str(r3[n]["shortComment"]) + str(r3[n]["longComment"])) or norm(r3[n]["shortComment"])[:60] in norm(b[n]["description"])) for n in both), "of", len(both))
-          print("SAME RETURN DATE", sum(str(b[n]["return_date"])[:10] == str(r3[n]["returnDate"])[:10] for n in both), "of", len(both))
-          a = rt("player-availability")
-          if a:
-              v = a["data"]; print("AVAIL", type(v).__name__, sorted(v) if isinstance(v, dict) else sorted(v[0]))
+          from nocap.nba import injuries as I
+          key = os.environ["REALTIMESPORTS_API_KEY"]
+          t = I._ask("https://www.realtimesportsapi.com/api/v1/sports/basketball/leagues/nba/injuries", {"Authorization": "Bearer " + key})["injuries"][0]
+          print("TEAM", type(t["team"]).__name__, sorted(t["team"]) if isinstance(t["team"], dict) else len(str(t["team"])), t["team"])
           P
         env:
-          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
-          DUNK: ${{ secrets.DUNK_API_KEY }}
-          K1: ${{ secrets.REALTIME_SPORTS_API_KEY }}
-          K2: ${{ secrets.REALTIME_SPORTS_KEY }}
-          K3: ${{ secrets.REALTIME_API_KEY }}
-          K4: ${{ secrets.REALTIME_SPORTS_API }}
-          K5: ${{ secrets.REALTIMESPORTS_API_KEY }}
-          K6: ${{ secrets.REALTIMESPORTSAPI_KEY }}
+          REALTIMESPORTS_API_KEY: ${{ secrets.REALTIMESPORTS_API_KEY }}
