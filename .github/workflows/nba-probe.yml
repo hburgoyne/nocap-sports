@@ -1,0 +1,41 @@
+name: NBA injury list probe
+on:
+  push:
+    branches: [claude/project-thread-yy4zjm]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -e ".[dev]"
+      - run: |
+          python - <<'P'
+          import collections, json, os, re
+          from datetime import datetime, timezone
+          from nocap import balldontlie
+          from nocap.catalog import slug
+          rows = balldontlie.fetch_all("v1/player_injuries")
+          C = collections.Counter
+          print(datetime.now(timezone.utc), len(rows), "rows; fields", sorted(rows[0]), sorted(rows[0]["player"]))
+          print("statuses", C(r["status"] for r in rows))
+          print("return formats", C((r["status"], re.sub("[A-Z][a-z]+", "Mon", re.sub(r"\d", "9", str(r["return_date"])))) for r in rows))
+          print("months", C((r["status"], str(r["return_date"])[:3]) for r in rows))
+          print("words", {w: sum(w in str(r["description"]).lower() for r in rows) for w in ("questionable", "doubtful", "probable", "ruled out", "season", "g league", "two-way")})
+          known = {slug(p["name"]): p for p in json.load(open("nocap/models/nba-team-ratings/players.json"))["players"]}
+          mine = [(r, known.get(slug(r["player"]["first_name"] + " " + r["player"]["last_name"]))) for r in rows]
+          print("matched", sum(k is not None for _, k in mine), "regulars", sum(bool(k and k["points"] > 0) for _, k in mine))
+          print("regulars by status, long gone", C((r["status"], k["missed"] >= 10) for r, k in mine if k and k["points"] > 0))
+          print("keys saved", {k: bool(os.environ.get(k)) for k in ("REALTIME_SPORTS_API_KEY", "DUNKAPI_KEY")})
+          P
+        env:
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+          REALTIME_SPORTS_API_KEY: ${{ secrets.REALTIME_SPORTS_API_KEY }}
+          DUNKAPI_KEY: ${{ secrets.DUNKAPI_KEY }}
