@@ -2,10 +2,10 @@
   "league": "NBA",
   "season": 2027,
   "credit": "NBA results from BALLDONTLIE.",
-  "updated_at": "2026-12-30T16:32:42+00:00",
+  "updated_at": "2026-12-31T16:47:15+00:00",
   "first_saved_at": "2026-12-28T16:21:59+00:00",
   "main_measure": "log_loss",
-  "games_scored": 13,
+  "games_scored": 19,
   "games_missed": 0,
   "models": [
     {
@@ -13,56 +13,60 @@
       "version": "0.1.0",
       "status": "baseline",
       "author": "No Cap",
-      "games": 13,
-      "log_loss": 0.63938,
-      "brier": 0.22322,
-      "accuracy": 0.7692
+      "games": 19,
+      "log_loss": 0.64659,
+      "brier": 0.22681,
+      "accuracy": 0.7368
     },
     {
       "model": "nba-team-ratings",
       "version": "0.1.0",
       "status": "primary",
       "author": "No Cap",
-      "games": 13,
-      "log_loss": 0.44605,
-      "brier": 0.13639,
-      "accuracy": 0.7692,
-      "baseline_log_loss": 0.63938,
+      "games": 19,
+      "log_loss": 0.4413,
+      "brier": 0.13442,
+      "accuracy": 0.7895,
+      "baseline_log_loss": 0.64659,
       "comparison": {
         "versus": "nba-home-rate",
-        "log_loss_gain": 0.19333,
-        "interval_95": [
-          0.18739,
-          0.20669
-        ]
+        "log_loss_gain": 0.2053,
+        "interval_95": null
       },
       "calibration": [
         {
+          "from": 0.0,
+          "to": 0.2,
+          "games": 1,
+          "predicted": 0.1934,
+          "actual": 0.0
+        },
+        {
           "from": 0.2,
           "to": 0.4,
-          "games": 2,
-          "predicted": 0.3218,
+          "games": 3,
+          "predicted": 0.3247,
           "actual": 0.0
         },
         {
           "from": 0.4,
           "to": 0.6,
-          "games": 3,
-          "predicted": 0.4889,
-          "actual": 0.6667
+          "games": 5,
+          "predicted": 0.4922,
+          "actual": 0.8
         },
         {
           "from": 0.6,
           "to": 0.8,
-          "games": 6,
-          "predicted": 0.6711,
+          "games": 7,
+          "predicted": 0.6777,
           "actual": 1.0
         },
         {
           "from": 0.8,
           "to": 1.0,
-          "games": 2,
-          "predicted": 0.8537,
+          "games": 3,
+          "predicted": 0.8366,
           "actual": 1.0
         }
       ]
