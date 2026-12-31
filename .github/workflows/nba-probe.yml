@@ -26,7 +26,9 @@ jobs:
           from nocap.catalog import load, MODELS_DIR
           from nocap.nba.predictor import LEAGUE
           q = urllib.request.Request("https://mcp.dunkapi.com/v1/get_injuries", data=b"{}", headers={"x-api-key": os.environ["DUNK_API_KEY"], "Content-Type": "application/json", "User-Agent": "nocap-sports"})
-          teams = {str(r["team"]) for r in json.load(urllib.request.urlopen(q))["data"]["injuries"]}
+          rows = json.load(urllib.request.urlopen(q))["data"]["injuries"]
+          print("TEXT", {k: (sum(bool(r.get(k)) for r in rows), sum("ruled out" in str(r.get(k)).lower() for r in rows)) for k in ("detail", "reason", "type")})
+          teams = {str(r["team"]) for r in rows}
           ids = {p["team"]: p["team"] for p in load(MODELS_DIR / "nba-team-ratings" / "players.json")["players"]}
           for t in sorted(teams):
               try: LEAGUE.find_team(t, ids)

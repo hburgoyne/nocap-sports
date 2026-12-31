@@ -37,7 +37,7 @@ def from_dunkapi(day, names):
     if found["date"] < (day - timedelta(days=1)).isoformat():
         raise ValueError("The list is old.")
     ids = {slug(team["name"]): team["name"] for team in names.values()}
-    return [(r["name"], LEAGUE.find_team(r["team"], ids), _status(r["status"], r.get("detail"), r.get("return_date"), day), r.get("return_date"))
+    return [(r["name"], LEAGUE.find_team(r["team"], ids), _status(r["status"], f"{r.get('detail')} {r.get('reason')}", r.get("return_date"), day), r.get("return_date"))
             for r in found["injuries"]]
 
 
