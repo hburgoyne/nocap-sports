@@ -27,6 +27,16 @@
       "name": "neutral_site",
       "description": "True if neither team is at home",
       "required": false
+    },
+    {
+      "name": "home_out",
+      "description": "Names of home players who are out and have played in the last 10 games. Not used by the baseline",
+      "required": false
+    },
+    {
+      "name": "away_out",
+      "description": "The same for the away team",
+      "required": false
     }
   ],
   "training_period": {
@@ -35,7 +45,7 @@
   },
   "data_sources": [
     {
-      "name": "BALLDONTLIE game results",
+      "name": "BALLDONTLIE game results and player box scores",
       "license": "Allows commercial use and models. It does not speak for the NBA. See docs/data-sources.md.",
       "url": "https://www.balldontlie.io/"
     }

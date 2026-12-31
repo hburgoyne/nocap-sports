@@ -48,7 +48,7 @@ def matchup(home, away, day, neutral_site, ratings):
         "expected_home_margin": round(gap + at_home, 1),
         "home_advantage_points": round(at_home + edge, 1),
         **({"tired_legs_points": round(legs, 1)} if "tired" in weights else {}),
-        **({"player_news_points": round(news, 1)} if "news" in weights or "news" in ours else {}),
+        **({"player_news_points": round(news, 1)} if "news" in weights or "news" in ours or "news" in theirs else {}),
         "team_ratings": {home: ours["rating"], away: theirs["rating"]},
         "typical_rating_error": round(variance**0.5, 1),
     }

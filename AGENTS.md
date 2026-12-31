@@ -24,7 +24,7 @@ Win probability, set before the game.
 
 | Model | Use |
 |---|---|
-| `nba-team-ratings` | The primary model. Team strength in points, home edges, and who played the night before. Does not know about injuries |
+| `nba-team-ratings` | The primary model. Team strength in points, home edges, and who played the night before. Tell it who is out |
 | `nba-home-rate` | A baseline to compare with, not for real predictions |
 
 **NFL,** with ratings, quarterbacks, and injuries that update every morning in season:
@@ -79,7 +79,7 @@ predict_game("North Carolina", "Duke", "2027-01-16T18:00:00-05:00")  # any other
 
 When you answer a user:
 
-1. Two team names are enough for a game in the next week. If there is no such game, the reply is for a made-up game today, and `warnings` says so. For any other game, give the time, and set `neutral_site` for most tournament games. For the NFL, check the quarterbacks in `inputs`, and pass a name if the news says someone else will start. For baseball, pass both starting pitchers if they are announced. If one is unknown, leave it out. Do not guess.
+1. Two team names are enough for a game in the next week. If there is no such game, the reply is for a made-up game today, and `warnings` says so. For any other game, give the time, and set `neutral_site` for most tournament games. For the NFL, check the quarterbacks in `inputs`, and pass a name if the news says someone else will start. For the NBA, look up the injury news first, and pass `home_out` and `away_out`: players who are out or doubtful, but not anyone who has missed his team's last 10 games. An empty list means nobody. For baseball, pass both starting pitchers if they are announced. If one is unknown, leave it out. Do not guess.
 2. Check that the reply names the game and pitchers you meant. `on_schedule` says whether it is on the schedule. If it is not, check that the game exists before you answer.
 3. Report the probability with its range, the model, and anything in `missing_inputs` or `warnings`. For example: "65%, likely between 56% and 73%."
 4. If the user asks why a basketball or football team is favored, `details` has the expected margin, both team ratings, and what home advantage and news about players are worth, in points.

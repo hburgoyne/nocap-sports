@@ -5,7 +5,7 @@
 
 The "NBA player worth" workflow runs this on the stats in our archive. Commit the
 file it prints. Our test found that monthly stats do nearly as well as daily ones,
-and yearly ones about half as well.
+and yearly ones about two thirds as well.
 """
 
 import argparse

@@ -2,7 +2,7 @@
 
 Every idea we tried for the NBA model, including the ones that failed. Read this before you test an idea, and add yours when you are done, whatever it found.
 
-**Last run:** 2026-12-30, on `nba-team-ratings` 0.1.0.
+**Last run:** 2026-12-31, on `nba-team-ratings` 0.1.0.
 
 ## How we test an idea
 
@@ -17,7 +17,7 @@ We started from the college model's design. A search over about 150 combinations
 python experiments/run.py nba rest     # rerun any idea whose name starts with "rest"
 ```
 
-This needs a free [BALLDONTLIE](https://www.balldontlie.io) key, saved as `BALLDONTLIE_API_KEY`. The first download takes over an hour, because the free plan allows five requests a minute. The `players` and `stale` ideas need player stats, which are in our private archive: run the "NBA player test" workflow.
+This needs a free [BALLDONTLIE](https://www.balldontlie.io) key, saved as `BALLDONTLIE_API_KEY`. The first download takes over an hour, because the free plan allows five requests a minute. The `players`, `stale`, and `out` ideas need player stats, which are in our private archive: run the "NBA player test" workflow.
 
 ## The final check
 
@@ -103,7 +103,7 @@ On 2023-2026, log loss was 0.6138, against 0.6865 for the home win rate.
 
 ### Who is playing
 
-**Run 2026-12-30.** Player box scores, from BALLDONTLIE's paid plan, turn each lineup into points: usual minutes times skill, both from earlier games. See [nba_players.py](nba_players.py). No live model uses this yet.
+**Run 2026-12-30.** Player box scores, from BALLDONTLIE's paid plan, turn each lineup into points: usual minutes times skill, both from earlier games. See [nba_players.py](nba_players.py). These rate a whole lineup. The live model uses a simpler version: see [telling the model who is out](#telling-the-model-who-is-out).
 
 - **`played`** uses everyone who got into the game. That is hindsight, so treat it as a best case.
 - **`listed`** adds players who were listed in the box score but did not play. It is hindsight too, and a list can include injured players, so it is not a clean "known at tip-off" test.
@@ -144,11 +144,54 @@ On 2023-2026, log loss was 0.6138, against 0.6865 for the home win rate.
 | `stale-three-months` | Every 90 days | +7.33 (+5.70 to +8.94) | +11.01 (+6.92 to +15.44) | 14 of 15 |
 | `stale-yearly` | Each summer | +7.96 (+6.35 to +9.63) | +11.38 (+7.27 to +15.74) | 15 of 15 |
 
-Stale stats cost at most 0.6, and once a year did as well as daily. Players with no stats yet, such as rookies, count for nothing until the next update. This still needs to know who is playing today.
+Stale stats cost at most 0.6, and once a year did as well as daily, **but only because the ratings learn from each day's lineups here.** Without that, stale stats cost more: see `out-stats-yearly` below. Players with no stats yet, such as rookies, count for nothing until the next update. This still needs to know who is playing today.
 
-**What this says:** knowing the players helps more than any tweak to scores did. A live model that reads the injury list should land between `last` and `played`. The past injury lists needed to test that fairly are not in our plan.
+**What this says:** knowing the players helps more than any tweak to scores did.
 
 **The data is sound.** In all 20 seasons from 2003 to 2022, both teams had stats in every game, and player points matched the final score for at least 99.5% of teams. Before 2003, the weak spot is 1985, where 87% matched.
+
+### Telling the model who is out
+
+**Run 2026-12-31.** We have no source of injury news that we may use, but an agent can look it up. So the live model takes the names of players who are out, and subtracts what each is worth: usual minutes, times how much better than a spare player he is, times a set number of points. The ratings themselves still learn from final scores only.
+
+Each test counts a regular who missed the game as if someone had told us. **That is hindsight:** real injury news is less complete, and some players are ruled out late. A regular usually plays 20 minutes and has played for the team this season. These started at 0.10 points a minute.
+
+| Name | Gain, 2008-2022 | Gain, 2020-2022 | Seasons better | Result |
+|---|---|---|---|---|
+| `out-within-1` | +2.10 (+1.04 to +3.22) | +5.30 (+2.31 to +8.54) | 13 of 15 | Only the first game missed. Too few |
+| `out-within-3` | +3.72 (+2.32 to +5.21) | +7.95 (+4.32 to +12.05) | 13 of 15 | Help |
+| `out-within-5` | +4.16 (+2.63 to +5.80) | +8.83 (+4.87 to +13.22) | 14 of 15 | Help |
+| `out-within-10` | +4.89 (+3.18 to +6.62) | +8.49 (+4.16 to +12.98) | 14 of 15 | **Kept: stop counting a man after 10 missed games** |
+| `out-within-20` | +4.37 (+2.44 to +6.30) | +8.48 (+3.78 to +13.28) | 14 of 15 | Help |
+| `out-within-100` | +3.82 (+1.78 to +5.82) | +9.22 (+4.18 to +14.44) | 14 of 15 | Help, less than stopping at 10 |
+| `out-worth-half` | +4.16 (+3.29 to +5.06) | +6.46 (+4.20 to +8.78) | 15 of 15 | 0.05 points a minute |
+| `out-worth-less` | +4.94 (+3.65 to +6.26) | +8.03 (+4.70 to +11.46) | 15 of 15 | **Kept: 0.075 points a minute** |
+| `out-worth-more` | +2.66 (+0.20 to +5.06) | +6.69 (+0.38 to +13.17) | 11 of 15 | 0.15. Too much |
+| `out-worth-double` | -1.56 (-4.61 to +1.37) | +2.49 (-5.28 to +10.38) | 8 of 15 | 0.20. Too much |
+| `out-cover-some` | +4.70 (+3.37 to +6.05) | +7.46 (+4.05 to +11.07) | 15 of 15 | His replacement is halfway to average. No better |
+| `out-cover-some-more` | +4.19 (+2.28 to +6.12) | +7.33 (+2.34 to +12.57) | 13 of 15 | The same, at 0.15. No better |
+| `out-cover-average` | +4.09 (+2.69 to +5.52) | +6.62 (+2.70 to +10.62) | 14 of 15 | His replacement is average, at 0.15. No better |
+| `out-cover-average-more` | +3.46 (+1.62 to +5.34) | +5.99 (+0.83 to +11.24) | 13 of 15 | The same, at 0.20. No better |
+| `out-stats-monthly` | +4.49 (+2.74 to +6.19) | +8.22 (+3.75 to +12.80) | 12 of 15 | Player stats bought every 30 days |
+| `out-stats-quarterly` | +3.55 (+1.74 to +5.29) | +6.93 (+2.52 to +11.46) | 12 of 15 | Every 90 days |
+| `out-stats-yearly` | +2.52 (+0.69 to +4.29) | +5.89 (+1.28 to +10.61) | 12 of 15 | Each summer. About half the gain |
+| `out-with-returns` | +4.79 (+3.09 to +6.50) | +8.47 (+4.14 to +13.01) | 13 of 15 | Also add points when a man returns after 10 games. Null |
+| `out-rotation-10` | +3.54 (+1.86 to +5.25) | +7.62 (+3.18 to +12.21) | 12 of 15 | Count anyone who usually plays 10 minutes, not 20. Worse |
+| `out-rotation-15` | +4.18 (+2.45 to +5.92) | +8.09 (+3.69 to +12.61) | 12 of 15 | 15 minutes. Worse |
+| `out-rotation-25` | +4.96 (+3.29 to +6.62) | +8.87 (+4.61 to +13.33) | 13 of 15 | 25 minutes. No real difference |
+| `out-tracked` | +5.74 (+3.98 to +7.52) | +10.33 (+6.09 to +14.88) | 14 of 15 | Ratings also learn who missed every past game, which needs box scores daily |
+| `out-tracked-more` | +3.85 (+1.38 to +6.39) | +9.47 (+3.58 to +15.74) | 11 of 15 | The same, at 0.15 |
+
+We first ran the limits on missed games and `out-worth` counting players from 10 minutes. The pattern was the same.
+
+**The final check.** We scored the finished version, with 0.075 points a minute, once on 2023-2026. The model already used those seasons, so this is not a clean test. The weights are the live model's, fitted without knowing who is out.
+
+| Player stats | Gain, 2008-2022 | Gain, 2023-2026 | Share of the way to betting odds, 2023-2026 |
+|---|---|---|---|
+| Nobody says who is out | 0 | 0 | 77% |
+| Always up to date | +4.9 (+3.6 to +6.2) | +6.7 (+3.8 to +9.4) | 85% |
+| Up to 30 days old | +4.6 (+3.3 to +5.9) | +6.5 (+3.6 to +9.2) | 84% |
+| Learned each summer | +3.2 (+1.9 to +4.6) | +4.9 (+1.9 to +7.7) | 83% |
 
 **What the score-based ideas say:** scores alone have little left to give. Almost everything we added on top was null.
 
@@ -160,7 +203,8 @@ Stale stats cost at most 0.6, and once a year did as well as daily. Players with
 
 ## Not tried yet
 
-- **Injuries and rest.** A missing star is probably the biggest thing the model does not know. The live model needs a source for who is out today. BALLDONTLIE's paid plan has one. Testing this fairly needs a record of who was known to be out before each past game.
+- **What was known before each game.** Our tests know who missed it. A fair test needs dated injury reports.
+- **Whole lineups in the live model.** `players-played` gains about 3 more than naming who is out, but needs box scores every day.
 - **Better measures of a player** than Game Score, which mostly sees offense.
 - **Separate offense and defense ratings.**
 - **Scores without overtime.** A game that went to overtime was close, whatever the final margin says.

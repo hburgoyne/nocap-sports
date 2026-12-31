@@ -27,7 +27,7 @@ We keep a private copy of every file our models have read ([why](../HANDOFF.md#t
 
 ### BALLDONTLIE
 
-- **Contents:** NBA and MLB schedules and scores. An experiment also reads NBA player box scores, which need a paid plan
+- **Contents:** NBA and MLB schedules and scores. NBA player box scores too, which need a paid plan. They decide what each player is worth
 - **Terms:** commercial use, model training, and derived products are allowed ([terms](https://www.balldontlie.io/terms.html), read 2026-12-27). It says it cannot grant rights on behalf of leagues or teams.
 - **Used for:** the NBA model, seasons 2003-2027, and baseball scores during a season, from 2027
 - **What we publish:** ratings, predictions, and totals only. Raw files stay out of this repo.

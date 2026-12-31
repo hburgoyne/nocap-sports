@@ -6,7 +6,7 @@ on:
     inputs:
       ideas:
         description: Ideas in experiments/run.py whose names start with these words
-        default: players stale
+        default: players stale out
 
 permissions:
   contents: read
