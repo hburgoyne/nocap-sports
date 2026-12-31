@@ -21,4 +21,4 @@ jobs:
       - run: python scripts/archive.py restore nba
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-      - run: python experiments/run.py nba out stale-yearly players-played-two-thirds
+      - run: python experiments/run.py nba out

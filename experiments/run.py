@@ -97,10 +97,14 @@ def ideas(league, settings):
            (("never", 0), ("month", 30), ("two-months", 60), ("three-months", 90), ("yearly", "season"))},
         # An agent says who is out, and we know nothing else about past lineups
         **{f"out-within-{n}": out(within=n) for n in (1, 3, 5, 10, 20, 100)},
-        **{f"out-worth-{name}": out(worth=worth) for name, worth in (("half", 0.05), ("more", 0.15), ("double", 0.20))},
-        "out-yearly-stats": out(refresh="season"),
+        **{f"out-worth-{name}": out(worth=worth) for name, worth in (("half", 0.05), ("less", 0.075), ("more", 0.15), ("double", 0.20))},
+        **{f"out-cover-{name}": out(cover=cover, worth=worth) for name, cover, worth in
+           (("some", 0.15, 0.10), ("some-more", 0.15, 0.15), ("average", 0.30, 0.15), ("average-more", 0.30, 0.20))},
+        **{f"out-stats-{name}": out(refresh=days) for name, days in (("monthly", 30), ("quarterly", 90), ("yearly", "season"))},
         "out-with-returns": out(back=10),
-        "out-regulars-only": out(rotation=20),
+        "out-rotation-10": out(rotation=10),
+        "out-rotation-15": out(rotation=15),
+        "out-rotation-25": out(rotation=25),
         "out-tracked": out(track=True, within=100),
         "out-tracked-more": out(track=True, within=100, worth=0.15),
         "players-played-no-deep-bench": lineup(rotation=18),

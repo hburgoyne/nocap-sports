@@ -140,12 +140,13 @@ def news(games, who="played", worth=0.15, rotation=10, **options):
     return pd.DataFrame.from_dict(rows, orient="index", columns=["home_news", "away_news"]).loc[games.index]
 
 
-def absences(games, worth=0.10, within=10, back=0, rotation=10, **options):
+def absences(games, worth=0.10, within=10, back=0, rotation=20, cover=0.0, **options):
     """Points each side loses to regulars who did not play, as if someone had told us who was out. HINDSIGHT.
 
     A regular has played for this team this season and usually plays `rotation` minutes.
     within: count him only if he has missed fewer than this many of the team's games so
     far, because the team's rating adjusts to longer absences by itself.
+    cover: how much better than a spare player his replacement is. Losing anyone worse costs nothing.
     back: add points for a regular who returns after missing at least this many games.
     """
     players, seen, count, rows = Players(games["season"].unique(), **options), {}, defaultdict(int), {}
@@ -159,7 +160,7 @@ def absences(games, worth=0.10, within=10, back=0, rotation=10, **options):
             missed = count[season, team] - last
             if current.get(p) != team or players.often.get(p, 0) < rotation:
                 continue
-            value = worth * players.often[p] * max(players.skill(p), 0)
+            value = worth * players.often[p] * max(players.skill(p) - cover, 0)
             if p not in here and missed < within:
                 total -= value
             elif p in here and back and missed >= back:
