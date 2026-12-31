@@ -12,7 +12,7 @@ NICKNAMES = {
     "chi": "chicago-bulls", "cle": "cleveland-cavaliers", "cavs": "cleveland-cavaliers",
     "dal": "dallas-mavericks", "mavs": "dallas-mavericks", "den": "denver-nuggets", "det": "detroit-pistons",
     "la": ("los-angeles-lakers", "la-clippers"), "los-angeles": ("los-angeles-lakers", "la-clippers"),
-    "gsw": "golden-state-warriors", "hou": "houston-rockets", "ind": "indiana-pacers",
+    "gs": "golden-state-warriors", "gsw": "golden-state-warriors", "hou": "houston-rockets", "ind": "indiana-pacers",
     "lac": "la-clippers", "los-angeles-clippers": "la-clippers", "lal": "los-angeles-lakers",
     "la-lakers": "los-angeles-lakers", "mem": "memphis-grizzlies", "mia": "miami-heat",
     "mil": "milwaukee-bucks", "min": "minnesota-timberwolves", "wolves": "minnesota-timberwolves",
@@ -21,6 +21,7 @@ NICKNAMES = {
     "philadelphia-sixers": "philadelphia-76ers", "phx": "phoenix-suns", "por": "portland-trail-blazers",
     "portland-blazers": "portland-trail-blazers", "sac": "sacramento-kings", "sas": "san-antonio-spurs",
     "tor": "toronto-raptors", "uta": "utah-jazz", "was": "washington-wizards",
+    "wsh": "washington-wizards", "pho": "phoenix-suns", "cho": "charlotte-hornets", "brk": "brooklyn-nets",
 }
 LEAGUE = League("nba", NICKNAMES, "NBA team", "Use the team's full name.", PLACES)
 STAR = 1.0  # points. Say so when someone worth this much may not play
