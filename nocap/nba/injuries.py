@@ -15,13 +15,20 @@ OUT = {"out", "doubtful"}
 UNSURE = {"day-to-day", "questionable"}  # may play, so named but not counted
 
 
-def download():
+def download(now):
     """Today's list, as (player's name, the source's team id, status, day he may return, if given)."""
-    rows = balldontlie.fetch_all("v1/player_injuries")
+    rows, day = balldontlie.fetch_all("v1/player_injuries"), now.astimezone(EASTERN).date()
     data.RAW.mkdir(parents=True, exist_ok=True)
     (data.RAW / "injuries-today.json").write_text(json.dumps(rows))
     return [(f"{r['player']['first_name']} {r['player']['last_name']}".strip(), r["player"]["team_id"],
-             (r["status"] or "").lower(), r["return_date"]) for r in rows]
+             _status(r, day), r["return_date"]) for r in rows]
+
+
+def _status(row, day):
+    """The source's status. It leaves some players "Day-To-Day" once their team rules them out of the next game."""
+    status, back = (row["status"] or "").lower(), row["return_date"] or ""
+    ruled_out = "has been ruled out for" in (row["description"] or "").lower() and back[:10] > day.isoformat()
+    return "out" if status == "day-to-day" and ruled_out else status
 
 
 def team_facts(rows, players, games, teams, before, now):

@@ -89,3 +89,15 @@ def test_the_record_keeps_both_versions():
     final = listed.assign(status="final", homePoints=100, awayPoints=90)
     summary = record.summarize(saved, final, "nba-home-rate", datetime(2026, 12, 31, tzinfo=timezone.utc))
     assert summary["games_scored"] == 1 and [m["games"] for m in summary["models"] if m["model"] == "nba-team-ratings"] == [1, 1]
+
+
+def test_reads_the_source(monkeypatch, tmp_path):
+    def row(status, back, description="Star (knee) is hurt."):
+        return {"player": {"first_name": "Big", "last_name": "Star", "team_id": 1}, "status": status, "return_date": back, "description": description}
+
+    ruled_out = "Star (knee) has been ruled out for Monday's game."
+    rows = [row("Out", None), row("Day-To-Day", "2026-12-30", ruled_out), row("Day-To-Day", "2026-12-28", ruled_out), row("Day-To-Day", "2026-12-30")]
+    monkeypatch.setattr(injuries.data, "RAW", tmp_path)
+    monkeypatch.setattr(injuries.balldontlie, "fetch_all", lambda path: rows)
+    found = injuries.download(NOW)
+    assert found[0] == ("Big Star", 1, "out", None) and [r[2] for r in found] == ["out", "out", "day-to-day", "day-to-day"]

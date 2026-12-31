@@ -89,7 +89,7 @@ def nba_players_out(games, names, now):
     except ValueError:
         before = {}
     try:
-        rows = injuries.download()
+        rows = injuries.download(now)
     except Exception as error:  # the ratings must go out anyway. Name the kind of error only, because this log is public
         print(f"::warning::No injury list: {type(error).__name__}")
         return {}, {"old_inputs": {"injury list": before.get("injuries_checked", "never")[:10]}}
