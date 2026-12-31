@@ -37,7 +37,7 @@ def from_dunkapi(day, names):
     if found["date"] < (day - timedelta(days=1)).isoformat():
         raise ValueError("The list is old.")
     ids = {slug(team["name"]): team["name"] for team in names.values()}
-    return [(r["name"], LEAGUE.find_team(r["team"], ids), _status(r["status"], f"{r.get('detail')} {r.get('reason')}", r.get("return_date"), day), r.get("return_date"))
+    return [(r["name"], LEAGUE.find_team(r["team"], ids), (r["status"] or "").lower(), r.get("return_date"))
             for r in found["injuries"]]
 
 
@@ -65,7 +65,7 @@ def _save(name, value):
 
 
 def _status(status, description, back, day):
-    """Sources leave some players "Day-To-Day" once their team rules them out of the next game."""
+    """BALLDONTLIE leaves some players "Day-To-Day" once their team rules them out of the next game."""
     status = (status or "").lower()
     ruled_out = "has been ruled out for" in (description or "").lower() and (back or "")[:10] > day.isoformat()
     return "out" if status == "day-to-day" and ruled_out else status
