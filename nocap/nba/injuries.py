@@ -34,7 +34,8 @@ def team_facts(rows, players, games, teams, before, now):
     today = now.astimezone(EASTERN).date()
     known = {(slug(p["name"]), p["team"]): p for p in players["players"] if p["points"] > 0}
     earlier = {(slug(p["name"]), team["id"]): p["missed"] for team in before.get("teams", ()) for p in team.get("out", ())}
-    use_earlier = before.get("results_through", "") > players["through"]
+    # Yesterday's count is newer than our player stats, but only if yesterday had a list.
+    use_earlier = "injuries_checked" in before and before["results_through"] > players["through"]
     facts = {team: {"out": []} for team in teams}
     for name, team, status, back in rows:
         if team not in facts or status not in OUT | UNSURE:

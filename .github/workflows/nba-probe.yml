@@ -19,10 +19,6 @@ jobs:
       - run: python scripts/archive.py restore nba
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-      - run: python scripts/league.py nba > /dev/null
-      - run: |
-          git diff --stat
-          for m in nba-team-ratings nba-home-rate; do echo "BEGIN $m"; cat nocap/models/$m/card.json; echo "END $m"; done
       - run: |
           python scripts/league.py nba --ratings ratings/
           mkdir record && python scripts/record.py nba ratings record
@@ -31,6 +27,15 @@ jobs:
           from nocap.nba import data
           raw = json.load(open(data.RAW / "injuries-today.json"))
           print("day to day but ruled out:", sum(r["status"] == "Day-To-Day" and any(w in str(r["description"]).lower() for w in ("ruled out", "will not play", "won't play", "will miss")) for r in raw))
+          import re
+          for status in ("Day-To-Day", "Questionable", "Out"):
+              c = collections.Counter()
+              for x in raw:
+                  d = str(x["description"]).lower()
+                  if x["status"] == status and "ruled out" in d:
+                      m = re.search(r"(\w+ \w+) ruled out (\w+)", d)
+                      c[(m and m[1] if m and set(m[1].split()) <= {"has","been","was","is","not","yet","be","to","being","officially","already","after","could","will","initially","also","he","and"} else "other", m and m[2] if m and m[2] in {"for","of","against","with","due","on","tonight","indefinitely"} else "other", str(x["return_date"])[:10])] += 1
+              print("RULED", status, dict(c))
           r = json.load(open("ratings/nba-team-ratings.json"))
           out = [p for t in r["teams"] for p in t["out"]]
           print("checked", r["injuries_checked"], r["old_inputs"], "listed", len(out), "sure", sum(p["sure"] for p in out),

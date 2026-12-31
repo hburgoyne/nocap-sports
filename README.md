@@ -57,7 +57,7 @@ Tested on 14,164 games from 2016 to 2026.
 | `nba-team-ratings` (primary) | **0.6138** | 0.6167 |
 | `nba-home-rate` (baseline) | 0.6865 | 0.6842 |
 
-**Limits:** the model cannot look up who is injured or resting, which matters a lot in the NBA. Tell it who is out, and it subtracts what each player is worth. In a test that named every missing regular, that closed about a third of the gap to betting odds ([details](experiments/nba.md#telling-the-model-who-is-out)). The scores above are without it.
+**Limits:** each morning the model reads the injury list, and subtracts what each missing regular is worth. It misses later news, so name who is out if you know more. In a test that knew every missing regular, this closed about a third of the gap to betting odds ([details](experiments/nba.md#telling-the-model-who-is-out)). The scores above are without it.
 
 ### NFL
 

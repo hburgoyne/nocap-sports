@@ -66,13 +66,15 @@ def test_leaves_out_who_changes_nothing():
 def test_counts_games_missed_from_one_day_to_the_next():
     assert facts(STAR)[1]["out"][0]["missed"] == 0  # he played the last game our stats saw
     assert facts(("Long Gone", 1, "out", None))[1]["out"][0]["missed"] == 21  # and one game since
-    before = {"results_through": "2026-12-26", "teams": [{"id": "boston-celtics", "out": [{"name": "Big Star", "missed": 9}]}]}
-    before["results_through"] = "2026-12-27"
+    before = {"results_through": "2026-12-27", "injuries_checked": NOW.isoformat(),
+              "teams": [{"id": "boston-celtics", "out": [{"name": "Big Star", "missed": 9}]}]}
     assert facts(STAR, before=before)[1]["out"][0]["missed"] == 9  # no new game
     later = pd.concat([GAMES, pd.DataFrame({"date": [20261228], "home": [1], "away": [2]})])
     found = injuries.team_facts([STAR], PLAYERS, later, NAMES, before, NOW)
     assert found[1]["out"][0]["missed"] == 10
     assert facts(("Long Gone", 1, "out", None), before=before)[1]["out"][0]["missed"] == 0  # he came back, and is out again
+    del before["injuries_checked"]  # the list failed yesterday, so nobody was counted
+    assert facts(("Long Gone", 1, "out", None), before=before)[1]["out"][0]["missed"] == 21
 
 
 def test_the_record_keeps_both_versions():

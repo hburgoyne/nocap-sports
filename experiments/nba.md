@@ -152,7 +152,7 @@ Stale stats cost at most 0.6, and once a year did as well as daily, **but only b
 
 ### Telling the model who is out
 
-**Run 2026-12-31.** We have no source of injury news that we may use, but an agent can look it up. So the live model takes the names of players who are out, and subtracts what each is worth: usual minutes, times how much better than a spare player he is, times a set number of points. The ratings themselves still learn from final scores only.
+**Run 2026-12-31.** The live model takes the names of players who are out, and subtracts what each is worth: usual minutes, times how much better than a spare player he is, times a set number of points. The ratings themselves still learn from final scores only. Later that day we also began reading the source's current injury list each morning, so the model no longer waits to be told.
 
 Each test counts a regular who missed the game as if someone had told us. **That is hindsight:** real injury news is less complete, and some players are ruled out late. A regular usually plays 20 minutes and has played for the team this season. These started at 0.10 points a minute.
 

@@ -1,7 +1,7 @@
 {
   "schema_version": "0.1",
   "id": "nba-home-rate",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": {
     "name": "No Cap",
     "url": "https://github.com/hburgoyne/nocap-sports"
@@ -30,7 +30,7 @@
     },
     {
       "name": "home_out",
-      "description": "Names of home players who are out and have played in the last 10 games. Not used by the baseline",
+      "description": "Names of home players who are out and have played in the last 10 games. Replaces our own list. Not used by the baseline",
       "required": false
     },
     {
@@ -45,7 +45,7 @@
   },
   "data_sources": [
     {
-      "name": "BALLDONTLIE game results and player box scores",
+      "name": "BALLDONTLIE game results, player box scores, and injuries",
       "license": "Allows commercial use and models. It does not speak for the NBA. See docs/data-sources.md.",
       "url": "https://www.balldontlie.io/"
     }
