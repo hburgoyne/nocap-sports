@@ -37,7 +37,7 @@ jobs:
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       - if: inputs.what == 'look' # temporary
-        run: python experiments/tmp/look.py
+        run: python experiments/tmp/${{ inputs.ideas }}.py
       - if: inputs.what == 'ideas'
         run: python experiments/run.py "$LEAGUE" ${IDEAS/#all/}
         env:
