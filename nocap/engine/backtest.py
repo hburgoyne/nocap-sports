@@ -68,7 +68,7 @@ def walk_forward(games, rated, seasons, noise, window):
 def by_how_well_known(results, weights, noise, groups=5):
     """Compare expected and actual misses, from the best-known matchups to the least known."""
     home = results["season"].map(lambda s: weights[s][0] / weights[s][1])
-    miss = results["margin"] - home * results["at_home"] - results["gap"]
+    miss = results.get("learn", results["margin"]) - home * results["at_home"] - results["gap"]
     p, y = results["p"], results["home_win"]
     table = pd.DataFrame({
         "error": np.sqrt(results["variance"]), "expected": noise + results["variance"], "actual": miss**2,

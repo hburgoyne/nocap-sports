@@ -157,7 +157,7 @@ def ideas(league, settings):
         "late-season": ({}, {"extra": lambda g, r: r["gap"] * (~g["postseason"] & g["date"].floordiv(100).mod(100).isin([3, 4]))}),
         "fit-6-seasons": ({}, {"window": 6}),
         # Basic settings, in goals. The shared ones below are in points, which are far too big here
-        "goals-less-noise": s(noise=5), "goals-more-noise": s(noise=7),
+        "goals-less-noise": s(noise=2.5), "goals-more-noise": s(noise=3.5),
         "goals-less-home": s(home=0.05), "goals-more-home": s(home=0.25),
     }}[league]
     skip = set()

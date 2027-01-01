@@ -4,8 +4,8 @@ from nocap.engine.ratings import Settings
 
 NAME = "NHL"
 SETTINGS = {
-    "nhl-team-ratings": Settings(  # in goals
-        noise=6.0, home=0.15, drift=0.0006, keep=0.9, summer=0.03, newcomer=0.8,
+    "nhl-team-ratings": Settings(  # in goals. noise, drift, summer, and newcomer set how wide the ranges are: see experiments/nhl.md
+        noise=3.0, home=0.15, drift=0.0003, keep=0.9, summer=0.015, newcomer=0.4,
         home_games=float("inf"), home_memory=0.5, tired=0.3,
     ),
 }
