@@ -22,12 +22,12 @@ def fetch_season(path, season):
 
 
 def fetch_all(path, query=()):
-    """Every row that matches a query."""
+    """Every row that matches a query, given as a dict or as pairs, so that a name can repeat."""
     rows, cursor = [], None
     while True:
-        page = _get(path, {**dict(query), "per_page": 100, **({"cursor": cursor} if cursor else {})})
+        page = _get(path, [*(query.items() if isinstance(query, dict) else query), ("per_page", 100), *([("cursor", cursor)] if cursor else [])])
         rows += page["data"]
-        cursor = page["meta"].get("next_cursor")
+        cursor = page.get("meta", {}).get("next_cursor")
         if not cursor:
             return rows
 

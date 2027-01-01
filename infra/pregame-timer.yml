@@ -1,0 +1,39 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: No Cap - starts the "NBA pregame" GitHub workflow every 15 minutes in the hours when games are played. Needs the nocap-access stack first. See docs/pregame.md.
+
+Parameters:
+  DestinationArn:
+    Type: String
+    Description: The ARN of the nocap-pregame API destination, from `aws events describe-api-destination --name nocap-pregame`.
+
+Resources:
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: nocap-pregame-timer
+      PermissionsBoundary: !Sub "arn:aws:iam::${AWS::AccountId}:policy/nocap-boundary"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { Service: events.amazonaws.com }, Action: sts:AssumeRole }
+      Policies:
+        - PolicyName: start-the-workflow
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - { Effect: Allow, Action: events:InvokeApiDestination, Resource: !Ref DestinationArn }
+
+  # Games start on the hour or half hour, so these minutes are 22 before a start. The
+  # times are UTC: 10 in the morning to 11 at night, Eastern, in winter.
+  Timer:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: nocap-pregame
+      ScheduleExpression: cron(8/15 0-3,15-23 * * ? *)
+      State: ENABLED
+      Targets:
+        - Id: github
+          Arn: !Ref DestinationArn
+          RoleArn: !GetAtt Role.Arn
+          Input: '{"ref":"main"}'
+          RetryPolicy: { MaximumRetryAttempts: 3, MaximumEventAgeInSeconds: 300 }

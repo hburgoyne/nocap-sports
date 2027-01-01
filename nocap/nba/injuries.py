@@ -74,6 +74,32 @@ def download(now, names):
     return None, None
 
 
+def lineups(day, names):
+    """Today's announced starters and inactive players, by team: {team: (starters, inactive)}.
+
+    Starters count only once they are confirmed, which we first see 25 to 15 minutes
+    before the start. Inactive players are named earlier. Needs DUNK_API_KEY, like `from_dunkapi`.
+    """
+    from nocap.nba.predictor import LEAGUE
+
+    found = _ask("https://mcp.dunkapi.com/v1/get_starting_lineups", {"x-api-key": os.environ["DUNK_API_KEY"], "Content-Type": "application/json"},
+                 json.dumps({"date": day.isoformat()}).encode())
+    _save("lineups-today.json", found)
+    ids = {slug(team["name"]): team["name"] for team in names.values()}
+    return {LEAGUE.find_team(side["team"], ids): ([p["name"] for p in side["starters"] if side["lineup_status"].lower() == "confirmed"], [p["name"] for p in side["inactive"]])
+            for game in found["games"] for side in game["teams"]}
+
+
+def with_lineups(rows, announced, day):
+    """The injury list, corrected by the lineups: starters play, and inactive players do not."""
+    starts = {(slug(name), team) for team, (starters, _) in announced.items() for name in starters}
+    sits = {(slug(name), team): name for team, (_, inactive) in announced.items() for name in inactive}
+    kept = [row for row in rows if (slug(row[0]), row[1]) not in starts | sits.keys()]
+    back = {(slug(name), team): back for name, team, _, back in rows}
+    return kept + [(name, team, "out", back.get((player, team)) or (day + timedelta(days=1)).isoformat())
+                   for (player, team), name in sits.items()]
+
+
 def _ask(url, headers, body=None):
     request = urllib.request.Request(url, data=body, headers={**headers, "User-Agent": "nocap-sports"})
     with urllib.request.urlopen(request, timeout=60) as response:

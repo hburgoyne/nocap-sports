@@ -1,0 +1,59 @@
+name: NBA pregame
+
+# A timer on AWS starts this every 15 minutes in the hours when games are played.
+# See docs/pregame.md. GitHub's own timer runs hours late, which is no use here.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: pregame
+
+jobs:
+  predict:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      GIT_AUTHOR_NAME: nocap-bot
+      GIT_AUTHOR_EMAIL: actions@github.com
+      GIT_COMMITTER_NAME: nocap-bot
+      GIT_COMMITTER_EMAIL: actions@github.com
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -q -e ".[dev]"
+      - run: |
+          sh scripts/get_branch.sh ratings ratings
+          sh scripts/get_branch.sh record record
+        env:
+          REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+      - run: python scripts/pregame.py ratings/ record/
+        env:
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+          BALLDONTLIE_PER_MINUTE: 50 # a run makes four requests, so this is safe on the free plan too
+          DUNK_API_KEY: ${{ secrets.DUNK_API_KEY }}
+          REALTIMESPORTS_API_KEY: ${{ secrets.REALTIMESPORTS_API_KEY }}
+      # The record comes first, because it has a deadline. The daily job may have added to it meanwhile.
+      - run: |
+          cd record && git add .
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -qm "Pregame record (nba), $(date -u +%FT%H:%MZ)"
+          for try in 1 2 3; do git push -q "$REMOTE" record && break; git pull -q --rebase "$REMOTE" record; done
+          git fetch -q "$REMOTE" record && git merge-base --is-ancestor HEAD FETCH_HEAD
+          # If the daily job published new ratings meanwhile, they win.
+          cd ../ratings && old=$(git rev-parse HEAD) && git add . && git commit -q --amend -m "Pregame injuries"
+          git push -q --force-with-lease=ratings:"$old" "$REMOTE" HEAD:ratings || echo "Newer ratings are already out."
+        env:
+          REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+      - if: hashFiles('data/raw/nba/games-today.json') != ''
+        run: if [ -f data/raw/nba/lineups-today.json ] || [ -f data/raw/nba/injuries-today.json ]; then python scripts/archive.py save nba; fi
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        continue-on-error: true

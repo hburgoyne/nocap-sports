@@ -26,8 +26,25 @@ def download(seasons):
 
 def read_schedule(season):
     """Every game of a season, played or not, in the columns that nocap/engine/schedule.py describes."""
+    return _table(json.loads((RAW / f"{season}.json").read_text()), season)
+
+
+def read_days(days, season):
+    """The games on these Eastern dates, downloaded now, in the same columns."""
+    games = balldontlie.fetch_all("v1/games", [("dates[]", day.isoformat()) for day in days])
+    RAW.mkdir(parents=True, exist_ok=True)
+    (RAW / "games-today.json").write_text(json.dumps(games))
+    return _table(games, season)
+
+
+def team_names():
+    """Each of today's teams, by the source's id. The source lists teams that no longer exist too, with no conference."""
+    return {team["id"]: {"name": team["full_name"]} for team in balldontlie.fetch_all("v1/teams") if (team["conference"] or "").strip()}
+
+
+def _table(games, season):
     rows = []
-    for game in json.loads((RAW / f"{season}.json").read_text()):
+    for game in games:
         home, away, day = game["home_team"], game["visitor_team"], game["date"][:10]
         rows.append({
             "id": game["id"],
