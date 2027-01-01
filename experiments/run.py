@@ -150,10 +150,9 @@ def ideas(league, settings):
         "independents-together": ({"conferences": lambda team, own: "Independents" if own == team else own}, {}),
         "no-conferences": ({"conferences": lambda team, own: "all"}, {}),
         "home-in-league": ({}, {"extra": lambda g, r: g["at_home"] * (g["home_conference"] == g["away_conference"])}),
-        "playoff-home": ({}, {"extra": lambda g, r: g["at_home"] * g["postseason"]}),
         "bye": ({}, {"extra": lambda g, r: (lambda h, a: h - a)(*bye(g))}),
-        "college-less-noise": s(noise=190), "college-more-noise": s(noise=250),
-        "newcomer-less": s(newcomer=75), "newcomer-more": s(newcomer=300),
+        "football-less-noise": s(noise=settings.noise * 0.85), "football-more-noise": s(noise=settings.noise * 1.15),
+        "newcomer-less": s(newcomer=settings.newcomer / 2), "newcomer-more": s(newcomer=settings.newcomer * 2),
     }, "nhl": {
         # What to learn from a result: goals, shots on goal, or a blend
         **{f"shots-{name}": ({"learn": lambda g, size=size: W["data"].learned(g, size)}, {}) for name, size in
@@ -177,6 +176,8 @@ def ideas(league, settings):
     if league == "nhl":  # too big, or no use, when a game is worth two or three goals
         skip = {"less-noise", "more-noise", "less-home", "more-home", "recent-noise-and-blowouts", "noise-recent",
                  "blowouts-12", "blowouts-18", "blowouts-25", "margin-per-point", "league-shock", "same-home-edge"}
+    if league == "cfb":  # its noise is set by how wide the ranges should be, not by how far results land
+        skip = {"noise-recent", "recent-noise-and-blowouts", "less-noise", "more-noise"}
     shared = {
         "recent-noise-and-blowouts": ({"noise": recent_noise, "learn": halve_beyond(25)}, {}),
         # How sure we are

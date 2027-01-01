@@ -4,8 +4,8 @@ from nocap.engine.ratings import Settings
 
 NAME = "College football"
 SETTINGS = {
-    "cfb-team-ratings": Settings(
-        noise=220.0, home=2.5, drift=0.1, keep=0.7, summer=40.0, turnover=0, newcomer=150.0, home_games=float("inf"),
+    "cfb-team-ratings": Settings(  # noise, drift, summer, and newcomer set how wide the ranges are: see experiments/cfb.md
+        noise=120.0, home=2.5, drift=0.055, keep=0.7, summer=22.0, turnover=0, newcomer=82.0, home_games=float("inf"),
     ),
 }
 BASELINE = "cfb-home-rate"
