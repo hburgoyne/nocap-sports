@@ -191,7 +191,9 @@ def unpack(full, digest):
 def fetch(league):
     """Download what our tests have used and the daily job does not: box scores, odds, and recruiting ratings."""
     import odds
+    from nocap.catalog import current_season
     from nocap.cbb import data as cbb
+    from nocap.cfb import data as cfb
     from nocap.mlb import data as mlb
     from nocap.nhl import data as nhl
 
@@ -201,6 +203,11 @@ def fetch(league):
         odds.closing_file(league)
     if league == "nhl":
         nhl.download_everything()
+    if league == "cfb":  # four calls a season for odds years, and two for the rest
+        season = current_season("cfb", datetime.now(timezone.utc))
+        cfb.download(range(cfb.FIRST_SEASON, season + 1))
+        for past in range(odds.FIRST_CFB_ODDS, season):
+            odds.cfb_lines_file(past)
     if league == "cbb":  # about 65 calls of the 1,000 a month
         for season in range(2019, 2027):
             odds.lines_file(season)
@@ -213,7 +220,7 @@ def fetch(league):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("action", choices=["save", "restore", "fetch", "fill"])
-    parser.add_argument("league", choices=["cbb", "mlb", "nba", "nfl", "nhl"])
+    parser.add_argument("league", choices=["cbb", "cfb", "mlb", "nba", "nfl", "nhl"])
     parser.add_argument("--as-of", type=datetime.fromisoformat, default=datetime.now(timezone.utc))
     parser.add_argument("--to", type=Path, default=RAW)
     args = parser.parse_args()

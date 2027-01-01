@@ -7,7 +7,7 @@ on:
     inputs:
       league:
         type: choice
-        options: [cbb, mlb, nba, nfl, nhl]
+        options: [cbb, cfb, mlb, nba, nfl, nhl]
       games_only:
         type: boolean
         description: For the NHL, skip the box scores, which take hours
@@ -30,17 +30,19 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -e ".[dev]"
-      # The NHL's box scores take hours, so start from what is already saved.
-      - if: inputs.league == 'nhl'
+      # The NHL's box scores take hours, and college football shares a small monthly
+      # limit, so start from what is already saved.
+      - if: inputs.league == 'nhl' || inputs.league == 'cfb'
         run: |
-          python scripts/archive.py restore nhl
-          rm -f "data/raw/nhl/$(( $(date +%Y) + ($(date +%-m) >= 7) ))"*.json data/raw/nhl/players.json
+          python scripts/archive.py restore "$LEAGUE"
+          season=$(python -c "from datetime import date; from nocap.catalog import current_season; print(current_season('$LEAGUE', date.today()))")
+          rm -f "data/raw/$LEAGUE/$season"*.json data/raw/nhl/players.json
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       - id: fetch
         run: timeout 300m python scripts/archive.py fetch "$LEAGUE"
         env:
-          CBBD_API_KEY: ${{ inputs.league == 'cbb' && secrets.CBBD_API_KEY || '' }}
+          CBBD_API_KEY: ${{ (inputs.league == 'cbb' || inputs.league == 'cfb') && secrets.CBBD_API_KEY || '' }}
           BALLDONTLIE_API_KEY: ${{ inputs.league == 'nhl' && secrets.BALLDONTLIE_API_KEY || '' }}
           BALLDONTLIE_PER_MINUTE: 55
           GAMES_ONLY: ${{ inputs.games_only }}

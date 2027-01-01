@@ -88,7 +88,7 @@ def get_results(model):
     return load(MODELS_DIR / f"{model.split('-')[0]}-results.json")["models"][model]
 
 
-NAMED_FOR_START = {"nfl"}  # a season is named for the year it starts here, and for the year it ends elsewhere
+NAMED_FOR_START = {"cfb", "nfl"}  # a season is named for the year it starts here, and for the year it ends elsewhere
 
 
 def current_season(league, day):

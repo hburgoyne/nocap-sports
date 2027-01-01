@@ -7,11 +7,11 @@ on:
     inputs:
       league:
         type: choice
-        options: [nba, nhl]
+        options: [cfb, nba, nhl]
       what:
         type: choice
         description: Try ideas, run the full test and print the files it writes, compare with betting odds, print today's ratings, or print the NHL's as if BALLDONTLIE, or every source of shots, were down
-        options: [ideas, test, odds, ratings, no-balldontlie, no-shots]
+        options: [ideas, test, odds, ratings, no-balldontlie, no-shots, look]
       ideas:
         description: Ideas in experiments/run.py whose names start with these words, or all
         default: players stale out
@@ -36,6 +36,8 @@ jobs:
       - run: python scripts/archive.py restore "$LEAGUE"
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      - if: inputs.what == 'look' # temporary
+        run: python experiments/tmp/look.py
       - if: inputs.what == 'ideas'
         run: python experiments/run.py "$LEAGUE" ${IDEAS/#all/}
         env:
