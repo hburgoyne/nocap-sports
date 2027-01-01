@@ -1,6 +1,9 @@
 """Usage counts. Nothing here reaches the real database."""
 
 import json
+import os
+import subprocess
+import sys
 
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
@@ -30,6 +33,20 @@ def test_only_the_live_server_counts(counted, monkeypatch):
     monkeypatch.setattr(usage, "LIVE", False)
     server.list_models()
     assert counted == []
+
+
+@pytest.mark.parametrize("kind, address, live", [
+    ("production", "nocap.tools", "True"), ("preview", "nocap.tools", "False"), ("production", "a-copy.vercel.app", "False"), ("", "", "False"),
+])
+def test_live_means_production_at_our_address(kind, address, live):
+    env = {**os.environ, "VERCEL_ENV": kind, "VERCEL_PROJECT_PRODUCTION_URL": address}
+    found = subprocess.run([sys.executable, "-c", "from nocap import usage; print(usage.LIVE)"], env=env, capture_output=True, text=True, check=True)
+    assert found.stdout.strip() == live
+
+
+def test_one_call_counts_once(counted):
+    server.get_model_card(model="nba-home-rate")
+    assert counted == [{"tool": "get_model_card", "outcome": "ok"}]
 
 
 def test_counts_demand_for_what_we_lack(counted):
@@ -71,4 +88,4 @@ def test_a_failed_count_does_not_stop_the_answer(monkeypatch, capsys):
     monkeypatch.setattr(usage, "LIVE", True)
     monkeypatch.setattr(usage.urllib.request, "urlopen", offline)
     assert server.list_models()
-    assert "usage not counted: TimeoutError\n" in capsys.readouterr().err
+    assert "no answer about the usage count: TimeoutError\n" in capsys.readouterr().err

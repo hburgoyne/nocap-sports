@@ -1,6 +1,6 @@
 name: Health check
 
-# The other jobs report their own failures. This notices a broken server, or a job that never ran.
+# The other jobs report their own failures. This notices one that never ran.
 on:
   schedule:
     - cron: "19 21 * * *"
