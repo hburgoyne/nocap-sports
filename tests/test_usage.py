@@ -1,9 +1,14 @@
 """Usage counts. Nothing here reaches the real database."""
 
+import contextlib
 import json
 import os
+import socket
 import subprocess
 import sys
+import time
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
@@ -89,3 +94,51 @@ def test_a_failed_count_does_not_stop_the_answer(monkeypatch, capsys):
     monkeypatch.setattr(usage.urllib.request, "urlopen", offline)
     assert server.list_models()
     assert "no answer about the usage count: TimeoutError\n" in capsys.readouterr().err
+
+
+SLOW = """
+import json, sys, time
+import uvicorn
+from nocap import server, usage
+
+def save(body):
+    time.sleep(0.75)
+    print("SAVED", json.dumps(body), flush=True)
+
+usage.LIVE, usage.save = True, save
+uvicorn.run(server.app, port=int(sys.argv[1]), log_level="warning")
+"""
+
+
+def test_answers_do_not_wait_for_a_slow_database(tmp_path):
+    with socket.socket() as free:
+        free.bind(("127.0.0.1", 0))
+        port = free.getsockname()[1]
+
+    def ask(method, **params):
+        request = urllib.request.Request(
+            f"http://127.0.0.1:{port}/mcp", data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode(),
+            headers={"Content-Type": "application/json", "Accept": "application/json, text/event-stream"})
+        began = time.monotonic()
+        with urllib.request.urlopen(request, timeout=10) as response:
+            answer = json.load(response)
+        return time.monotonic() - began, answer
+
+    log = tmp_path / "log.txt"
+    with log.open("w") as output, subprocess.Popen([sys.executable, "-c", SLOW, str(port)], stdout=output, stderr=output) as running:
+        try:
+            for _ in range(200):
+                with contextlib.suppress(OSError):
+                    ask("tools/list")
+                    break
+                time.sleep(0.05)
+            sports = ["tennis", "golf", "cricket", "soccer", "mma"]  # at once, and each must be counted as itself
+            with ThreadPoolExecutor() as pool:
+                answers = list(pool.map(lambda sport: ask("tools/call", name="list_models", arguments={"sport": sport}), sports))
+            assert max(took for took, _ in answers) < 0.6
+            assert all("no model for that yet" in answer["result"]["content"][0]["text"] for _, answer in answers)
+            time.sleep(1.5)
+        finally:
+            running.terminate()
+    saved = [json.loads(line.split(" ", 1)[1]) for line in log.read_text().splitlines() if line.startswith("SAVED")]
+    assert sorted(body["sport"] for body in saved) == sorted(sports)
