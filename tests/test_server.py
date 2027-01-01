@@ -88,6 +88,11 @@ def test_log_records_use_but_not_questions(web):
     assert "secret-question" not in log
 
 
+def test_the_server_starts_without_the_development_packages():
+    code = "import sys; sys.modules['pandas'] = None; import nocap.server"  # the host installs only what pyproject.toml requires
+    subprocess.run([sys.executable, "-c", code], check=True)
+
+
 def test_registry_listing_matches_the_server():
     listing = json.loads((Path(__file__).parents[1] / "server.json").read_text())
     assert listing["version"] == __version__

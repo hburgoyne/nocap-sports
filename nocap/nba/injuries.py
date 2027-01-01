@@ -11,7 +11,6 @@ from datetime import date, timedelta
 
 from nocap import balldontlie
 from nocap.catalog import EASTERN, slug
-from nocap.nba import data
 
 OUT = {"out", "doubtful"}
 UNSURE = {"day-to-day", "questionable"}  # may play, so named but not counted
@@ -109,6 +108,8 @@ def _ask(url, headers, body=None):
 
 
 def _save(name, value):
+    from nocap.nba import data  # it needs pandas, which the hosted server does not have
+
     data.RAW.mkdir(parents=True, exist_ok=True)
     (data.RAW / name).write_text(json.dumps(value))
 

@@ -37,7 +37,7 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 | `nocap/cbb/community/`, `scripts/test_model.py` | Contributed college models, one file each, and the command that tests them |
 | `nocap/server.py` | MCP tools, a thin layer over each `predictor.py`. Used locally and hosted |
 | `nocap/feedback.py`, `nocap/usage.py`, `supabase/migrations/` | Send an agent's feedback, count tool calls, and define the tables that store both |
-| `.github/workflows/health.yml`, `scripts/health.py` | Each day, fail if the ratings or the NBA pregame updates have stopped |
+| `.github/workflows/health.yml`, `scripts/health.py` | Each day, fail if the live server, the ratings, or the NBA pregame updates have stopped |
 | `.github/workflows/keep-database.yml` | Calls the database twice a week, because free Supabase projects pause when quiet |
 | `api/index.py`, `vercel.json` | Serve those tools at `/mcp` |
 | `server.json` | The listing in the public MCP registry |
@@ -97,7 +97,7 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
   ```
 - **Demand for what we lack is the `sport` and `question` columns,** from agents that look it up with `list_models`. Most questions we cannot answer never reach us, because agents read what we cover and stop. So compare sports with each other, and do not read the totals as all the demand. Requests with an option we do not have are not counted.
 - **Counting adds one request to the database to each call,** and gives up after a second of silence. Only the live server does it.
-- **Health has no table.** GitHub keeps each job's result and log, which name the source that answered, where sources disagree, and the credits left at The Odds API. The daily check covers what those cannot: a job that never ran. It runs on GitHub too, so it cannot notice GitHub itself stopping.
+- **Health has no table.** GitHub keeps each job's result and log, which name the source that answered, where sources disagree, and the credits left at The Odds API. The daily check covers what those cannot: a live server that is down, or a job that never ran. It runs on GitHub too, so it cannot notice GitHub itself stopping.
 
 ### Registry listing
 
@@ -178,6 +178,7 @@ Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in
 
 ## Traps
 
+- **The hosted server has no pandas.** It gets only the `dependencies` in `pyproject.toml`, so nothing that `nocap/server.py` imports may load pandas at the top. From 2026-12-31 to the fix on 2027-01-01, one such import kept it from starting, and every call failed. A test now checks this.
 - **Raw basketball and baseball data must not leave the job.** Others can read the logs, caches, and artifacts of a public repo, so the job prints only totals and encrypts its cache. The NFL's data is open.
 - **GitHub pauses scheduled jobs after 60 days without repo activity.** Check the daily job each September, and run it by hand once.
 - **The 2027 MLB season may start late.** Owners locked out the players on 2026-12-02. Opening Day was set for late March. The baseball job runs from March to October, and starts publishing once the source lists that year's schedule. It listed no 2027 games on 2026-12-28. Until then, predictions use the files in this repo.
