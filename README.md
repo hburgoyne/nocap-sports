@@ -26,7 +26,7 @@ The server logs which tool was used and whether it worked, not what you asked. A
 
 ## Results
 
-**Closing betting odds are still more accurate than every model here.** From a simple home-win baseline to the odds, our models get 97% of the way in college basketball, 84% in the NFL, 77% in the NBA, and 66% in baseball. [How we compared them](docs/evaluation.md#compared-with-betting-odds). What you get here is open, explains itself, and answers "what if?"
+**Closing betting odds are still more accurate than every model here.** From a simple home-win baseline to the odds, our models get 97% of the way in college basketball, 84% in the NFL, 77% in the NBA, and 66% in baseball. In the NHL it was 71%, but on only 133 games. [How we compared them](docs/evaluation.md#compared-with-betting-odds). What you get here is open, explains itself, and answers "what if?"
 
 Lower log loss is better. Compare it only within a sport, because some sports are harder to predict than others. **Unseen seasons** are the ones we did not use to choose settings, so they are the fairest score.
 
@@ -73,6 +73,19 @@ The primary model knows who is at quarterback and which regulars are out. The co
 
 **Limits:** the test used the quarterback who really started. The live model expects the top healthy name on the depth chart, and it misses news from the hours before kickoff.
 
+### NHL
+
+Tested on 17,150 games from the 2013-14 season to 2025-26. Overtime and shootout wins count as wins.
+
+| Model | Unseen seasons, 2023-2026 | All seasons |
+|---|---|---|
+| `nhl-team-ratings` (primary) | **0.6671** | 0.6685 |
+| `nhl-home-rate` (baseline) | 0.6909 | 0.6902 |
+
+It rates teams from goals and shots on goal. Hockey has a lot of luck, so the winner was the team it favored in 58.5% of unseen games, against 53.4% for always picking the home team.
+
+**Limits:** it does not know about injuries or who is in goal. In a separate test, naming both starting goalies did not measurably help ([details](experiments/nhl.md)). Its ranges look too wide.
+
 ### Major League Baseball
 
 Tested on 27,621 regular-season games from 2015 to 2026. Before each season, the models were refitted on earlier seasons only. During a season, final scores move the team ratings every day.
@@ -86,7 +99,7 @@ Tested on 27,621 regular-season games from 2015 to 2026. Before each season, the
 
 Baseball is hard to predict, so good models beat the baseline by small amounts. The primary model did so in all 12 seasons, and its probabilities hold up: teams given about a 62% chance won about 63% of the time.
 
-**Every probability comes with a range,** such as 65%, likely between 56% and 73%. The range says how well we know the probability, not how the game will go. It is a guide: NFL ranges look too wide, and we have checked single games only there. [How to read it](docs/uncertainty.md).
+**Every probability comes with a range,** such as 65%, likely between 56% and 73%. The range says how well we know the probability, not how the game will go. It is a guide: NFL and NHL ranges look too wide, and we have checked single games only there. [How to read it](docs/uncertainty.md).
 
 **Limits:** during a season, the ratings learn from final scores only. Pitchers are rated on past seasons. The models do not know about injuries, lineups, or bullpen use. The test used the pitchers who actually started, and announced starters sometimes change.
 

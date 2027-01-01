@@ -88,6 +88,17 @@ These cover 544 win totals.
 
 **The range does not include doubt about the players:** how good a new quarterback is, or whether a listed player will play.
 
+## NHL: every team is well known, and ranges run wide
+
+Ratings are in goals. Near 50%, ranges reach about 11 points each way.
+
+| How we counted | Set on opening day | Set 10 weeks in |
+|---|---|---|
+| Probabilities treated as exact | held 56% | held 68% |
+| With our uncertainty | held 90% | held 88% |
+
+These cover 404 win totals. Both are well above 80%, and closing odds fell inside our range in all 133 games we could check, so **the range is probably too wide.** We have not narrowed it, because that needs a test on games we have not used. It does not include doubt about goalies or injuries.
+
 ## Baseball: ranges depend on the date
 
 - **The date.** From August on, ratings are more wrong about teams, perhaps because of trades at the end of July. A 50% estimate reaches about 9 points each way in April and 10 in August.

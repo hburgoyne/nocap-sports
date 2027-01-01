@@ -111,6 +111,7 @@ jobs:
       - run: env "${{ matrix.key || 'NO_KEY' }}=$KEY" python scripts/league.py "$LEAGUE" --ratings ratings/
         env:
           KEY: ${{ secrets[matrix.key] }}
+          BALLDONTLIE_PER_MINUTE: ${{ matrix.league == 'nhl' && 50 || 4.8 }} # the NHL needs a paid plan, which allows 60
           DUNK_API_KEY: ${{ matrix.league == 'nba' && secrets.DUNK_API_KEY || '' }}
           REALTIMESPORTS_API_KEY: ${{ matrix.league == 'nba' && secrets.REALTIMESPORTS_API_KEY || '' }}
       - id: save
