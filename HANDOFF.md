@@ -6,7 +6,7 @@ Where the project stands and why, for whoever picks it up next. [AGENTS.md](AGEN
 
 ## Where things stand
 
-**Works today:** win probability for the NFL, the NBA, college basketball, and MLB, a tested range around every probability, ratings that update each morning in season, reproducible tests, an MCP server that runs hosted or locally, and a static website in `public/`.
+**Works today:** win probability for the NFL, the NBA, the NHL, college basketball, and MLB, a tested range around every probability, ratings that update each morning in season, reproducible tests, an MCP server that runs hosted or locally, and a static website in `public/`.
 
 **Not built:** accounts. Nothing stores usage: tool calls go to the host's logs, which are kept for about an hour on the current plan.
 
@@ -26,9 +26,9 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 | `nocap/mlb/uncertainty.py` | Measures and tests the range around each probability |
 | `nocap/mlb/daily.py` | Keeps the published ratings current from final scores |
 | `nocap/mlb/predictor.py` | Predicts one game |
-| `nocap/balldontlie.py` | Downloads NBA and MLB scores |
+| `nocap/balldontlie.py` | Downloads NBA, NHL, and MLB scores |
 | `nocap/engine/` | What every league with daily ratings shares: ratings with their uncertainty, predictions, testing, and the live record |
-| `nocap/cbb/`, `nocap/nba/`, `nocap/nfl/` | One league each: `data.py` gets its games, `models.py` holds its settings and card text, `predictor.py` its team names |
+| `nocap/cbb/`, `nocap/nba/`, `nocap/nfl/`, `nocap/nhl/` | One league each: `data.py` gets its games, `models.py` holds its settings and card text, `predictor.py` its team names |
 | `nocap/stats.py`, `scoring.py`, `catalog.py` | Shared by every sport: probability math, test scores, and model files |
 | `.github/workflows/daily.yml` | Each morning in season, for each league: rebuilds the ratings, updates the `ratings` branch, and adds to the `record` branch |
 | `scripts/record.py` | Saves predictions before games and scores them after |
@@ -118,6 +118,16 @@ Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in
 - **Refresh what players are worth about once a month,** while we have a paid NBA plan: run the "NBA player worth" workflow, and commit the file it prints. If the plan lapses, the file still works, but yearly stats give about two thirds of the gain. `BALLDONTLIE_PER_MINUTE` sets the plan's rate. Player stats since 1980 are in the archive.
 - **`missing_inputs` always lists injuries and lineups** for every league but the NFL, because agents pass that field on.
 - **Neutral sites are not in the data.** `nocap/nba/data.py` corrects only the ones we are sure of.
+
+### NHL
+
+- **Ratings learn from a blend of goals and shots on goal,** because a hockey score is mostly luck. `learned` in `nocap/nhl/data.py` makes it, as a `learn` column that the shared engine uses instead of the margin. Everything is in goals, so ratings are published with four decimals.
+- **It needs the paid BALLDONTLIE NHL plan every day in season,** because the free plan has no NHL games. If the plan lapses, the daily NHL job fails, and predictions warn after 40 hours, then grow stale.
+- **Starting goalies are left out on purpose.** In a private test, knowing both did not measurably help ([log](experiments/nhl.md)).
+- **Settings were first chosen on another source,** then checked again on this one. The log has the details.
+- **Neutral sites are guessed** from arenas that host three games or fewer all season.
+- **The archive holds box scores, players, and standings too,** which no model uses yet. The daily job fetches only games.
+- **"League test" runs any NBA or NHL test on the archive,** for when you have no data key. With `test`, it prints the model files as text to copy back.
 
 ### College basketball
 

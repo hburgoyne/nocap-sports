@@ -27,12 +27,12 @@ We keep a private copy of every file our models have read ([why](../HANDOFF.md#t
 
 ### BALLDONTLIE
 
-- **Contents:** NBA and MLB schedules and scores. NBA player box scores too, which need a paid plan. They decide what each player is worth. The current injury list, which needs the same plan, says who is out
+- **Contents:** NBA, NHL, and MLB schedules and scores, and NHL shots on goal. NHL games need a paid plan. NBA player box scores too, which need a paid plan. They decide what each player is worth. The current injury list, which needs the same plan, says who is out
 - **Terms:** commercial use, model training, and derived products are allowed ([terms](https://www.balldontlie.io/terms.html), read 2026-12-27). It says it cannot grant rights on behalf of leagues or teams.
-- **Used for:** the NBA model, seasons 2003-2027, and baseball scores during a season, from 2027
+- **Used for:** the NBA model, seasons 2003-2027, the NHL model, FIRSTS-2027, and baseball scores during a season, from 2027
 - **What we publish:** ratings, predictions, and totals, plus the names of regulars who are out, with what each is worth. The terms allow showing data beside our own predictions. Raw files stay out of this repo.
 - **Limits:** the free plan allows five requests a minute, so the first NBA download takes over an hour, and a baseball season takes about six minutes. It does not name probable pitchers or mark neutral sites
-- **Derived files:** `nocap/models/nba-*`, and `nba-ratings.json` and `mlb-ratings.json` on the `ratings` branch
+- **Derived files:** `nocap/models/nba-*` and `nhl-*`, and `nba-ratings.json`, `nhl-ratings.json`, and `mlb-ratings.json` on the `ratings` branch
 
 ### DunkAPI
 
@@ -65,7 +65,7 @@ We keep a private copy of every file our models have read ([why](../HANDOFF.md#t
 
 - **Contents:** closing win probabilities with the bookmaker's margin removed, by Edward Glush for Bet Better ([Mendeley Data](https://doi.org/10.17632/5mygfmbjsj.1), version 1)
 - **Terms:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The author's own source is The Odds API. We have not checked that service's terms
-- **Used for:** comparing our NBA and MLB models with betting odds. No model uses it
+- **Used for:** comparing our NBA, NHL, and MLB models with betting odds. No model uses it
 - **Derived files:** none. We publish only the totals in [evaluation.md](evaluation.md)
 
 ## Before adding a source

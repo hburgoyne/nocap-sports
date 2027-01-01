@@ -10,7 +10,7 @@ Sports come first. The goal is a library of validated models for the predictions
 - **Check:** every model shows its code, its data sources, and its scores on past seasons.
 - **Improve:** predictions are saved before each game and scored after it. That [live record](https://github.com/hburgoyne/nocap-sports/tree/record) began on December 27, 2026, and is still too short to judge a model by. A [log of experiments](experiments/cbb.md) shows which ideas failed, so nobody repeats them. [Add yours](docs/add-a-model.md).
 
-It covers the NFL, the NBA, men's college basketball, and Major League Baseball, with ratings that update every morning in season.
+It covers the NFL, the NBA, the NHL, men's college basketball, and Major League Baseball, with ratings that update every morning in season.
 
 ## Try it
 
@@ -90,14 +90,14 @@ Baseball is hard to predict, so good models beat the baseline by small amounts. 
 
 **Limits:** during a season, the ratings learn from final scores only. Pitchers are rated on past seasons. The models do not know about injuries, lineups, or bullpen use. The test used the pitchers who actually started, and announced starters sometimes change.
 
-The full results for [college basketball](nocap/models/cbb-results.json), the [NBA](nocap/models/nba-results.json), the [NFL](nocap/models/nfl-results.json), and [baseball](nocap/models/mlb-results.json) include every season and the margins of error. To rerun the baseball test, clone this repo and run:
+The full results for [college basketball](nocap/models/cbb-results.json), the [NBA](nocap/models/nba-results.json), the [NFL](nocap/models/nfl-results.json), the [NHL](nocap/models/nhl-results.json), and [baseball](nocap/models/mlb-results.json) include every season and the margins of error. To rerun the baseball test, clone this repo and run:
 
 ```bash
 pip install -e ".[dev]"
 python scripts/backtest.py --check
 ```
 
-The NFL test needs no key: `python scripts/league.py nfl`. The basketball tests need free data keys: `python scripts/league.py cbb` uses a [CollegeBasketballData.com key](https://collegebasketballdata.com/key) saved as `CBBD_API_KEY`, and `python scripts/league.py nba` uses a [BALLDONTLIE key](https://www.balldontlie.io) saved as `BALLDONTLIE_API_KEY`.
+The NFL test needs no key: `python scripts/league.py nfl`. The basketball tests need free data keys: `python scripts/league.py cbb` uses a [CollegeBasketballData.com key](https://collegebasketballdata.com/key) saved as `CBBD_API_KEY`, and `python scripts/league.py nba` uses a [BALLDONTLIE key](https://www.balldontlie.io) saved as `BALLDONTLIE_API_KEY`. The NHL test, `python scripts/league.py nhl`, needs a paid NHL plan there.
 
 ## Learn more
 
@@ -107,7 +107,7 @@ The NFL test needs no key: `python scripts/league.py nfl`. The basketball tests 
 - [How to read the uncertainty](docs/uncertainty.md)
 - [Which models run, and when they retire](docs/model-status.md)
 - [How models are tested](docs/evaluation.md)
-- What we tried, including what failed: [college basketball](experiments/cbb.md), [NBA](experiments/nba.md), [NFL](experiments/nfl.md), and [baseball](experiments/mlb.md)
+- What we tried, including what failed: [college basketball](experiments/cbb.md), [NBA](experiments/nba.md), [NFL](experiments/nfl.md), [NHL](experiments/nhl.md), and [baseball](experiments/mlb.md)
 - [Data sources](docs/data-sources.md)
 - Formats shared by every sport: [predictions](public/schema/prediction.schema.json) and [model cards](public/schema/model-card.schema.json)
 
@@ -117,7 +117,7 @@ If you use or adapt a model, [tell us how it went](https://github.com/hburgoyne/
 
 College basketball data provided by [CollegeBasketballData.com](https://collegebasketballdata.com/).
 
-NBA and in-season baseball results from [BALLDONTLIE](https://www.balldontlie.io/).
+NBA, NHL, and in-season baseball results from [BALLDONTLIE](https://www.balldontlie.io/).
 
 NFL data from [nflverse](https://github.com/nflverse/nflverse-data), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We turn it into ratings.
 
