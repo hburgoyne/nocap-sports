@@ -8,7 +8,7 @@ Where the project stands and why, for whoever picks it up next. [AGENTS.md](AGEN
 
 **Works today:** win probability for the NFL, the NBA, the NHL, college basketball, and MLB, a tested range around every probability, ratings that update each morning in season, reproducible tests, an MCP server that runs hosted or locally, and a static website in `public/`.
 
-**Not built:** accounts. Nothing stores usage: tool calls go to the host's logs, which are kept for about an hour on the current plan.
+**Not built:** accounts.
 
 ## How the code fits together
 
@@ -36,7 +36,8 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 | `scripts/get_branch.sh` | Copies the `ratings` or `record` branch, and fails if GitHub cannot be reached, because an empty copy would erase the other leagues |
 | `nocap/cbb/community/`, `scripts/test_model.py` | Contributed college models, one file each, and the command that tests them |
 | `nocap/server.py` | MCP tools, a thin layer over each `predictor.py`. Used locally and hosted |
-| `nocap/feedback.py`, `supabase/migrations/` | Send an agent's feedback, and define the table that stores it |
+| `nocap/feedback.py`, `nocap/usage.py`, `supabase/migrations/` | Send an agent's feedback, count tool calls, and define the tables that store both |
+| `.github/workflows/health.yml`, `scripts/health.py` | Each day, fail if the ratings or the NBA pregame updates have stopped |
 | `.github/workflows/keep-database.yml` | Calls the database twice a week, because free Supabase projects pause when quiet |
 | `api/index.py`, `vercel.json` | Serve those tools at `/mcp` |
 | `server.json` | The listing in the public MCP registry |
@@ -58,7 +59,7 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 - **Baseball ranges widen in August,** when ratings are more wrong about teams. We chose the date by looking at the test seasons too, so the published check is slightly flattering.
 - **Uncertainty is measured with ratings frozen.** Ratings that update after each game correct themselves, which hides how wrong they were.
 - **Weights are plain JSON,** so loading a model cannot run hidden code.
-- **The hosted server logs no questions.** It records only the tool name and whether it worked.
+- **The hosted server keeps no questions,** only [daily totals](#usage-and-health).
 - **Signups and feedback go to one Supabase table,** from the website's two forms and the `send_feedback` tool. A page row with no `goal` is an update signup. An email on a feedback row was given for a reply only, so do not send it updates.
 - **`public/card.png` is the preview shown when someone shares a link.** Redo it if the headline or the leagues change.
 - **The page's look:** forest green (`#1f4d36`), one typeface (Archivo, hosted in `public/fonts`), mowed-grass stripes, and the probability range as the only graphic. The homepage chart shows real upcoming games. Each morning the college job picks them (`nocap/cbb/chart.py`) and saves `homepage.json` on the `ratings` branch, which the page loads. The page keeps a backup copy, refreshed with `scripts/homepage_chart.py --embed`. Soonest games get first pick of the curve, bold lines are the games the live record scores next, and hypothetical matchups only fill gaps. Hayden asked for green, minimal, and agent-focused.
@@ -84,6 +85,19 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 - **A source can keep answering and stop adding results.** The job then succeeds on old data. So each ratings file counts games that should be over and have no result (`missing_results`), and the NFL's also lists inputs that are behind (`old_inputs`). Predictions warn about both.
 - **Only games after the last known result count,** because a single old game without a score is common and harmless.
 - **The daily job fails at its last step when either is true.** The ratings are already out by then. The failure is only there so that GitHub tells us.
+
+### Usage and health
+
+- **Usage is kept as daily totals,** in `private.usage` in Supabase, so there is nothing personal to protect and nothing to clean up. The public key can only add one to a total. Anyone could inflate them with it, so treat a sudden jump with care.
+- **To read them,** run this in the Supabase SQL editor:
+  ```sql
+  select tool, outcome, game, own_news, sport, question, sum(calls) as calls
+  from private.usage where day > current_date - 30
+  group by 1, 2, 3, 4, 5, 6 order by calls desc;
+  ```
+- **Demand for what we lack is the `sport` and `question` columns,** from agents that look it up with `list_models`. Most questions we cannot answer never reach us, because agents read what we cover and stop. So compare sports with each other, and do not read the totals as all the demand. Requests with an option we do not have are not counted.
+- **Counting adds one request to the database to each call,** and gives up after a second of silence. Only the live server does it.
+- **Health has no table.** GitHub keeps each job's result and log, which name the source that answered, where sources disagree, and the credits left at The Odds API. The daily check covers what those cannot: a job that never ran. It runs on GitHub too, so it cannot notice GitHub itself stopping.
 
 ### Registry listing
 

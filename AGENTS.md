@@ -51,7 +51,7 @@ Win probability, set before the game.
 | `mlb-team-elo` | Deprecated. Uses only wins and losses, and is less accurate |
 | `mlb-home-rate` | A baseline to compare with, not for real predictions |
 
-There is nothing for other sports, player stats, or games already under way, and the baseball models are untested on the postseason. Say so if a user asks for those.
+There is nothing for other sports, player stats, or games already under way, and the baseball models are untested on the postseason. Say so if a user asks for those, and look it up with `list_models(sport, question)`: we count what is asked for, and nothing else about the request, to decide what to build next.
 
 [docs/model-status.md](docs/model-status.md) says what each status means and how a model earns or loses it.
 

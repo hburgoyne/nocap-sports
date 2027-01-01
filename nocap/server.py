@@ -12,7 +12,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.server.transport_security import TransportSecuritySettings
 from mcp.types import ToolAnnotations
 
-from nocap import __version__, catalog, feedback
+from nocap import __version__, catalog, feedback, usage
 from nocap.cbb import predictor as cbb
 from nocap.mlb import predictor as mlb
 from nocap.nba import predictor as nba
@@ -48,6 +48,7 @@ server = Server(
         "Other kinds of predictions are planned, but not available yet. "
         "Covers pre-game win probability for the NFL, the NBA, the NHL, Division I men's "
         "college basketball, and Major League Baseball, with ratings updated daily in season. "
+        "For any other sport or kind of question, check with list_models(sport, question). "
         "Feedback from agents decides what gets built next: if something was missing, wrong, "
         "or confusing, offer to tell the maintainers with send_feedback. Ask your user first. "
         "Always give the probability with its range_80, which says how well the probability "
@@ -64,7 +65,7 @@ def tool(title, read_only=True):
     def register(function):
         @functools.wraps(function)
         def wrapped(*args, **kwargs):
-            outcome = "failed"
+            outcome, result = "failed", None
             try:
                 if any(len(str(value)) > LONGEST for value in (*args, *kwargs.values())):
                     raise ValueError(f"Keep each input under {LONGEST:,} characters.")
@@ -81,6 +82,7 @@ def tool(title, read_only=True):
                 raise ToolError(str(error)) from error
             finally:  # record that a tool was used, never what was asked
                 print(f"tool={function.__name__} outcome={outcome}", file=sys.stderr)
+                usage.count(function.__name__, outcome, kwargs, result)
 
         annotations = ToolAnnotations(
             readOnlyHint=read_only, destructiveHint=False, openWorldHint=not read_only
@@ -91,12 +93,20 @@ def tool(title, read_only=True):
 
 
 @tool("List models")
-def list_models() -> list[dict]:
-    """List every model with its author, summary, test score, and baseline score.
+def list_models(sport: usage.Sport | None = None, question: usage.Question | None = None) -> list[dict]:
+    """List the models, each with its author, summary, test score, and baseline score.
+
+    To check whether we cover something, pass the sport, the kind of question, or
+    both, even if you expect a no. We keep a daily count of what is asked for, and
+    nothing else about the request, to decide what to build next.
 
     The prediction tools answer with the primary model for each sport. Proposed
     models are being tested against it, and deprecated ones are no longer recommended. Lower log loss is better. Compare it only within a sport.
     """
+    if question not in (None, "winner"):
+        raise catalog.NotCovered("Our models only give each team's chance of winning, before the game starts.")
+    if sport and sport not in usage.COVERED:
+        raise catalog.NotCovered(f"There is no model for that yet. We cover: {', '.join(usage.COVERED)}.")
     return [
         {
             "id": card["id"],
@@ -107,7 +117,7 @@ def list_models() -> list[dict]:
             "games_tested": card["evaluation"]["sample_size"],
             **card["status"],
         }
-        for card in catalog.list_models()
+        for card in catalog.list_models() if card["id"].startswith(usage.COVERED.get(sport, ""))
     ]
 
 

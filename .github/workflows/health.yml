@@ -1,0 +1,29 @@
+name: Health check
+
+# The other jobs report their own failures. This notices one that never ran.
+on:
+  schedule:
+    - cron: "19 21 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -q -e ".[dev]"
+      - run: |
+          sh scripts/get_branch.sh ratings ratings
+          sh scripts/get_branch.sh record record
+          python scripts/health.py ratings/ record/
+        env:
+          REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
