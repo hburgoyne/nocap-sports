@@ -11,7 +11,7 @@ on:
       what:
         type: choice
         description: Try ideas, run the full test and print the files it writes, compare with betting odds, print today's ratings, or print the NHL's as if its main source were down
-        options: [ideas, test, odds, ratings, outage]
+        options: [ideas, test, odds, ratings, outage, probe]
       ideas:
         description: Ideas in experiments/run.py whose names start with these words, or all
         default: players stale out
@@ -76,3 +76,32 @@ jobs:
           EOF
       - if: inputs.what == 'ratings' || inputs.what == 'outage'
         run: python scripts/league.py "$LEAGUE" --ratings ratings/ && cat ratings/*.json
+      - if: inputs.what == 'probe'
+        run: |
+          cat > /tmp/probe.py <<'EOF'
+          import json,os,urllib.request,collections
+          def ask(tool,**body):
+              r=urllib.request.Request(f"https://mcp.puckapi.com/v1/{tool}",json.dumps(body).encode(),{"x-api-key":os.environ["PUCK_API_KEY"],"Content-Type":"application/json","User-Agent":"nocap-sports"})
+              try:
+                  with urllib.request.urlopen(r,timeout=90) as f:
+                      print("HEADERS",tool,{k:v for k,v in f.headers.items() if 'credit' in k.lower() or 'limit' in k.lower()})
+                      return json.load(f)
+              except urllib.error.HTTPError as e:
+                  print("HTTP",tool,e.code,e.headers.get('retry-after')); return {}
+          def shape(x,d=0):
+              if isinstance(x,dict): return {k:shape(v,d+1) for k,v in x.items()}
+              if isinstance(x,list): return [len(x),shape(x[0],d+1)] if x else []
+              return type(x).__name__
+          g=ask("get_games",season="20262027",limit=500)
+          print("GAMES",json.dumps(shape(g)))
+          rows=g.get("data",g).get("games",[])
+          for k in("gameState","gameType","endedIn"): print(k,collections.Counter(r.get(k) for r in rows))
+          done=[r["id"] for r in rows if r.get("gameState") in("FINAL","OFF")]
+          print(len(done), type(rows[0]["id"]).__name__)
+          d=ask("get_game_detail",game_ids=[str(i) for i in done[:2]]); print("MULTI",json.dumps(shape(d))[:6000])
+          d=ask("get_game_detail",game_id=str(done[-1])); print("ONE",json.dumps(shape(d))[:6000])
+          s=ask("get_schedule",days=7); print("SCHED",json.dumps(shape(s))[:1500])
+          EOF
+          python /tmp/probe.py
+        env:
+          PUCK_API_KEY: ${{ secrets.PUCK_API_KEY }}
