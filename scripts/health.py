@@ -1,4 +1,4 @@
-"""Fail if the daily ratings or the NBA pregame updates have stopped, so that GitHub tells us.
+"""Fail if the live server, the daily ratings, or the NBA pregame updates have stopped, so that GitHub tells us.
 
     python scripts/health.py ratings/ record/
 
@@ -8,6 +8,7 @@ own failures. This catches the ones that never ran.
 
 import json
 import sys
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -16,6 +17,7 @@ import pandas as pd
 from nocap.catalog import current_season
 from nocap.engine.predictor import STALE
 
+SERVER = "https://nocap.tools/mcp"
 LEAGUES = ("cbb", "mlb", "nba", "nfl", "nhl")
 NEAR = timedelta(hours=1)  # a prediction this close to the start came from pregame.yml
 
@@ -50,11 +52,27 @@ def no_pregame(folder, now):
             "If it has not run, the AWS timer or its GitHub token has stopped: see docs/pregame.md."]
 
 
+def no_server(url=SERVER):
+    """Whether the live server fails to list its tools. This runs no tool, so it does not count as use."""
+    request = urllib.request.Request(
+        url, data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}).encode(),
+        headers={"Content-Type": "application/json", "Accept": "application/json, text/event-stream", "User-Agent": "nocap-health"},
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=30) as response:
+            if json.load(response)["result"]["tools"]:
+                return []
+        problem = "no tools"
+    except (OSError, ValueError, KeyError) as error:
+        problem = f"{type(error).__name__} {getattr(error, 'code', '')}".strip()
+    return [f"The live server does not work: {problem}. Look at its logs on Vercel."]
+
+
 def main(ratings, record):
     now = datetime.now(timezone.utc)
-    if problems := old_ratings(ratings, now) + no_pregame(record, now):
+    if problems := no_server() + old_ratings(ratings, now) + no_pregame(record, now):
         sys.exit("\n".join(problems))
-    print("The ratings and the pregame updates are current.")
+    print("The server answers, and the ratings and the pregame updates are current.")
 
 
 if __name__ == "__main__":

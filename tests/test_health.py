@@ -13,6 +13,10 @@ import health  # noqa: E402
 NOW = datetime(2027, 1, 10, 21, tzinfo=timezone.utc)
 
 
+def test_no_server():
+    assert health.no_server("http://127.0.0.1:1/mcp") == ["The live server does not work: URLError. Look at its logs on Vercel."]
+
+
 @pytest.mark.parametrize("hours, season, now, bad", [
     (20, 2027, NOW, False),
     (50, 2027, NOW, True),

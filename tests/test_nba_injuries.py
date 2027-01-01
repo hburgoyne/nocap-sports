@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 from nocap.engine import record
-from nocap.nba import injuries, predictor
+from nocap.nba import data, injuries, predictor
 from test_nba import NOW, PLAYERS, ask, chance, published
 
 NAMES = {1: {"name": "Boston Celtics"}, 2: {"name": "Brooklyn Nets"}}
@@ -101,7 +101,7 @@ def test_reads_the_source(monkeypatch, tmp_path):
         return {"player": {"first_name": "Big", "last_name": "Star", "team_id": 1}, "status": status, "return_date": back, "description": description}
 
     rows = [row("Out", None), row("Day-To-Day", "2026-12-30", RULED_OUT), row("Day-To-Day", "2026-12-28", RULED_OUT), row("Day-To-Day", "2026-12-30")]
-    monkeypatch.setattr(injuries.data, "RAW", tmp_path)
+    monkeypatch.setattr(data, "RAW", tmp_path)
     monkeypatch.setattr(injuries.balldontlie, "fetch_all", lambda path: rows)
     found, source = injuries.download(NOW, NAMES)
     assert found[0] == ("Big Star", "boston-celtics", "out", None) and source == "BALLDONTLIE"
@@ -113,7 +113,7 @@ def test_a_second_source_stands_in(monkeypatch, tmp_path):
         raise OSError("secret detail")
 
     answer = {"date": "2026-12-28", "injuries": [{"name": "Big Star", "team": "BOS", "status": "Out", "return_date": None}]}
-    monkeypatch.setattr(injuries.data, "RAW", tmp_path)
+    monkeypatch.setattr(data, "RAW", tmp_path)
     monkeypatch.setattr(injuries.balldontlie, "fetch_all", fails)
     monkeypatch.setenv("DUNK_API_KEY", "key")
     monkeypatch.setattr(injuries.urllib.request, "urlopen", lambda *_, **__: io.StringIO(json.dumps({"data": answer})))
@@ -129,7 +129,7 @@ def test_a_third_source_stands_in(monkeypatch, tmp_path):
                 "returnDate": "2026-12-30", "shortComment": RULED_OUT}
 
     answer = {"injuries": [row("2026-12-28", "Day-To-Day"), row("2026-12-20", "Out")]}
-    monkeypatch.setattr(injuries.data, "RAW", tmp_path)
+    monkeypatch.setattr(data, "RAW", tmp_path)
     monkeypatch.setattr(injuries, "SOURCES", {"third": injuries.from_realtime_sports})
     monkeypatch.setenv("REALTIMESPORTS_API_KEY", "key")
     monkeypatch.setattr(injuries.urllib.request, "urlopen", lambda *_, **__: io.StringIO(json.dumps({"data": answer})))
@@ -143,7 +143,7 @@ def test_reads_lineups(monkeypatch, tmp_path):
         return {"team": team, "lineup_status": status, "starters": [{"name": "Starter"}], "inactive": [{"name": "Sitter"}]}
 
     answer = {"games": [{"teams": [side("BOS", "Confirmed"), side("BKN", "Expected")]}]}
-    monkeypatch.setattr(injuries.data, "RAW", tmp_path)
+    monkeypatch.setattr(data, "RAW", tmp_path)
     monkeypatch.setenv("DUNK_API_KEY", "key")
     monkeypatch.setattr(injuries.urllib.request, "urlopen", lambda *_, **__: io.StringIO(json.dumps({"data": answer})))
     found = injuries.lineups(NOW.date(), NAMES)
