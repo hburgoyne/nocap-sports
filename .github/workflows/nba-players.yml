@@ -10,8 +10,8 @@ on:
         options: [nba, nhl]
       what:
         type: choice
-        description: Try ideas, run the full test and print the files it writes, or compare with betting odds
-        options: [ideas, test, odds]
+        description: Try ideas, run the full test and print the files it writes, compare with betting odds, or print today's ratings
+        options: [ideas, test, odds, ratings]
       ideas:
         description: Ideas in experiments/run.py whose names start with these words, or all
         default: players stale out
@@ -46,3 +46,5 @@ jobs:
           git add -N nocap/models && git diff --binary nocap/models | gzip -9 | base64 -w 200 | sed 's/^/FILES /'
       - if: inputs.what == 'odds'
         run: python scripts/odds.py "$LEAGUE"
+      - if: inputs.what == 'ratings'
+        run: python scripts/league.py "$LEAGUE" --ratings ratings/ && cat ratings/*.json
