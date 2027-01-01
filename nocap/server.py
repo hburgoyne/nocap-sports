@@ -288,6 +288,7 @@ app = server.streamable_http_app(
     json_response=True,
     transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
 )
+app.add_middleware(usage.AfterResponse)
 
 
 def main():
