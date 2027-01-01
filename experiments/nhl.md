@@ -79,8 +79,8 @@ On 2023-2026, log loss was 0.6671, against 0.6909 for the home win rate.
 
 | Name | Idea | Gain, 2014-2022 | Gain, 2020-2022 | Seasons better | Result |
 |---|---|---|---|---|---|
-| `goals-less-noise` | Luck variance 5, not 6 | -0.05 (-0.16 to +0.06) | -0.11 (-0.32 to +0.09) | 3 of 9 | Null |
-| `goals-more-noise` | 7 | +0.01 (-0.08 to +0.10) | +0.05 (-0.12 to +0.23) | 5 of 9 | Null |
+| `goals-less-noise` | Luck variance 2.5, not 3 | -0.05 (-0.16 to +0.06) | -0.11 (-0.32 to +0.09) | 3 of 9 | Null |
+| `goals-more-noise` | 3.5 | +0.01 (-0.08 to +0.10) | +0.05 (-0.12 to +0.23) | 5 of 9 | Null |
 | `goals-less-home` | Home advantage 0.05 goals, not 0.15 | +0.04 (-0.01 to +0.08) | +0.06 (-0.04 to +0.15) | 7 of 9 | Null |
 | `goals-more-home` | 0.25 | -0.04 (-0.09 to +0.00) | -0.07 (-0.16 to +0.03) | 2 of 9 | Null |
 | `less-summer` | Less change over the summer | -0.00 (-0.04 to +0.04) | +0.00 (-0.07 to +0.08) | 5 of 9 | Null |
@@ -103,8 +103,25 @@ Each starter's record of goals saved above average, from earlier games only, was
 
 Leaving out goals scored into an empty net helped a little, by 0.2 thousandths in practice and 0.4 (-0.1 to +0.9) in the final check. BALLDONTLIE's list of games does not mark them, so we count them.
 
+## Narrower ranges
+
+Our first settings gave ranges that held about 89% of win totals, not 80%. The cause: ratings learn from a blend of goals and shots, which has less luck in it than goals alone, but the settings assumed as much luck as in goals. Scaling four variances together (luck, daily drift, summer change, and new teams) narrows every range and changes no probability.
+
+Share of win totals inside the 80% range, averaged over ranges set 0, 35, 70, and 105 days into each season:
+
+| Scale | Practice, 2014-2022 | 2023-2026 |
+|---|---|---|
+| 1 (first settings) | 88% | 89% |
+| 0.8 | 85% | 86% |
+| 0.65 | 82% | 83% |
+| **0.5 (kept)** | **80%** | **80%** |
+| 0.4 | 78% | 78% |
+| 0.3 | 75% | 74% |
+
+We chose by the practice column.
+
 ## Worth trying next
 
 - **Shot quality,** such as expected goals, in place of plain shots. It needs play-by-play.
 - **Who is out.** It helped most in the NBA. Our archive has each player's box scores.
-- **Narrower ranges.** Win totals and betting odds both say that ours are too wide. See [uncertainty.md](../docs/uncertainty.md).
+- **Single-game ranges.** Betting odds almost always fall inside ours, so they may still be too wide. See [uncertainty.md](../docs/uncertainty.md).

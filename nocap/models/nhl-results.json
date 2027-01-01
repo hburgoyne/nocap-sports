@@ -446,45 +446,45 @@
         {
           "games": 3430,
           "same_conference": 1.0,
-          "rating_error_points": 0.43,
-          "expected_miss_points": 2.49,
-          "actual_miss_points": 2.44,
+          "rating_error_points": 0.3,
+          "expected_miss_points": 1.76,
+          "actual_miss_points": 1.51,
           "favorite_predicted": 0.5852,
           "favorite_won": 0.5851
         },
         {
           "games": 3430,
           "same_conference": 1.0,
-          "rating_error_points": 0.44,
-          "expected_miss_points": 2.49,
-          "actual_miss_points": 2.44,
+          "rating_error_points": 0.31,
+          "expected_miss_points": 1.76,
+          "actual_miss_points": 1.51,
           "favorite_predicted": 0.5924,
           "favorite_won": 0.5869
         },
         {
           "games": 3430,
           "same_conference": 1.0,
-          "rating_error_points": 0.45,
-          "expected_miss_points": 2.49,
-          "actual_miss_points": 2.43,
+          "rating_error_points": 0.32,
+          "expected_miss_points": 1.76,
+          "actual_miss_points": 1.51,
           "favorite_predicted": 0.5955,
           "favorite_won": 0.5901
         },
         {
           "games": 3430,
           "same_conference": 1.0,
-          "rating_error_points": 0.47,
-          "expected_miss_points": 2.49,
-          "actual_miss_points": 2.45,
+          "rating_error_points": 0.33,
+          "expected_miss_points": 1.76,
+          "actual_miss_points": 1.51,
           "favorite_predicted": 0.5923,
           "favorite_won": 0.586
         },
         {
           "games": 3430,
           "same_conference": 1.0,
-          "rating_error_points": 0.5,
-          "expected_miss_points": 2.5,
-          "actual_miss_points": 2.44,
+          "rating_error_points": 0.36,
+          "expected_miss_points": 1.77,
+          "actual_miss_points": 1.52,
           "favorite_predicted": 0.5898,
           "favorite_won": 0.5863
         }
@@ -494,13 +494,13 @@
           "days_into_season": 0,
           "win_totals": 404,
           "inside_80_luck_only": 0.5594,
-          "inside_80_with_uncertainty": 0.8985
+          "inside_80_with_uncertainty": 0.7896
         },
         {
           "days_into_season": 70,
           "win_totals": 404,
           "inside_80_luck_only": 0.6832,
-          "inside_80_with_uncertainty": 0.8812
+          "inside_80_with_uncertainty": 0.797
         }
       ]
     }

@@ -84,7 +84,7 @@ Tested on 17,150 games from the 2013-14 season to 2025-26. Overtime and shootout
 
 It rates teams from goals and shots on goal. Hockey has a lot of luck, so the winner was the team it favored in 58.5% of unseen games, against 53.4% for always picking the home team.
 
-**Limits:** it does not know about injuries or who is in goal. In a separate test, naming both starting goalies did not measurably help ([details](experiments/nhl.md)). Its ranges look too wide.
+**Limits:** it does not know about injuries or who is in goal. In a separate test, naming both starting goalies did not measurably help ([details](experiments/nhl.md)).
 
 ### Major League Baseball
 
@@ -99,7 +99,7 @@ Tested on 27,621 regular-season games from 2015 to 2026. Before each season, the
 
 Baseball is hard to predict, so good models beat the baseline by small amounts. The primary model did so in all 12 seasons, and its probabilities hold up: teams given about a 62% chance won about 63% of the time.
 
-**Every probability comes with a range,** such as 65%, likely between 56% and 73%. The range says how well we know the probability, not how the game will go. It is a guide: NFL and NHL ranges look too wide, and we have checked single games only there. [How to read it](docs/uncertainty.md).
+**Every probability comes with a range,** such as 65%, likely between 56% and 73%. The range says how well we know the probability, not how the game will go. It is a guide: single-game ranges look too wide in the NFL and NHL, the two leagues where we have checked them. [How to read it](docs/uncertainty.md).
 
 **Limits:** during a season, the ratings learn from final scores only. Pitchers are rated on past seasons. The models do not know about injuries, lineups, or bullpen use. The test used the pitchers who actually started, and announced starters sometimes change.
 
