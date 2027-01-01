@@ -1,6 +1,6 @@
 """Compare our models with closing betting odds, as an outside yardstick. No model uses odds.
 
-    python scripts/odds.py nfl     # or cbb, mlb, nba
+    python scripts/odds.py nfl     # or cbb, mlb, nba, nhl
 
 Prints totals only. The odds for the NFL and college come from the same source as
 our games, and the rest from a public study. The bookmaker's margin is removed by
@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 from league import parts
 
-from nocap.catalog import primary
+from nocap.catalog import primary, slug
 from nocap.engine import backtest, model, schedule
 from nocap.scoring import compare, log_loss, score
 from nocap.stats import expit, fit_logistic, range80
@@ -65,7 +65,8 @@ def cbb(data, seasons):
 
 
 STUDY = "https://data.mendeley.com/public-files/datasets/5mygfmbjsj/files/{}/file_downloaded"
-STUDY_FILES = {"mlb": "190d8c3b-d958-450c-a18e-fafbe27f0f28", "nba": "2bb08727-1d71-4cd4-ae62-c52476141ac7"}
+STUDY_FILES = {"mlb": "190d8c3b-d958-450c-a18e-fafbe27f0f28", "nba": "2bb08727-1d71-4cd4-ae62-c52476141ac7",
+               "nhl": "1376e998-3ab2-4967-bafd-cea5749f1434"}
 
 
 def closing_file(league):
@@ -87,6 +88,7 @@ def study(league, games):
     odds["dated"] = pd.to_datetime(odds["date_utc"])
     odds = odds.rename(columns={"home_no_vig_close_prob": "closing"})
     key = ["home_team", "away_team", "home_score", "away_score"]
+    odds, games = (t.assign(**{side: t[side].map(slug) for side in key[:2]}) for t in (odds, games))  # accents and periods differ
     games = games.assign(played=pd.to_datetime(games["date"].astype(str)))
     pairs = games.reset_index().merge(odds[[*key, "dated", "closing"]], on=key)
     pairs["late"] = (pairs["dated"] - pairs["played"]).dt.days
@@ -98,7 +100,7 @@ def study(league, games):
 def by_ratings(league):
     """Our primary model and the baseline on past games, for a league that uses nocap/engine, with closing odds."""
     data, about = parts(league)
-    settings, seasons = about.SETTINGS[primary(league)], about.UNSEEN_SEASONS
+    settings, seasons = about.SETTINGS[primary(league)], getattr(about, "ODDS_SEASONS", about.UNSEEN_SEASONS)
     history = games, _, _ = data.load(range(data.FIRST_SEASON, max(seasons) + 1))
     rated, _ = backtest.rate(*history, settings)
     everything = range(min(seasons) - 5, max(seasons) + 1)  # five earlier seasons fit the first blend
@@ -106,7 +108,7 @@ def by_ratings(league):
     table = results.assign(ours=results["p"], baseline=backtest.baseline(games, about.FIT_SEASONS))
     slopes = results["season"].map({s: model.slope(w, settings.noise) for s, w in weights.items()})
     table["low"], table["high"] = range80(results["p"], results["variance"] * slopes**2)
-    if league == "nba":
+    if league in STUDY_FILES:
         names = {t: x["name"] for s in everything for t, x in schedule.teams(data.read_schedule(s)).items()}
         table["closing"] = study(league, table.assign(
             home_team=table["home"].map(names), away_team=table["away"].map(names),
@@ -170,5 +172,5 @@ def main(league):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("league", choices=["cbb", "mlb", "nba", "nfl"])
+    parser.add_argument("league", choices=["cbb", "mlb", "nba", "nfl", "nhl"])
     main(parser.parse_args().league)

@@ -4,7 +4,7 @@
     python experiments/run.py nba league rest           # only ideas whose names start with these words
     python experiments/run.py cbb --on cbb-team-ratings # start from an older model
 
-cbb.md, nba.md, and nfl.md say what each idea found. To try your own, add a line to
+cbb.md, nba.md, nfl.md, and nhl.md say what each idea found. To try your own, add a line to
 `ideas`, run it, and log the row it prints, whether or not it helped.
 
 Predicts each league's practice seasons walk-forward. Later seasons are never
@@ -141,8 +141,30 @@ def ideas(league, settings):
         "blowouts-14": ({"learn": halve_beyond(14)}, {}),
         "blowouts-21": ({"learn": halve_beyond(21)}, {}),
         "blowouts-21-fit-5": ({"learn": halve_beyond(21)}, {"window": 5}),
+    }, "nhl": {
+        # What to learn from a result: goals, shots on goal, or a blend
+        **{f"shots-{name}": ({"learn": lambda g, size=size: W["data"].learned(g, size)}, {}) for name, size in
+           (("none", 0), ("fifth", 0.2), ("more", 0.6), ("most", 0.8), ("only", 1))},
+        "overtime-half": ({"learn": overtime(0.5)}, {}),
+        "overtime-tie": ({"learn": overtime(0)}, {}),
+        # Tired legs
+        "no-tired": s(tired=0),
+        "less-tired": s(tired=0.15),
+        "more-tired": s(tired=0.45),
+        "rest-advantage": ({}, {"extra": lambda g, r: (lambda h, a: (h.clip(upper=4) - a.clip(upper=4)) / 4)(*rest(g))}),
+        "third-game-in-four-nights": ({}, {"extra": lambda g, r: (lambda h, a: h - a)(*busy(g))}),
+        "playoff-home": ({}, {"extra": lambda g, r: g["at_home"] * g["postseason"]}),
+        "late-season": ({}, {"extra": lambda g, r: r["gap"] * (~g["postseason"] & g["date"].floordiv(100).mod(100).isin([3, 4]))}),
+        "fit-6-seasons": ({}, {"window": 6}),
+        # Basic settings, in goals. The shared ones below are in points, which are far too big here
+        "goals-less-noise": s(noise=5), "goals-more-noise": s(noise=7),
+        "goals-less-home": s(home=0.05), "goals-more-home": s(home=0.25),
     }}[league]
-    return only | {
+    skip = set()
+    if league == "nhl":  # too big, or no use, when a game is worth two or three goals
+        skip = {"less-noise", "more-noise", "less-home", "more-home", "recent-noise-and-blowouts", "noise-recent",
+                 "blowouts-12", "blowouts-18", "blowouts-25", "margin-per-point", "league-shock", "same-home-edge"}
+    shared = {
         "recent-noise-and-blowouts": ({"noise": recent_noise, "learn": halve_beyond(25)}, {}),
         # How sure we are
         "league-shock": ({"league": 2}, {}),
@@ -175,6 +197,7 @@ def ideas(league, settings):
         "less-noise": s(noise=settings.noise - 5), "more-noise": s(noise=settings.noise + 5),
         "less-home": s(home=settings.home - 0.5), "more-home": s(home=settings.home + 0.5),
     }
+    return only | {name: idea for name, idea in shared.items() if name not in skip}
 
 
 def rate(settings=None, rosters=None, points=None, learn=None, noise=None, early=1, league=0, deadline=0, news=None):
@@ -194,7 +217,7 @@ def rate(settings=None, rosters=None, points=None, learn=None, noise=None, early
     elif news is not None:
         games = games.assign(**W["data"].load(range(W["data"].FIRST_SEASON, max(W["seasons"]) + 1), **news)[0][["home_news", "away_news"]])
     extra_news = player_news(games, settings)
-    learned = (games["margin"] if learn is None else learn(games)) - extra_news
+    learned = (games.get("learn", games["margin"]) if learn is None else learn(games)) - extra_news
     noises = pd.Series(settings.noise, games.index) if noise is None else noise(games)
     facts = W["rosters"] if rosters is None else read_rosters(rosters)
     for (season, day), today in games.groupby(["season", "day"], sort=True):
@@ -300,6 +323,16 @@ def halve_beyond(limit):
     return learn
 
 
+def overtime(size):
+    """Hockey only. Count a win in overtime or a shootout as this many goals."""
+
+    def learn(games):
+        extra = games["periods"] > 3
+        return W["data"].learned(games.assign(margin=games["margin"].where(~extra, size * np.sign(games["margin"]))))
+
+    return learn
+
+
 def recent_noise(games):
     """How far results landed from the starting model's expectations over the three seasons before."""
     now, settings = W["now"], W["settings"]
@@ -358,7 +391,7 @@ def run(name):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("league", choices=["cbb", "nba", "nfl"])
+    parser.add_argument("league", choices=["cbb", "nba", "nfl", "nhl"])
     parser.add_argument("names", nargs="*")
     parser.add_argument("--on", help="the model to start from. The primary one if you leave this out")
     args = parser.parse_args()

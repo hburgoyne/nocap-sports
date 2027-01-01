@@ -16,6 +16,7 @@ DIGITS = 4  # a goal is worth far more than a point, so ratings need finer round
 PRACTICE_SEASONS = range(2014, 2023)
 TEST_SEASONS = range(2014, 2027)
 UNSEEN_SEASONS = range(2023, 2027)  # never used to choose anything
+ODDS_SEASONS = [2027]  # the only ones with closing odds that we may use
 OFF_SEASON = {7, 8}  # months with no games. The season opens in late September
 CREDIT = "NHL results from BALLDONTLIE."
 

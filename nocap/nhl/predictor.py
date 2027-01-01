@@ -20,8 +20,5 @@ NICKNAMES = {
     "las-vegas": "vegas-golden-knights", "wpg": "winnipeg-jets", "was": "washington-capitals", "wsh": "washington-capitals",
     "caps": "washington-capitals",
 }
-
-
-def league():
-    """Made when first asked for, because it needs the model's published files."""
-    return League("nhl", NICKNAMES, "NHL team", "Use the team's full name.", PLACES, unknown=("starting_goalies", "injuries"))
+LEAGUE = League("nhl", NICKNAMES, "NHL team", "Use the team's full name.", PLACES, ("starting_goalies", "injuries"))
+predict_game = LEAGUE.predict_game

@@ -78,7 +78,7 @@ def read_schedule(season):
             "homeTeam": home, "homeTeamId": home, "homeConference": "NHL",
             "awayTeam": away, "awayTeamId": away, "awayConference": "NHL",
             "homePoints": game["home_score"], "awayPoints": game["away_score"],
-            "homeShots": game.get("home_sog"), "awayShots": game.get("away_sog"),
+            "homeShots": game.get("home_sog"), "awayShots": game.get("away_sog"), "periods": game.get("period"),
         })
     games = pd.DataFrame(rows)
     return games.assign(neutralSite=_neutral(games, season))
@@ -91,11 +91,11 @@ def _neutral(games, season):
     return rare | ((season == 2020) & (games["startDate"] >= "2020-07-01"))
 
 
-def learned(games):
+def learned(games, size=SHOTS):
     """The margin that ratings learn from: goals, blended with shots, which are less down to luck."""
     shots = pd.to_numeric(games["homeShots"]) - pd.to_numeric(games["awayShots"])
     goals = games["margin"].astype(float)
-    return ((1 - SHOTS) * goals + SHOTS * GOALS_PER_SHOT * shots).fillna(goals)
+    return ((1 - size) * goals + size * GOALS_PER_SHOT * shots).fillna(goals)
 
 
 def load(seasons):
@@ -103,7 +103,7 @@ def load(seasons):
     download(seasons)
     schedules = {s: read_schedule(s) for s in seasons}
     games = pd.concat([
-        schedule.finished(schedules[s], s).join(schedules[s][["id", "homeShots", "awayShots"]]) for s in seasons
+        schedule.finished(schedules[s], s).join(schedules[s][["id", "homeShots", "awayShots", "periods"]]) for s in seasons
     ]).reset_index(drop=True)
     games["learn"] = learned(games)
     return games, {s: dict.fromkeys(schedule.teams(schedules[s]), "NHL") for s in seasons}, {}
