@@ -22,7 +22,7 @@ https://nocap.tools/mcp
 
 Then ask, "How likely is Duke to win at North Carolina, and how sure are you?" If they have no game this week, the answer is for a made-up game today, and says so. To run it on your own machine or from Python, see [AGENTS.md](AGENTS.md).
 
-The server logs which tool was used and whether it worked, not what you asked. Agents can send us feedback with `send_feedback`, and are told to ask you first. Our host, Vercel, keeps standard request logs.
+We keep daily totals of which tools were used, whether they worked, whether the game was on the schedule, whether the agent gave its own player news, and which sport and kind of question it looked up. The totals never hold teams, players, or words from a request, or who sent it. A copy you run yourself sends us nothing. Agents can send us feedback with `send_feedback`, and are told to ask you first. Our host, Vercel, keeps standard request logs.
 
 ## Results
 
