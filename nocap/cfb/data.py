@@ -9,6 +9,8 @@ playoff games belong to the year before.
 
 import json
 import os
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -28,8 +30,17 @@ def _get(path, **query):
         f"{URL}/{path}?{urllib.parse.urlencode(query)}",
         headers={"Authorization": f"Bearer {os.environ['CBBD_API_KEY']}", "User-Agent": "nocap-sports"},
     )
-    with urllib.request.urlopen(request, timeout=180) as response:
-        return json.load(response)
+    for wait in (20, 60, None):  # many calls in a row are refused for a while
+        try:
+            with urllib.request.urlopen(request, timeout=180) as response:
+                left = response.headers.get("X-CallLimit-Remaining")
+                print(f"TEMP calls left: {left}")
+                return json.load(response)
+        except urllib.error.HTTPError as error:
+            print("TEMP", error.code, error.read(300), {k: v for k, v in error.headers.items() if "limit" in k.lower() or "retry" in k.lower()})
+            if error.code != 429 or wait is None:
+                raise
+            time.sleep(wait)
 
 
 def fetch_season(season, source="games"):
