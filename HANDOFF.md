@@ -37,7 +37,8 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 | `nocap/cbb/community/`, `scripts/test_model.py` | Contributed college models, one file each, and the command that tests them |
 | `nocap/server.py` | MCP tools, a thin layer over each `predictor.py`. Used locally and hosted |
 | `nocap/feedback.py`, `nocap/usage.py`, `supabase/migrations/` | Send an agent's feedback, count tool calls, and define the tables that store both |
-| `.github/workflows/health.yml`, `scripts/health.py` | Each day, fail if the live server, the ratings, or the NBA pregame updates have stopped |
+| `.github/workflows/health.yml`, `scripts/health.py` | Each day, fail if the ratings or the NBA pregame updates have stopped |
+| `.github/workflows/server.yml`, `scripts/check_server.py` | Each hour, fail if the live server does not answer |
 | `.github/workflows/keep-database.yml` | Calls the database twice a week, because free Supabase projects pause when quiet |
 | `api/index.py`, `vercel.json` | Serve those tools at `/mcp` |
 | `server.json` | The listing in the public MCP registry |
@@ -96,8 +97,9 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
   group by 1, 2, 3, 4, 5, 6 order by calls desc;
   ```
 - **Demand for what we lack is the `sport` and `question` columns,** from agents that look it up with `list_models`. Most questions we cannot answer never reach us, because agents read what we cover and stop. So compare sports with each other, and do not read the totals as all the demand. Requests with an option we do not have are not counted.
-- **Counting adds one request to the database to each call,** and gives up after a second of silence. Only the live server does it.
-- **Health has no table.** GitHub keeps each job's result and log, which name the source that answered, where sources disagree, and the credits left at The Odds API. The daily check covers what those cannot: a live server that is down, or a job that never ran. It runs on GitHub too, so it cannot notice GitHub itself stopping.
+- **Counting adds one request to the database to each call,** and gives up after a second of silence. In five real calls on 2027-01-01 it took about a quarter to three quarters of a second, and over a second when the database had been idle. All five were counted once, even the one that gave up waiting. Only the live server counts.
+- **Health has no table.** GitHub keeps each job's result and log, which name the source that answered, where sources disagree, and the credits left at The Odds API. Two checks cover what those cannot: hourly, a live server that is down, and daily, a job that never ran. They run on GitHub too, so they cannot notice GitHub itself stopping.
+- **Missing ratings are a problem only in `PLAYING` months** (`scripts/health.py`). Around opening day, there may be no schedule yet. If a season starts a month or more late, as baseball's might in 2027, the check will fail daily until it does.
 
 ### Registry listing
 

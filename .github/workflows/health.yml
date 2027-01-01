@@ -1,13 +1,29 @@
 name: Health check
+
+# The other jobs report their own failures. This notices one that never ran.
 on:
+  schedule:
+    - cron: "19 21 * * *"
   workflow_dispatch:
-permissions: {}
+
+permissions:
+  contents: read
+
 jobs:
-  one-real-call:
+  check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -q -e ".[dev]"
       - run: |
-          ask() { curl -sS -m 30 -w '\n%{http_code} %{time_total}s\n' https://nocap.tools/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d "$1" | cut -c1-200; }
-          for i in 1 2 3 4; do ask '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | tail -1; done
-          for i in 1 2 3 4; do ask '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_model_card","arguments":{"model":"nba-home-rate"}}}' | tail -1; done
-          ask '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | tail -1
+          sh scripts/get_branch.sh ratings ratings
+          sh scripts/get_branch.sh record record
+          python scripts/health.py ratings/ record/
+        env:
+          REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}

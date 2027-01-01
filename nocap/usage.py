@@ -50,4 +50,4 @@ def count(tool, outcome, asked, result=None):
         )
         urllib.request.urlopen(request, timeout=1).close()
     except Exception as error:
-        print(f"usage not counted: {type(error).__name__}", file=sys.stderr)
+        print(f"no answer about the usage count: {type(error).__name__}", file=sys.stderr)
