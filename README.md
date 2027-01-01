@@ -25,10 +25,13 @@ Predictions saved before each game, and scored after it.
 
 ## NFL, 2026-27
 
-**0 games scored, 0 missed.** **Too few to judge a model by.** We will call it evidence at 1,000. Updated 2026-12-31. Details: [nfl/summary.json](nfl/summary.json).
+**1 games scored, 0 missed.** **Too few to judge a model by.** We will call it evidence at 1,000. Updated 2027-01-01. Details: [nfl/summary.json](nfl/summary.json).
 
 | Model | Version | Status | Author | Games | Log loss | Accuracy |
 |---|---|---|---|---|---|---|
+| `nfl-home-rate` | 0.1.0 | baseline | No Cap | 1 | 0.6061 | 100.0% |
+| `nfl-injury-ratings` | 0.1.0 | primary | No Cap | 1 | 0.2482 | 100.0% |
+| `nfl-team-ratings` | 0.1.0 | baseline | No Cap | 1 | 0.3666 | 100.0% |
 
 Lower log loss is better, and it is the main measure. Compare models only on the same games: each `summary.json` has the baseline's score on each model's games, and the margin of error once there are 10 days of games. A few hundred games can still mislead.
 
