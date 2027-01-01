@@ -61,3 +61,21 @@ def test_opening_games_get_the_ratings_our_tests_used(publish):
     assert found["typical_rating_error"] == pytest.approx(opener["variance"] ** 0.5, abs=0.06)
     later = predictor.matchup("duke", "virginia", date(2027, 1, 12), False, early)[2]
     assert later["typical_rating_error"] > found["typical_rating_error"]
+
+
+BEFORE = datetime(2026, 11, 1, 12, tzinfo=timezone.utc)
+
+
+@pytest.mark.parametrize("listed", [
+    pd.DataFrame(OPENERS).assign(status="postponed"), pd.DataFrame(OPENERS).assign(status="canceled"), pd.DataFrame(OPENERS).iloc[:0]])
+def test_nothing_is_published_without_an_opening_day(publish, tmp_path, capsys, listed):
+    before = tmp_path / f"{MODEL}.json"
+    before.write_text('"last ratings"')
+    assert publish(BEFORE, listed)[0] == "last ratings" and list(tmp_path.iterdir()) == [before]
+    assert "::warning::" in capsys.readouterr().out
+
+
+def test_the_opening_day_is_the_first_one_played(publish):
+    first = game(5, "2026-11-01T23:00Z", 1, 3) | {"status": "postponed"}
+    late = OPENERS[0] | {"startDate": "2026-11-03T02:00Z"}  # still the evening of the 2nd, Eastern
+    assert publish(BEFORE, [first, late, OPENERS[1]])[0]["uncertain_from"] == "2026-11-02"

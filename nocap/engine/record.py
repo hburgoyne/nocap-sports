@@ -76,7 +76,7 @@ def settle(saved, schedule):
 
     A source can give a game's id to another matchup, so a prediction counts only for the two teams it names.
     """
-    done = schedule[games.decided(schedule)]
+    done = games.decided(schedule)
     done = pd.DataFrame({
         "game_id": done["id"],
         "started": pd.to_datetime(done["startDate"], utc=True),

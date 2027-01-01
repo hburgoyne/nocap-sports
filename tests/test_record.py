@@ -10,7 +10,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from nocap.engine import record
+from nocap.engine import record, schedule
 from nocap.scoring import compare
 
 NOW = datetime(2026, 12, 26, 15, tzinfo=timezone.utc)
@@ -96,6 +96,21 @@ def test_a_final_without_a_real_score_waits(points):
     results = pd.DataFrame([game(1, 5, "final", points), game(2, 6, "final", (70, 0))])
     counts, missed = record.settle(save([game(1, 5), game(2, 6)]), results)
     assert set(counts["game_id"]) == {2} and missed == 0
+
+
+def test_scores_sent_as_text_are_read_as_numbers():
+    results = pd.DataFrame([game(1, 5, "final", ("100", "98")), game(2, 6, "final", ("2", 2)), game(3, 30, "final", ("70", "0"))])
+    counts, missed = record.settle(save([game(1, 5), game(2, 6), game(3, 30)]), results)
+    assert counts.groupby("game_id")["home_win"].first().to_dict() == {1: 1, 3: 1} and missed == 0  # the second is a tie
+    table = schedule.finished(results.assign(homeTeamId=1, awayTeamId=2, homeConference="A", awayConference="A", seasonType="regular"), 2027)
+    assert table["margin"].tolist() == [2, 70]
+
+
+@pytest.mark.parametrize("bad", [pd.Series([pd.NA], dtype="Int64"), pd.Series([pd.NA], dtype=object), pd.Series([float("inf")]), pd.Series(["n/a"])])
+def test_every_kind_of_missing_score_is_noticed(bad):
+    games = pd.DataFrame({"status": ["final"], "homePoints": bad, "awayPoints": [5]})
+    assert not schedule.scored(games).iloc[0] and schedule.decided(games).empty
+    assert schedule.scored(games.assign(homePoints=pd.Series([0], dtype="Int64"))).iloc[0]
 
 
 def test_new_version_is_scored_beside_the_baseline_on_the_same_games():

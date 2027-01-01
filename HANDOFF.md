@@ -97,8 +97,8 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 
 Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in `server.py`, and an experiment log. `data.py` must return games in the columns that `nocap/engine/schedule.py` lists. The rest is shared. If the data says something about players, turn it into points in `home_news` and `away_news`, as `nocap/nfl/players.py` does.
 
-- **Predictions start before the first game.** Until a season has a result, `scripts/league.py` carries last season's ratings through one summer and publishes them. `results_through` keeps its real date, and `uncertain_from` holds the first game's, so the summer is not counted twice.
-- **A final needs two real scores.** `scored` and `decided` in `nocap/engine/schedule.py` say which games count, for ratings and the live record alike. The rest wait, with a warning in the log.
+- **Predictions start before the first game.** Until a season has a result, `scripts/league.py` carries last season's ratings through one summer and publishes them. `results_through` keeps its real date, and `uncertain_from` holds the first game's, so the summer is not counted twice. If no game has a date yet, nothing is published.
+- **A final needs two real scores.** `decided` in `nocap/engine/schedule.py` picks the games that count, for ratings and the live record alike, and turns their scores into numbers. Use its columns, not the source's. The rest wait, with a warning in the log.
 - **The live record checks the teams, not only the game's id.** It compares team ids, or names for rows saved before 2027-01-02.
 
 ### NFL

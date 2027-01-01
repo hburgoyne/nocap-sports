@@ -183,8 +183,7 @@ def read_schedule(season):
         })
     games = pd.DataFrame(rows)
     games = games.assign(neutralSite=_neutral(games, season))
-    usable = games["homePoints"].notna() & games["awayPoints"].notna() & (games["homePoints"] != games["awayPoints"])
-    games.loc[(games["status"] == "final") & ~usable, "status"] = NO_SCORE  # so that a backup can settle it. See _decided
+    games.loc[(games["status"] == "final") & ~games.index.isin(schedule.decided(games).index), "status"] = NO_SCORE  # so that a backup can settle it. See _decided
     for scores in (puck_scores(season), odds_scores()):
         games = backup.fill(games, scores, datetime.now(timezone.utc))
     return games

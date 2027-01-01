@@ -275,6 +275,12 @@ def test_a_final_without_a_score_changes_nothing(today, monkeypatch, tmp_path, c
     assert later["missing_results"] == 1  # nothing newer has a result, so the source may be stuck
 
 
+def test_runs_sent_as_text_count_the_same(today):
+    now, listed, ratings = today
+    as_text = listed.assign(**{side: [None if pd.isna(v) else str(int(v)) for v in listed[side]] for side in ("homePoints", "awayPoints")})
+    assert daily.current(load(predictor.RATINGS), as_text, 2027, now) == ratings
+
+
 def test_two_names_are_enough_in_season(today):
     now, _, ratings = today
     result = predictor.predict_game("Dodgers", "Giants", home_starter="Yamamoto", now=now, ratings=ratings)

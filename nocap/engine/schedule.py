@@ -29,16 +29,23 @@ def upcoming(games, now, days=7):
     ]
 
 
+def points(games):
+    """Both teams' scores as numbers, whatever the source sent. Anything that cannot be a score is missing."""
+    found = games[["homePoints", "awayPoints"]].apply(pd.to_numeric, errors="coerce").astype(float)
+    return found.where((found >= 0) & (found % 1 == 0))
+
+
 def scored(games):
     """Which games have a real score for both teams. A source can call a game final before it has one."""
-    points = games[["homePoints", "awayPoints"]].apply(pd.to_numeric, errors="coerce")
-    return ((points >= 0) & (points % 1 == 0)).all(axis=1)
+    return points(games).notna().all(axis=1)
 
 
 def decided(games):
-    """Which games are over and have a winner."""
+    """The games that are over and have a winner, with their scores as whole numbers."""
+    found = points(games)
     # A tie is an error in basketball data, and too rare in the NFL to be worth handling.
-    return (games["status"] == "final") & scored(games) & (games["homePoints"] != games["awayPoints"])
+    won = (games["status"] == "final") & found.notna().all(axis=1) & (found["homePoints"] != found["awayPoints"])
+    return games[won].assign(**found[won].astype(int))
 
 
 def missing_results(games, now):
@@ -95,10 +102,10 @@ def describe(games, season):
 
 def finished(games, season):
     """One row per finished game, in date order."""
-    games = games[decided(games)]
+    games = decided(games)
     table = describe(games, season)
-    table["home_points"] = games["homePoints"].astype(int)
-    table["away_points"] = games["awayPoints"].astype(int)
+    table["home_points"] = games["homePoints"]
+    table["away_points"] = games["awayPoints"]
     table["margin"] = table["home_points"] - table["away_points"]
     table["home_win"] = (table["margin"] > 0).astype(int)
     table = table.drop_duplicates(["date", "home", "away"])
