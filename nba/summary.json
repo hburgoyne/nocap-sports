@@ -2,10 +2,10 @@
   "league": "NBA",
   "season": 2027,
   "credit": "NBA results from BALLDONTLIE.",
-  "updated_at": "2026-12-31T16:47:15+00:00",
+  "updated_at": "2027-01-01T16:58:50+00:00",
   "first_saved_at": "2026-12-28T16:21:59+00:00",
   "main_measure": "log_loss",
-  "games_scored": 19,
+  "games_scored": 28,
   "games_missed": 0,
   "models": [
     {
@@ -13,24 +13,34 @@
       "version": "0.1.0",
       "status": "baseline",
       "author": "No Cap",
-      "games": 19,
-      "log_loss": 0.64659,
-      "brier": 0.22681,
-      "accuracy": 0.7368
+      "games": 28,
+      "log_loss": 0.66752,
+      "brier": 0.23723,
+      "accuracy": 0.6429
+    },
+    {
+      "model": "nba-home-rate",
+      "version": "0.2.0",
+      "status": "baseline",
+      "author": "No Cap",
+      "games": 1,
+      "log_loss": 0.58799,
+      "brier": 0.19763,
+      "accuracy": 1.0
     },
     {
       "model": "nba-team-ratings",
       "version": "0.1.0",
       "status": "primary",
       "author": "No Cap",
-      "games": 19,
-      "log_loss": 0.4413,
-      "brier": 0.13442,
-      "accuracy": 0.7895,
-      "baseline_log_loss": 0.64659,
+      "games": 28,
+      "log_loss": 0.45653,
+      "brier": 0.1414,
+      "accuracy": 0.75,
+      "baseline_log_loss": 0.66752,
       "comparison": {
         "versus": "nba-home-rate",
-        "log_loss_gain": 0.2053,
+        "log_loss_gain": 0.21099,
         "interval_95": null
       },
       "calibration": [
@@ -44,29 +54,54 @@
         {
           "from": 0.2,
           "to": 0.4,
-          "games": 3,
-          "predicted": 0.3247,
+          "games": 6,
+          "predicted": 0.3012,
           "actual": 0.0
         },
         {
           "from": 0.4,
           "to": 0.6,
-          "games": 5,
-          "predicted": 0.4922,
-          "actual": 0.8
+          "games": 8,
+          "predicted": 0.5052,
+          "actual": 0.625
         },
         {
           "from": 0.6,
           "to": 0.8,
-          "games": 7,
-          "predicted": 0.6777,
+          "games": 9,
+          "predicted": 0.6818,
           "actual": 1.0
         },
         {
           "from": 0.8,
           "to": 1.0,
-          "games": 3,
-          "predicted": 0.8366,
+          "games": 4,
+          "predicted": 0.8286,
+          "actual": 1.0
+        }
+      ]
+    },
+    {
+      "model": "nba-team-ratings",
+      "version": "0.2.0",
+      "status": "primary",
+      "author": "No Cap",
+      "games": 1,
+      "log_loss": 0.84267,
+      "brier": 0.32426,
+      "accuracy": 0.0,
+      "baseline_log_loss": 0.58799,
+      "comparison": {
+        "versus": "nba-home-rate",
+        "log_loss_gain": -0.25467,
+        "interval_95": null
+      },
+      "calibration": [
+        {
+          "from": 0.4,
+          "to": 0.6,
+          "games": 1,
+          "predicted": 0.4306,
           "actual": 1.0
         }
       ]
