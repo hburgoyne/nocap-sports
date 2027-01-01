@@ -71,6 +71,7 @@ jobs:
                   hidden.append(game["id"])
                   game |= {"status_state": "scheduled", "home_score": 0, "away_score": 0}
           path.write_text(json.dumps(games))
+          (data.RAW / f"{season}-puck.json").unlink(missing_ok=True)
           after = data.read_schedule(season).set_index("id")
           same = (after.loc[hidden, ["homePoints", "awayPoints"]] == before.loc[hidden, ["homePoints", "awayPoints"]]).all(axis=1)
           print(f"Hid {len(hidden)} results. The backup filled {after.loc[hidden, 'backup'].sum()}, {same.sum()} with the same score.")

@@ -122,12 +122,15 @@ Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in
 ### NHL
 
 - **Ratings learn from a blend of goals and shots on goal,** because a hockey score is mostly luck. `learned` in `nocap/nhl/data.py` makes it, as a `learn` column that the shared engine uses instead of the margin. Everything is in goals, so ratings are published with four decimals.
-- **It needs the paid BALLDONTLIE NHL plan every day in season,** because the free plan has no NHL games. If the plan lapses, the backup below takes over.
-- **The Odds API fills in scores that BALLDONTLIE is missing** (`nocap/oddsapi.py`), and our archived copy of the schedule stands in if BALLDONTLIE does not answer. The main source's result always wins. Backup games have no shots, so those ratings learn from goals alone, which cost about 2.6 thousandths of log loss when we hid shots from January on. In an outage, or when the backup has covered a game for over 36 hours, predictions say so, and the daily job fails at its end to tell us. The backup reaches back three days, so we keep every score it gives us. To practice, run "League test" with `outage`. To add a league, add its name to `SPORTS` and call `fill` in its `read_schedule`.
+- **Three sources feed it** (`refresh` in `nocap/nhl/data.py`). BALLDONTLIE, a paid plan, comes first. Puck API, which is free, fills in results and shots that it is missing, and replaces it if it does not answer. The Odds API adds bare final scores if neither has a result. If the first two both fail, our archived schedule stands in.
+- **The paid plan can lapse.** On 2027-01-01 Puck API had the same 1,344 games, start times, and arenas this season. All 649 final scores matched, and shots differed by one for one team in 12 games. Predictions carry no warning when Puck API takes over. Games keep their ids, so the live record still scores them. Two cautions: both may copy the league's own feed, so an error there reaches both, and Puck API promises no uptime.
+- **Without shots, ratings learn from goals alone,** which cost about 2.6 thousandths of log loss when we hid shots from January on. Predictions say so once that lasts over 36 hours, and the daily job then fails at its end to tell us.
+- **Puck API's box scores and injury reports go to the archive** for later ideas: `2027-puck-boxes-*` holds what each run fetched, and `2027-puck-injuries-*` each day's report.
+- **To practice a failure,** run "League test" with `no-balldontlie` or `no-shots`. To use The Odds API in another league, add it to `SPORTS` and call `backup.fill` in its `read_schedule`.
 - **Starting goalies are left out on purpose.** In a private test, knowing both did not measurably help ([log](experiments/nhl.md)).
 - **Settings were first chosen on another source,** then checked again on this one. The log has the details.
 - **Neutral sites are guessed** from arenas that host three games or fewer all season.
-- **The archive holds box scores, players, and standings too,** which no model uses yet. The daily job fetches only games.
+- **The archive holds box scores, players, and standings too,** which no model uses yet. Those came from BALLDONTLIE, 2001 to 2026-12-31.
 - **"League test" runs any NBA or NHL test on the archive,** for when you have no data key. With `test`, it prints the model files as text to copy back.
 
 ### College basketball

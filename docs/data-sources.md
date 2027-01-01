@@ -42,11 +42,19 @@ We keep a private copy of every file our models have read ([why](../HANDOFF.md#t
 - **Limits:** the free plan has 500 credits a month, and a list costs two
 - **Derived files:** `nba-ratings.json` on the `ratings` branch
 
+### Puck API
+
+- **Contents:** NHL schedules, scores, box scores with shots on goal and starting goalies, and a daily injury report. From the makers of DunkAPI
+- **Terms:** commercial use, storage, model training, and showing data to users are allowed. Passing the data on as a dataset or feed is not. Data we stored may be used only internally once the account is closed, so keep the free account open while the model is live ([terms](https://puckapi.com/terms), [usage rights](https://puckapi.com/docs/usage-rights), read 2027-01-01). It says it combines public sources, is not a league partner, and does not list its sources
+- **Used for:** filling in NHL results and shots that BALLDONTLIE is missing, and replacing it if it does not answer. We also keep its box scores and injury reports, which no model uses yet
+- **Limits:** the free plan has 500 credits a month, and a daily run costs seven: five for the games and two for injuries. Box scores are free. It refreshes each day around 10:00 UTC
+- **Derived files:** `nhl-ratings.json` on the `ratings` branch
+
 ### The Odds API
 
 - **Contents:** final scores from the last three days. It sells betting odds too, which we do not read
 - **Terms:** commercial use, storage, and model training are allowed. Passing the data on as a data product or feed is not ([terms](https://the-odds-api.com/terms-and-conditions.html), read 2026-12-31)
-- **Used for:** NHL scores, when BALLDONTLIE has no result for a game that is over
+- **Used for:** NHL scores, when BALLDONTLIE and Puck API have no result for a game that is over
 - **Limits:** the free plan has 500 credits a month, and a daily call costs two. It has no shots on goal
 - **Derived files:** `nhl-ratings.json` on the `ratings` branch
 
