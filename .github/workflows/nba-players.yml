@@ -92,15 +92,36 @@ jobs:
               if isinstance(x,dict): return {k:shape(v,d+1) for k,v in x.items()}
               if isinstance(x,list): return [len(x),shape(x[0],d+1)] if x else []
               return type(x).__name__
-          g=ask("get_games",season="20262027",limit=500)
-          print("GAMES",json.dumps(shape(g)))
-          rows=g.get("data",g).get("games",[])
-          for k in("gameState","gameType","endedIn"): print(k,collections.Counter(r.get(k) for r in rows))
-          done=[r["id"] for r in rows if r.get("gameState") in("FINAL","OFF")]
-          print(len(done), type(rows[0]["id"]).__name__)
-          d=ask("get_game_detail",game_ids=[str(i) for i in done[:2]]); print("MULTI",json.dumps(shape(d))[:6000])
-          d=ask("get_game_detail",game_id=str(done[-1])); print("ONE",json.dumps(shape(d))[:6000])
-          s=ask("get_schedule",days=7); print("SCHED",json.dumps(shape(s))[:1500])
+          rows=[]; off=0
+          while off is not None:
+              d=ask("get_games",season="20262027",limit=500,offset=off)["data"]; rows+=d["games"]; off=d["next_offset"]
+          for k in("gameState","gameType","endedIn"): print("COUNT",k,collections.Counter(r.get(k) for r in rows))
+          print("COUNT names",sorted({r["homeTeamName"] for r in rows}))
+          import pandas as pd
+          from nocap.nhl import data
+          from nocap.catalog import slug
+          b=data.read_schedule(2027)
+          p=pd.DataFrame(rows); p=p[p.gameType=="regular"]
+          fix=lambda n: slug(data.MOVED.get(n,n))
+          p["k"]=p.homeTeamName.map(fix)+"|"+p.awayTeamName.map(fix)+"|"+p.gameDate.str[:10]
+          east=pd.to_datetime(b.startDate,utc=True).dt.tz_convert("America/New_York")
+          b["k"]=b.homeTeam.map(slug)+"|"+b.awayTeam.map(slug)+"|"+east.dt.strftime("%Y-%m-%d")
+          print("SIZES",len(p),len(b),b.status.value_counts().to_dict(),b.seasonType.value_counts().to_dict())
+          m=p.merge(b,on="k",how="outer",indicator=True)
+          print("MERGE",m._merge.value_counts().to_dict()); print("UNMATCHED",m[m._merge!="both"][["k","gameState","status"]].head(12).to_dict("records"))
+          both=m[m._merge=="both"]
+          print("STATES",both.groupby(["gameState","status"]).size().to_dict())
+          print("STARTS same",(pd.to_datetime(both.startTime,utc=True)==pd.to_datetime(both.startDate,utc=True)).mean(), "venue same",(both.venue_x==both.venue_y).mean())
+          f=both[(both.status=="final")&both.homeScore.notna()]
+          print("SCORES",len(f),((f.homeScore==f.homePoints)&(f.awayScore==f.awayPoints)).sum(), "pts type",type(f.homeScore.iloc[0]).__name__)
+          ids=f.id_x.tolist(); 
+          d=ask("get_game_detail",game_id=ids[0])
+          print("ONE",json.dumps(shape(d))[:7000])
+          d=ask("get_game_detail",game_ids=ids[-7:])
+          print("MULTI",json.dumps(shape(d))[:3500])
+          json.dump(d,open("/tmp/d.json","w"))
+          t=d["data"]["games"][0]
+          print("GOALIESTART",[ (x.get("goalie_starts") or {}).get("confirmed") for x in d["data"]["games"]])
           EOF
           python /tmp/probe.py
         env:
