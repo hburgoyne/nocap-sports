@@ -25,6 +25,7 @@ EARLIEST = 2001  # the first season we ask the source for
 MOVED = {
     "Atlanta Thrashers": "Winnipeg Jets", "Phoenix Coyotes": "Utah Mammoth", "Arizona Coyotes": "Utah Mammoth",
     "Utah Hockey Club": "Utah Mammoth",
+    "Montreal Canadiens": "Montréal Canadiens",  # the sources spell it differently
 }
 NO_SCORE = "no usable score"  # the status of a game that is over, if its score is missing or tied
 SHOTS = 0.4  # how much of what we learn from a game is shots on goal, and the rest is goals

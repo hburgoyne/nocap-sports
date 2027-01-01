@@ -180,6 +180,13 @@ def test_puck_can_replace_the_main_source(season, sources):
     assert len(data.load([2027])[0]) == 1
 
 
+def test_a_team_is_one_team_in_every_source(season):
+    season([game(1, "2026-04-10", home="Montréal Canadiens")], 2026)
+    season([puckapi.same_shape(puck(21, "2026-12-26", home="Montreal Canadiens"), [31, 20])])
+    games = data.load([2026, 2027])[0]
+    assert games["home"].nunique() == 1  # or its history would be lost
+
+
 def test_asks_again_for_box_scores_left_out(monkeypatch):
     def ask(tool, body):
         first, *rest = body["game_ids"]
