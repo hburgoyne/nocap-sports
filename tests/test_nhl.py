@@ -188,3 +188,26 @@ def test_asks_again_for_box_scores_left_out(monkeypatch):
     monkeypatch.setattr(puckapi, "_ask", ask)
     monkeypatch.setattr(puckapi, "PAUSE", 0)
     assert list(puckapi.box_scores([str(i) for i in range(1, 10)])) == ["1", "2", "4", "5", "6", "7", "8", "9"]
+
+
+def test_a_tied_final_is_not_a_result(season, backup, sources):
+    tied = game(3, "2026-12-26", (0, 0), (None, None))
+    season([game(1, "2026-12-20"), tied])
+    table = data.read_schedule(2027)
+    assert table["status"].tolist() == ["final", data.NO_SCORE] and schedule.missing_results(table, pd.Timestamp(NOW)) == 1
+    backup(SCORE | {"away_points": 4})  # a tie is no better from the backup
+    assert data.read_schedule(2027)["status"].iloc[1] == data.NO_SCORE
+    backup(SCORE)
+    table = data.read_schedule(2027)
+    assert table[["status", "homePoints", "awayPoints"]].iloc[1].tolist() == ["final", 4, 3] and len(data.load([2027])[0]) == 2
+    assert schedule.missing_results(table, pd.Timestamp(NOW)) == 0
+
+
+def test_the_alarm_stops_when_the_source_recovers(season, backup):
+    backup(SCORE)
+    gap = game(3, "2026-12-26", (0, 0), (None, None), "scheduled")
+    season([game(1, "2026-12-20"), gap])
+    later = pd.Timestamp("2027-01-01T09:00Z")
+    assert data.old_inputs(2027, later) == {"shots on goal": "2026-12-20"}
+    season([game(1, "2026-12-20"), gap, game(5, "2026-12-30")])  # new results come with shots again, and game 3 never gets its own
+    assert data.old_inputs(2027, later) == {} and data.read_schedule(2027)["backup"].tolist() == [False, True, False]

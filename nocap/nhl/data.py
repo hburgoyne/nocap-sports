@@ -26,6 +26,7 @@ MOVED = {
     "Atlanta Thrashers": "Winnipeg Jets", "Phoenix Coyotes": "Utah Mammoth", "Arizona Coyotes": "Utah Mammoth",
     "Utah Hockey Club": "Utah Mammoth",
 }
+NO_SCORE = "no usable score"  # the status of a game that is over, if its score is missing or tied
 SHOTS = 0.4  # how much of what we learn from a game is shots on goal, and the rest is goals
 GOALS_PER_SHOT = 0.09
 
@@ -39,9 +40,15 @@ def download(seasons):
             path.write_text(json.dumps(balldontlie.fetch_season("nhl/v1/games", season - 1)))
 
 
-def refresh(season, now):
-    """Fetch this season again from every source. Returns the names of those that answered."""
+def refresh(season, now, new_file=False):
+    """Fetch this season again from every source. Returns the names of those that answered.
+
+    `new_file` says that the scores The Odds API gave us before could not be read. Today's
+    then go in a file of their own, because a short file must not replace the long one.
+    """
     answered = set()
+    if new_file:
+        BACKUP.with_stem(f"{BACKUP.stem}-{now:%Y-%m-%dT%H%M}").write_text("{}")
     for name, source in {"The Odds API": _odds_scores, "Puck API": _puck, "BALLDONTLIE": _balldontlie}.items():
         try:
             source(season, now)
@@ -53,7 +60,19 @@ def refresh(season, now):
 
 def _odds_scores(season, now):
     scores = oddsapi.final_scores("nhl")  # first, so that a failure leaves the file alone
-    BACKUP.write_text(json.dumps(_saved(BACKUP, {}) | scores))
+    path = BACKUP.with_stem(f"{BACKUP.stem}-{now:%Y-%m-%dT%H%M}")
+    path = path if path.exists() else BACKUP
+    path.write_text(json.dumps(_saved(path, {}) | scores))
+
+
+def odds_scores():
+    """Every final score The Odds API has given us."""
+    return {i: score for path in sorted(RAW.glob(f"{BACKUP.stem}*.json")) for i, score in json.loads(path.read_text()).items() if _decided(score)}
+
+
+def _decided(score):
+    """No NHL game has ended in a tie since 2004, so a tied final is a mistake, or a score from before overtime."""
+    return None not in (score["home_points"], score["away_points"]) and score["home_points"] != score["away_points"]
 
 
 def _balldontlie(season, now):
@@ -102,13 +121,17 @@ def _saved(path, otherwise):
 
 
 def old_inputs(season, now):
-    """Shots on goal, and how recent they are, if we know only the scores of more than last night's games."""
+    """Shots on goal, and how recent they are, if we know only the scores of more than last night's games.
+
+    An old game that never gets its shots does not count once a later game has them,
+    because that shows the source is working again.
+    """
     games = read_schedule(season)
     starts = pd.to_datetime(games["startDate"], utc=True)
-    late = games["backup"] & (starts < now - pd.Timedelta(hours=36))
+    known = starts[(games["status"] == "final") & ~games["backup"]]
+    late = games["backup"] & (starts < now - pd.Timedelta(hours=36)) & ~(starts <= known.max())
     if not late.any() and not COPIES.exists():
         return {}
-    known = starts[(games["status"] == "final") & ~games["backup"]]
     return {"shots on goal": f"{known.max().tz_convert('America/New_York'):%Y-%m-%d}" if len(known) else "before this season"}
 
 
@@ -159,7 +182,9 @@ def read_schedule(season):
         })
     games = pd.DataFrame(rows)
     games = games.assign(neutralSite=_neutral(games, season))
-    for scores in (puck_scores(season), _saved(BACKUP, {})):
+    usable = games["homePoints"].notna() & games["awayPoints"].notna() & (games["homePoints"] != games["awayPoints"])
+    games.loc[(games["status"] == "final") & ~usable, "status"] = NO_SCORE  # so that a backup can settle it. See _decided
+    for scores in (puck_scores(season), odds_scores()):
         games = backup.fill(games, scores, datetime.now(timezone.utc))
     return games
 
@@ -167,10 +192,11 @@ def read_schedule(season):
 def puck_scores(season):
     """Puck API's final scores and shots, as nocap/engine/backup.py wants them."""
     kept = _saved(RAW / f"{season}-puck.json", {"games": {}, "shots": {}})
-    return {i: {"start": g["startTime"], "home": slug(MOVED.get(g["homeTeamName"], g["homeTeamName"])),
-                "away": slug(MOVED.get(g["awayTeamName"], g["awayTeamName"])), "home_points": g["homeScore"],
-                "away_points": g["awayScore"], "shots": kept["shots"].get(i)}
-            for i, g in kept["games"].items() if puckapi.STATES.get(g["gameState"]) == "final" and g["homeScore"] is not None}
+    found = {i: {"start": g["startTime"], "home": slug(MOVED.get(g["homeTeamName"], g["homeTeamName"])),
+                 "away": slug(MOVED.get(g["awayTeamName"], g["awayTeamName"])), "home_points": g["homeScore"],
+                 "away_points": g["awayScore"], "shots": kept["shots"].get(i)}
+             for i, g in kept["games"].items() if puckapi.STATES.get(g["gameState"]) == "final"}
+    return {i: score for i, score in found.items() if _decided(score)}
 
 
 def _neutral(games, season):

@@ -136,19 +136,31 @@ def fill_nhl(now):
     data.COPIES.unlink(missing_ok=True)
     if now.month in OFF_SEASON:
         return print("No games this month.")
-    season, copies = current_season("nhl", now), saved("nhl")
+    season, unread = current_season("nhl", now), set()
     data.RAW.mkdir(parents=True, exist_ok=True)
+    # Recent scores can be had for three days only, so trouble here must not stop us from asking for them.
+    try:
+        copies = saved("nhl")
+    except Exception as error:
+        print(f"::warning::The archive did not answer: {type(error).__name__}")
+        copies = {}
+        unread.add(data.BACKUP.name)
 
     def bring(name):
         if name in copies:
             when, digest, _, full = copies[name][-1]
-            (data.RAW / name).write_bytes(unpack(full, digest))
+            try:
+                (data.RAW / name).write_bytes(unpack(full, digest))
+            except Exception as error:
+                print(f"::warning::The archive did not return {name}: {type(error).__name__}")
+                return unread.add(name)
             return when
 
     past = [f"{s}{kind}.json" for s in range(data.FIRST_SEASON, season) for kind in ("", "-puck")]
-    for name in [data.BACKUP.name, f"{season}-puck.json", *(name for name in past if not (data.RAW / name).exists())]:
+    scores = [name for name in copies if name.startswith(data.BACKUP.stem)]
+    for name in [*scores, f"{season}-puck.json", *(name for name in past if not (data.RAW / name).exists())]:
         bring(name)
-    answered = data.refresh(season, now)
+    answered = data.refresh(season, now, new_file=data.BACKUP.name in unread)
     if "BALLDONTLIE" not in answered:
         when = bring(f"{season}.json")
         if "Puck API" in answered:
@@ -159,7 +171,9 @@ def fill_nhl(now):
             print(f"Used our own copy of the schedule, saved {when:%Y-%m-%d}.")
     games = data.read_schedule(season)
     print(f"{(games['status'] == 'final').sum()} finished games. We know only the score of {games['backup'].sum()}.")
-    for name, scores in {"Puck API": data.puck_scores(season), "The Odds API": json.loads(data.BACKUP.read_text()) if data.BACKUP.exists() else {}}.items():
+    if undecided := (games["status"] == data.NO_SCORE).sum():
+        print(f"::warning::{undecided} finished games have a tied or missing score in every source, so they are left out.")
+    for name, scores in {"Puck API": data.puck_scores(season), "The Odds API": data.odds_scores()}.items():
         both, differ = backup.disagreements(games, scores)
         print(f"{name} has {both} of them, and {differ} differ.")
         if differ:
