@@ -8,7 +8,7 @@ Every outcome comes with a probability and a `range_80`:
 
 Read it as: "Our best estimate is 65%. Given how unsure we are about these teams, it is likely between 56% and 73%."
 
-**How far to trust "80%".** We build each range to hold the true probability about 80% of the time, but nobody ever sees the true probability of one game. What we can check is season win totals, and our ranges held about as many of those as they should. A second check, against closing odds, says the NFL's ranges are too wide for single games: [see below](#nfl-few-games-so-wider-doubt-about-teams). We have not run that check on the other leagues yet, so treat every range as a guide.
+**How far to trust "80%".** We build each range to hold the true probability about 80% of the time, but nobody ever sees the true probability of one game. What we can check is season win totals, and our ranges held about as many of those as they should. A second check, against closing odds, says the ranges are too wide for single games in the NFL, college football, and the NHL: [see below](#nfl-few-games-so-wider-doubt-about-teams). We have not run that check on the other leagues yet, so treat every range as a guide.
 
 ## Two kinds of uncertainty
 
@@ -87,6 +87,19 @@ These cover 544 win totals.
 **For single games, the range is probably too wide.** Closing betting odds, which are more accurate than our model, fell inside it in 97.7% of 1,374 games from 2022 to 2026, and in 97.5% of 4,587 games since 2010. If the range were right, and the odds close to the truth, that would be near 80%. The odds could share some of our mistakes, so this is strong evidence and not proof. We have not narrowed the range yet, because it held the right share of win totals. `python scripts/odds.py nfl` repeats the check.
 
 **The range does not include doubt about the players:** how good a new quarterback is, or whether a listed player will play.
+
+## College football: few games, and a big change each summer
+
+Teams change a lot between seasons and play about 12 games, so ratings stay uncertain. Ranges depend on the matchup, as in college basketball: wider in September and between conferences.
+
+| How we counted | Set on opening day | Set 10 weeks in |
+|---|---|---|
+| Probabilities treated as exact | held 59% | held 76% |
+| With our uncertainty | held 80% | held 81% |
+
+These cover 2,054 win totals. We set the width on 2010-2022, which are most of these seasons, so this is not a fully clean test.
+
+**For single games, the range is probably too wide.** Closing odds fell inside it in 96% of 2,342 games. **It does not cover who plays in a bowl,** so trust it less there.
 
 ## NHL: every team is well known
 

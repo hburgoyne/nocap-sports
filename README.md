@@ -10,7 +10,7 @@ Sports come first. The goal is a library of validated models for the predictions
 - **Check:** every model shows its code, its data sources, and its scores on past seasons.
 - **Improve:** predictions are saved before each game and scored after it. That [live record](https://github.com/hburgoyne/nocap-sports/tree/record) began on December 27, 2026, and is still too short to judge a model by. A [log of experiments](experiments/cbb.md) shows which ideas failed, so nobody repeats them. [Add yours](docs/add-a-model.md).
 
-It covers the NFL, the NBA, the NHL, men's college basketball, and Major League Baseball, with ratings that update every morning in season.
+It covers the NFL, college football, the NBA, the NHL, men's college basketball, and Major League Baseball, with ratings that update every morning in season.
 
 ## Try it
 
@@ -26,7 +26,7 @@ We keep daily totals of which tools were used, whether they worked, whether the 
 
 ## Results
 
-**Closing betting odds are still more accurate than every model here.** From a simple home-win baseline to the odds, our models get 97% of the way in college basketball, 84% in the NFL, 77% in the NBA, and 66% in baseball. In the NHL it was 71%, but on only 133 games. [How we compared them](docs/evaluation.md#compared-with-betting-odds). What you get here is open, explains itself, and answers "what if?"
+**Closing betting odds are still more accurate than every model here.** From a simple home-win baseline to the odds, our models get 97% of the way in college basketball, 90% in college football, 84% in the NFL, 77% in the NBA, and 66% in baseball. In the NHL it was 71%, but on only 133 games. [How we compared them](docs/evaluation.md#compared-with-betting-odds). What you get here is open, explains itself, and answers "what if?"
 
 Lower log loss is better. Compare it only within a sport, because some sports are harder to predict than others. **Unseen seasons** are the ones we did not use to choose settings, so they are the fairest score.
 
@@ -73,6 +73,19 @@ The primary model knows who is at quarterback and which regulars are out. The co
 
 **Limits:** the test used the quarterback who really started. The live model expects the top healthy name on the depth chart, and it misses news from the hours before kickoff.
 
+### College football
+
+Tested on 11,987 games between teams in the top division (FBS), 2010 through 2025, bowls and playoffs included.
+
+| Model | Unseen seasons, 2023-2025 | All seasons |
+|---|---|---|
+| `cfb-team-ratings` (primary) | **0.5364** | 0.5236 |
+| `cfb-home-rate` (baseline) | 0.6777 | 0.6803 |
+
+It rates teams from final scores, opponents, and home field. The team it favored won 71.9% of unseen games.
+
+**Limits:** it is much weaker in bowls and playoffs. On the 134 unseen ones it scored 0.6805 against 0.6895 for the baseline, which is too close to call ([details](experiments/cfb.md#the-final-check)). It does not know about injuries, transfers, or players who sit out.
+
 ### NHL
 
 Tested on 17,150 games from the 2013-14 season to 2025-26. Overtime and shootout wins count as wins.
@@ -99,18 +112,18 @@ Tested on 27,621 regular-season games from 2015 to 2026. Before each season, the
 
 Baseball is hard to predict, so good models beat the baseline by small amounts. The primary model did so in all 12 seasons, and its probabilities hold up: teams given about a 62% chance won about 63% of the time.
 
-**Every probability comes with a range,** such as 65%, likely between 56% and 73%. The range says how well we know the probability, not how the game will go. It is a guide: single-game ranges look too wide in the NFL and NHL, the two leagues where we have checked them. [How to read it](docs/uncertainty.md).
+**Every probability comes with a range,** such as 65%, likely between 56% and 73%. The range says how well we know the probability, not how the game will go. It is a guide: single-game ranges look too wide in the NFL, college football, and the NHL, the three leagues where we have checked them. [How to read it](docs/uncertainty.md).
 
 **Limits:** during a season, the ratings learn from final scores only. Pitchers are rated on past seasons. The models do not know about injuries, lineups, or bullpen use. The test used the pitchers who actually started, and announced starters sometimes change.
 
-The full results for [college basketball](nocap/models/cbb-results.json), the [NBA](nocap/models/nba-results.json), the [NFL](nocap/models/nfl-results.json), the [NHL](nocap/models/nhl-results.json), and [baseball](nocap/models/mlb-results.json) include every season and the margins of error. To rerun the baseball test, clone this repo and run:
+The full results for [college basketball](nocap/models/cbb-results.json), the [NBA](nocap/models/nba-results.json), the [NFL](nocap/models/nfl-results.json), [college football](nocap/models/cfb-results.json), the [NHL](nocap/models/nhl-results.json), and [baseball](nocap/models/mlb-results.json) include every season and the margins of error. To rerun the baseball test, clone this repo and run:
 
 ```bash
 pip install -e ".[dev]"
 python scripts/backtest.py --check
 ```
 
-The NFL test needs no key: `python scripts/league.py nfl`. The basketball tests need free data keys: `python scripts/league.py cbb` uses a [CollegeBasketballData.com key](https://collegebasketballdata.com/key) saved as `CBBD_API_KEY`, and `python scripts/league.py nba` uses a [BALLDONTLIE key](https://www.balldontlie.io) saved as `BALLDONTLIE_API_KEY`. The NHL test, `python scripts/league.py nhl`, needs a paid NHL plan there.
+The NFL test needs no key: `python scripts/league.py nfl`. The college and NBA tests need free data keys: `python scripts/league.py cbb` and `cfb` use one [CollegeBasketballData.com key](https://collegebasketballdata.com/key) saved as `CBBD_API_KEY`, and `python scripts/league.py nba` uses a [BALLDONTLIE key](https://www.balldontlie.io) saved as `BALLDONTLIE_API_KEY`. The NHL test, `python scripts/league.py nhl`, needs a paid NHL plan there.
 
 ## Learn more
 
@@ -120,7 +133,7 @@ The NFL test needs no key: `python scripts/league.py nfl`. The basketball tests 
 - [How to read the uncertainty](docs/uncertainty.md)
 - [Which models run, and when they retire](docs/model-status.md)
 - [How models are tested](docs/evaluation.md)
-- What we tried, including what failed: [college basketball](experiments/cbb.md), [NBA](experiments/nba.md), [NFL](experiments/nfl.md), [NHL](experiments/nhl.md), and [baseball](experiments/mlb.md)
+- What we tried, including what failed: [college basketball](experiments/cbb.md), [NBA](experiments/nba.md), [NFL](experiments/nfl.md), [college football](experiments/cfb.md), [NHL](experiments/nhl.md), and [baseball](experiments/mlb.md)
 - [Data sources](docs/data-sources.md)
 - Formats shared by every sport: [predictions](public/schema/prediction.schema.json) and [model cards](public/schema/model-card.schema.json)
 
@@ -128,7 +141,7 @@ If you use or adapt a model, [tell us how it went](https://github.com/hburgoyne/
 
 ## Credit and license
 
-College basketball data provided by [CollegeBasketballData.com](https://collegebasketballdata.com/).
+College basketball data provided by [CollegeBasketballData.com](https://collegebasketballdata.com/). College football data provided by [CollegeFootballData.com](https://collegefootballdata.com/).
 
 NBA, NHL, and in-season baseball results from [BALLDONTLIE](https://www.balldontlie.io/). NHL results also from [Puck API](https://puckapi.com/), and backup scores from [The Odds API](https://the-odds-api.com/).
 
