@@ -1,0 +1,197 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: No Cap - lets one IAM user manage No Cap's own AWS resources and nothing else, and keeps the GitHub token out of that user's reach.
+
+Parameters:
+  GitHubToken:
+    Type: String
+    NoEcho: true
+    MinLength: 20
+    Description: Fine-grained GitHub token for nocap-sports only, with Actions read and write.
+  UserName:
+    Type: String
+    Default: agent-claude
+    Description: The IAM user that will manage No Cap's resources.
+
+Resources:
+  # ---------- what the user may do ----------
+  Manage:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: nocap-manage
+      Description: Manage resources named nocap-* in this region.
+      Users: [!Ref UserName]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: Stacks
+            Effect: Allow
+            Action:
+              - cloudformation:CreateStack
+              - cloudformation:UpdateStack
+              - cloudformation:DeleteStack
+              - cloudformation:DescribeStacks
+              - cloudformation:DescribeStackEvents
+              - cloudformation:DescribeStackResources
+              - cloudformation:GetTemplate
+            Resource: !Sub "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/nocap-*/*"
+          - Sid: Timers
+            Effect: Allow
+            Action:
+              - events:PutRule
+              - events:DeleteRule
+              - events:DescribeRule
+              - events:EnableRule
+              - events:DisableRule
+              - events:PutTargets
+              - events:RemoveTargets
+              - events:ListTargetsByRule
+              - events:TagResource
+              - events:UntagResource
+              - events:ListTagsForResource
+            Resource: !Sub "arn:aws:events:${AWS::Region}:${AWS::AccountId}:rule/nocap-*"
+          - Sid: SeeTheGitHubCall
+            Effect: Allow
+            Action: [events:DescribeApiDestination, events:DescribeConnection]
+            Resource:
+              - !Sub "arn:aws:events:${AWS::Region}:${AWS::AccountId}:api-destination/nocap-*"
+              - !Sub "arn:aws:events:${AWS::Region}:${AWS::AccountId}:connection/nocap-*"
+          - Sid: Jobs
+            Effect: Allow
+            Action:
+              - codebuild:CreateProject
+              - codebuild:UpdateProject
+              - codebuild:DeleteProject
+              - codebuild:BatchGetProjects
+              - codebuild:StartBuild
+              - codebuild:StopBuild
+              - codebuild:BatchGetBuilds
+              - codebuild:ListBuildsForProject
+            Resource: !Sub "arn:aws:codebuild:${AWS::Region}:${AWS::AccountId}:project/nocap-*"
+          - Sid: JobLogs
+            Effect: Allow
+            Action:
+              - logs:CreateLogGroup
+              - logs:DeleteLogGroup
+              - logs:PutRetentionPolicy
+              - logs:DescribeLogStreams
+              - logs:GetLogEvents
+              - logs:FilterLogEvents
+            Resource:
+              - !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/nocap-*"
+              - !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/nocap-*:*"
+          - Sid: Buckets
+            Effect: Allow
+            Action:
+              - s3:CreateBucket
+              - s3:DeleteBucket
+              - s3:ListBucket
+              - s3:GetBucket*
+              - s3:GetEncryptionConfiguration
+              - s3:GetLifecycleConfiguration
+              - s3:PutLifecycleConfiguration
+              - s3:PutBucketTagging
+            Resource: !Sub "arn:aws:s3:::nocap-${AWS::AccountId}-*"
+          - Sid: Files
+            Effect: Allow
+            Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+            Resource: !Sub "arn:aws:s3:::nocap-${AWS::AccountId}-*/*"
+          # Every role must carry the boundary below, so no role can do more than it allows.
+          - Sid: RolesOnlyWithTheBoundary
+            Effect: Allow
+            Action: [iam:CreateRole, iam:PutRolePolicy, iam:DeleteRolePolicy]
+            Resource: !Sub "arn:aws:iam::${AWS::AccountId}:role/nocap-*"
+            Condition:
+              StringEquals:
+                iam:PermissionsBoundary: !Ref Boundary
+          - Sid: LookAfterRoles
+            Effect: Allow
+            Action: [iam:GetRole, iam:GetRolePolicy, iam:ListRolePolicies, iam:ListAttachedRolePolicies, iam:DeleteRole, iam:TagRole]
+            Resource: !Sub "arn:aws:iam::${AWS::AccountId}:role/nocap-*"
+          - Sid: GiveRolesToTimersAndJobs
+            Effect: Allow
+            Action: iam:PassRole
+            Resource: !Sub "arn:aws:iam::${AWS::AccountId}:role/nocap-*"
+            Condition:
+              StringEquals:
+                iam:PassedToService: [events.amazonaws.com, codebuild.amazonaws.com]
+          # AWS cannot limit these to names. They only read numbers and check a template.
+          - Sid: CannotBeLimitedByName
+            Effect: Allow
+            Action: [cloudwatch:GetMetricStatistics, cloudformation:ValidateTemplate]
+            Resource: "*"
+          # These hold even if another policy on this user allows more.
+          - Sid: CannotChangeItsOwnLimits
+            Effect: Deny
+            Action:
+              - iam:CreatePolicyVersion
+              - iam:DeletePolicyVersion
+              - iam:SetDefaultPolicyVersion
+              - iam:DeletePolicy
+              - iam:AttachUserPolicy
+              - iam:DetachUserPolicy
+              - iam:PutUserPolicy
+              - iam:DeleteUserPolicy
+              - iam:PutUserPermissionsBoundary
+              - iam:DeleteUserPermissionsBoundary
+              - iam:AddUserToGroup
+            Resource:
+              - !Sub "arn:aws:iam::${AWS::AccountId}:policy/nocap-*"
+              - !Sub "arn:aws:iam::${AWS::AccountId}:user/${UserName}"
+          - Sid: CannotLoosenRoles
+            Effect: Deny
+            Action: [iam:PutRolePermissionsBoundary, iam:DeleteRolePermissionsBoundary, iam:UpdateAssumeRolePolicy]
+            Resource: !Sub "arn:aws:iam::${AWS::AccountId}:role/nocap-*"
+          - Sid: CannotChangeThisStack
+            Effect: Deny
+            Action: [cloudformation:UpdateStack, cloudformation:DeleteStack, cloudformation:CreateChangeSet, cloudformation:ExecuteChangeSet, cloudformation:SetStackPolicy]
+            Resource: !Ref AWS::StackId
+
+  # ---------- the most that any role it creates may do ----------
+  Boundary:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: nocap-boundary
+      Description: The most that any No Cap role may do.
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: events:InvokeApiDestination
+            Resource: !Sub "arn:aws:events:${AWS::Region}:${AWS::AccountId}:api-destination/nocap-*"
+          - Effect: Allow
+            Action: codebuild:StartBuild
+            Resource: !Sub "arn:aws:codebuild:${AWS::Region}:${AWS::AccountId}:project/nocap-*"
+          - Effect: Allow
+            Action: [logs:CreateLogGroup, logs:CreateLogStream, logs:PutLogEvents]
+            Resource:
+              - !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/nocap-*"
+              - !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/nocap-*:*"
+          - Effect: Allow
+            Action: s3:ListBucket
+            Resource: !Sub "arn:aws:s3:::nocap-${AWS::AccountId}-*"
+          - Effect: Allow
+            Action: [s3:GetObject, s3:PutObject, s3:DeleteObject]
+            Resource: !Sub "arn:aws:s3:::nocap-${AWS::AccountId}-*/*"
+          - Effect: Allow
+            Action: secretsmanager:GetSecretValue
+            Resource: !Sub "arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:nocap-*"
+
+  # ---------- the GitHub token, which can go to this one address and nowhere else ----------
+  Connection:
+    Type: AWS::Events::Connection
+    Properties:
+      Name: nocap-pregame
+      AuthorizationType: API_KEY
+      AuthParameters:
+        ApiKeyAuthParameters:
+          ApiKeyName: Authorization
+          ApiKeyValue: !Sub "Bearer ${GitHubToken}"
+
+  Destination:
+    Type: AWS::Events::ApiDestination
+    Properties:
+      Name: nocap-pregame
+      ConnectionArn: !GetAtt Connection.Arn
+      HttpMethod: POST
+      InvocationEndpoint: https://api.github.com/repos/hburgoyne/nocap-sports/actions/workflows/pregame.yml/dispatches
+      InvocationRateLimitPerSecond: 1

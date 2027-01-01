@@ -14,11 +14,9 @@ AWS timer, every 15 minutes -> GitHub workflow "NBA pregame" -> scripts/pregame.
 - **If something fails:** with no lineups it uses the injury list, and with no injury list it keeps this morning's. If the timer stops, the morning prediction counts, as before.
 - **Limits:** a run with no game about to start makes one request. Otherwise it also uses two DunkAPI credits, about 300 of the 500 free ones a month. When the paid BALLDONTLIE plan ends, each run will need four, which is over the limit.
 
-## Setting up the timer
+## The AWS setup
 
-[infra/pregame-timer.yml](../infra/pregame-timer.yml) describes everything on AWS: one timer, the address it calls, and a role that can do nothing else.
+1. **[infra/nocap-access.yml](../infra/nocap-access.yml) is created by an administrator,** as the stack `nocap-access`. It lets one IAM user manage resources named `nocap-*` and nothing else, and it holds the GitHub token. That user cannot read the token, send it anywhere but our workflow, change its own limits, or make a role that goes past them.
+2. **[infra/pregame-timer.yml](../infra/pregame-timer.yml) is created by that user,** as the stack `nocap-pregame`. It is the timer.
 
-1. Make a [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new). Choose only this repository, and give it "Actions: Read and write" and nothing else. When it expires, the timer stops working.
-2. In the [CloudFormation console](https://us-east-1.console.aws.amazon.com/cloudformation/home?region=us-east-1#/stacks/create), upload that file, name the stack `nocap-pregame`, and paste the token where it asks.
-
-To stop it, delete the stack. To change the token, update the stack.
+The token is a [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new) for this repository only, with "Actions: Read and write". When it expires, the timer stops working: update `nocap-access` with a new one. To stop the timer, delete `nocap-pregame`.
