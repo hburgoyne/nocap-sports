@@ -4,13 +4,13 @@ Predictions saved before each game, and scored after it.
 
 ## Men's college basketball, 2026-27
 
-**109 games scored, 0 missed.** **Too few to judge a model by.** We will call it evidence at 1,000. Updated 2026-12-31. Details: [cbb/summary.json](cbb/summary.json).
+**150 games scored, 0 missed.** **Too few to judge a model by.** We will call it evidence at 1,000. Updated 2027-01-01. Details: [cbb/summary.json](cbb/summary.json).
 
 | Model | Version | Status | Author | Games | Log loss | Accuracy |
 |---|---|---|---|---|---|---|
-| `cbb-home-rate` | 0.1.0 | baseline | No Cap | 109 | 0.6025 | 72.5% |
-| `cbb-roster-ratings` | 0.1.0 | primary | No Cap | 109 | 0.3572 | 81.7% |
-| `cbb-team-ratings` | 0.1.0 | deprecated | No Cap | 109 | 0.3603 | 81.7% |
+| `cbb-home-rate` | 0.1.0 | baseline | No Cap | 150 | 0.6415 | 66.0% |
+| `cbb-roster-ratings` | 0.1.0 | primary | No Cap | 150 | 0.4394 | 77.3% |
+| `cbb-team-ratings` | 0.1.0 | deprecated | No Cap | 150 | 0.4470 | 77.3% |
 
 ## NBA, 2026-27
 
@@ -40,6 +40,7 @@ Lower log loss is better, and it is the main measure. Compare models only on the
 - With many models, one will look best by luck. Check the margin of error before you believe a ranking.
 - Anyone can [add a college model](https://github.com/hburgoyne/nocap-sports/blob/main/docs/add-a-model.md).
 - Only college games between two Division I teams count.
+- NBA version 0.2.0 counts who is out, by our injury list that day. Version 0.1.0 does not, and runs beside it to show what that is worth.
 - Baseball predictions are saved without the starting pitchers, because we have no source that names them in time.
 
 Code: [nocap-sports](https://github.com/hburgoyne/nocap-sports). Data provided by CollegeBasketballData.com. NBA results from BALLDONTLIE. NFL data from nflverse, CC BY 4.0.
