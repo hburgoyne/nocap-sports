@@ -84,7 +84,7 @@ def study(league, games):
     Its dates are in universal time, so a night game can be listed a day late. The
     final score settles which game of a series each row is.
     """
-    odds = pd.read_csv(closing_file(league)).replace({"Los Angeles Clippers": "LA Clippers"})
+    odds = pd.read_csv(closing_file(league), encoding="latin-1").replace({"Los Angeles Clippers": "LA Clippers"})
     odds["dated"] = pd.to_datetime(odds["date_utc"])
     odds = odds.rename(columns={"home_no_vig_close_prob": "closing"})
     key = ["home_team", "away_team", "home_score", "away_score"]

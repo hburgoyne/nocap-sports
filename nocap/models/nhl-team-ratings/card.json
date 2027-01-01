@@ -1,0 +1,71 @@
+{
+  "schema_version": "0.1",
+  "id": "nhl-team-ratings",
+  "version": "0.1.0",
+  "author": {
+    "name": "No Cap",
+    "url": "https://github.com/hburgoyne/nocap-sports"
+  },
+  "summary": "Rates every NHL team in goals from scores and shots on goal, updated daily. Knows home ice and who played the night before.",
+  "sport": "ice hockey",
+  "league": "NHL",
+  "question_types": [
+    "winner"
+  ],
+  "inputs": [
+    {
+      "name": "home",
+      "description": "Home team name, or either team at a neutral site",
+      "required": true
+    },
+    {
+      "name": "away",
+      "description": "Away team name",
+      "required": true
+    },
+    {
+      "name": "neutral_site",
+      "description": "True if neither team is at home",
+      "required": false
+    }
+  ],
+  "training_period": {
+    "start": "2022-10-07",
+    "end": "2026-06-14"
+  },
+  "data_sources": [
+    {
+      "name": "BALLDONTLIE game results and shots on goal",
+      "license": "Allows commercial use and models. It does not speak for the NHL. See docs/data-sources.md.",
+      "url": "https://www.balldontlie.io/"
+    }
+  ],
+  "evaluation": {
+    "method": "walk_forward",
+    "test_period": {
+      "start": "2013-10-01",
+      "end": "2026-06-14"
+    },
+    "sample_size": 17150,
+    "metric": "log_loss",
+    "score": 0.66848,
+    "baseline": {
+      "name": "nhl-home-rate",
+      "score": 0.69016
+    },
+    "reproduce": "python scripts/league.py nhl",
+    "details": "nocap/models/nhl-results.json"
+  },
+  "uncertainty": {
+    "scale": "variance in points squared, for every pair of teams, in the daily ratings file"
+  },
+  "known_weaknesses": [
+    "Does not know who is in goal. In our tests, naming both starters did not measurably help.",
+    "Does not know about injuries, trades, or returning players.",
+    "Hockey has more luck than most sports, so few games have a clear favorite.",
+    "Starts each season from last season's ratings, so summer signings are missed until games are played.",
+    "The data does not mark neutral sites. We guess them from arenas that host very few games."
+  ],
+  "experiments": "https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/nhl.md",
+  "license": "MIT"
+}

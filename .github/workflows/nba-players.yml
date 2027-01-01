@@ -13,7 +13,7 @@ on:
         description: Try ideas, run the full test and print the files it writes, or compare with betting odds
         options: [ideas, test, odds]
       ideas:
-        description: Ideas in experiments/run.py whose names start with these words
+        description: Ideas in experiments/run.py whose names start with these words, or all
         default: players stale out
 
 permissions:
@@ -37,7 +37,7 @@ jobs:
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       - if: inputs.what == 'ideas'
-        run: python experiments/run.py "$LEAGUE" $IDEAS
+        run: python experiments/run.py "$LEAGUE" ${IDEAS/#all/}
         env:
           IDEAS: ${{ inputs.ideas }}
       - if: inputs.what == 'test'
