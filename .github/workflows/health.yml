@@ -9,5 +9,5 @@ jobs:
       - run: |
           ask() { curl -sS -m 30 -w '\n%{http_code} %{time_total}s\n' https://nocap.tools/mcp -H 'Content-Type: application/json' -H 'Accept: application/json, text/event-stream' -d "$1" | cut -c1-200; }
           for i in 1 2 3 4; do ask '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | tail -1; done
-          ask '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_model_card","arguments":{"model":"nba-home-rate"}}}'
+          for i in 1 2 3 4; do ask '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"get_model_card","arguments":{"model":"nba-home-rate"}}}' | tail -1; done
           ask '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | tail -1
