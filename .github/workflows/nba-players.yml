@@ -1,11 +1,19 @@
-name: NBA player test
+name: League test
 
-# Runs by hand, on the player stats in our archive, so it needs no data plan.
+# Runs by hand, on the private data in our archive, so it needs no data plan. Prints
+# totals and what we publish, never raw data. The NBA's ideas need its player stats.
 on:
   workflow_dispatch:
     inputs:
+      league:
+        type: choice
+        options: [nba, nhl]
+      what:
+        type: choice
+        description: Try ideas, run the full test and print the files it writes, compare with betting odds, print today's ratings, or print the NHL's as if BALLDONTLIE, or every source of shots, were down
+        options: [ideas, test, odds, ratings, no-balldontlie, no-shots]
       ideas:
-        description: Ideas in experiments/run.py whose names start with these words
+        description: Ideas in experiments/run.py whose names start with these words, or all
         default: players stale out
 
 permissions:
@@ -15,6 +23,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      LEAGUE: ${{ inputs.league }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,9 +33,48 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -e ".[dev]"
-      - run: python scripts/archive.py restore nba
+      - run: python scripts/archive.py restore "$LEAGUE"
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-      - run: python experiments/run.py nba $IDEAS
+      - if: inputs.what == 'ideas'
+        run: python experiments/run.py "$LEAGUE" ${IDEAS/#all/}
         env:
           IDEAS: ${{ inputs.ideas }}
+      - if: inputs.what == 'test'
+        run: |
+          python scripts/league.py "$LEAGUE"
+          git add -N nocap/models && git diff --binary nocap/models | gzip -9 | base64 -w 200 | sed 's/^/FILES /'
+      - if: inputs.what == 'odds'
+        run: python scripts/odds.py "$LEAGUE"
+      - if: inputs.league == 'nhl' && (inputs.what == 'ratings' || startsWith(inputs.what, 'no-'))
+        run: python scripts/archive.py fill nhl
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          BALLDONTLIE_API_KEY: ${{ inputs.what == 'ratings' && secrets.BALLDONTLIE_API_KEY || 'none' }}
+          BALLDONTLIE_PER_MINUTE: 50
+          PUCK_API_KEY: ${{ inputs.what != 'no-shots' && secrets.PUCK_API_KEY || 'none' }}
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+      # Hide three days of results, so that the backup has something to do.
+      - if: inputs.league == 'nhl' && inputs.what == 'no-shots'
+        run: |
+          python - <<'EOF'
+          import json
+          from datetime import datetime, timedelta, timezone
+          from nocap.catalog import current_season
+          from nocap.nhl import data
+          now = datetime.now(timezone.utc)
+          season = current_season("nhl", now)
+          before, path = data.read_schedule(season).set_index("id"), data.RAW / f"{season}.json"
+          games, since, hidden = json.loads(path.read_text()), (now - timedelta(days=3)).isoformat(), []
+          for game in games:
+              if game["start_time_utc"] > since and game["status_state"] == "final":
+                  hidden.append(game["id"])
+                  game |= {"status_state": "scheduled", "home_score": 0, "away_score": 0}
+          path.write_text(json.dumps(games))
+          (data.RAW / f"{season}-puck.json").unlink(missing_ok=True)
+          after = data.read_schedule(season).set_index("id")
+          same = (after.loc[hidden, ["homePoints", "awayPoints"]] == before.loc[hidden, ["homePoints", "awayPoints"]]).all(axis=1)
+          print(f"Hid {len(hidden)} results. The backup filled {after.loc[hidden, 'backup'].sum()}, {same.sum()} with the same score.")
+          EOF
+      - if: inputs.what == 'ratings' || startsWith(inputs.what, 'no-')
+        run: python scripts/league.py "$LEAGUE" --ratings ratings/ && cat ratings/*.json

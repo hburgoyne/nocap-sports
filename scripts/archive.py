@@ -4,6 +4,7 @@
     python scripts/archive.py restore nba                           # bring back the latest copy of every file
     python scripts/archive.py restore nfl --as-of 2027-01-10T12:00Z # as it stood then
     python scripts/archive.py fill nfl                              # download today's files, and use our copy of any that fail
+    python scripts/archive.py fill nhl                              # the same, and final scores from a backup source
     python scripts/archive.py fetch mlb                             # download what the daily job does not
 
 Needs SUPABASE_SECRET_KEY. The files go to the private `inputs` bucket, named
@@ -23,6 +24,8 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+from nocap.engine import backup
 
 RAW = Path(__file__).resolve().parents[1] / "data" / "raw"
 URL = "https://gtcbcknepnygahribffn.supabase.co/storage/v1/object"
@@ -121,6 +124,62 @@ def fill(now):
         print(f"Not available, and we have no copy: {', '.join(rest)}.")
 
 
+def fill_nhl(now):
+    """Bring back our copies of past seasons, and refresh this one.
+
+    If BALLDONTLIE fails, Puck API replaces it. If both do, our last copy stands in.
+    """
+    from nocap.catalog import current_season
+    from nocap.nhl import data
+    from nocap.nhl.models import OFF_SEASON
+
+    data.COPIES.unlink(missing_ok=True)
+    if now.month in OFF_SEASON:
+        return print("No games this month.")
+    season, unread = current_season("nhl", now), set()
+    data.RAW.mkdir(parents=True, exist_ok=True)
+    # Recent scores can be had for three days only, so trouble here must not stop us from asking for them.
+    try:
+        copies = saved("nhl")
+    except Exception as error:
+        print(f"::warning::The archive did not answer: {type(error).__name__}")
+        copies = {}
+        unread.add(data.BACKUP.name)
+
+    def bring(name):
+        if name in copies:
+            when, digest, _, full = copies[name][-1]
+            try:
+                (data.RAW / name).write_bytes(unpack(full, digest))
+            except Exception as error:
+                print(f"::warning::The archive did not return {name}: {type(error).__name__}")
+                return unread.add(name)
+            return when
+
+    past = [f"{s}{kind}.json" for s in range(data.FIRST_SEASON, season) for kind in ("", "-puck")]
+    scores = [name for name in copies if name.startswith(data.BACKUP.stem)]
+    for name in [*scores, f"{season}-puck.json", *(name for name in past if not (data.RAW / name).exists())]:
+        bring(name)
+    answered = data.refresh(season, now, new_file=data.BACKUP.name in unread)
+    if "BALLDONTLIE" not in answered:
+        when = bring(f"{season}.json")
+        if "Puck API" in answered:
+            data.use_puck(season)
+            print("Puck API replaced BALLDONTLIE.")
+        elif when:
+            data.COPIES.write_text(json.dumps(when.isoformat()))
+            print(f"Used our own copy of the schedule, saved {when:%Y-%m-%d}.")
+    games = data.read_schedule(season)
+    print(f"{(games['status'] == 'final').sum()} finished games. We know only the score of {games['backup'].sum()}.")
+    if undecided := (games["status"] == data.NO_SCORE).sum():
+        print(f"::warning::{undecided} finished games have a tied or missing score in every source, so they are left out.")
+    for name, scores in {"Puck API": data.puck_scores(season), "The Odds API": data.odds_scores()}.items():
+        both, differ = backup.disagreements(games, scores)
+        print(f"{name} has {both} of them, and {differ} differ.")
+        if differ:
+            print(f"::warning::{name} has a different final score or shots for {differ} games.")
+
+
 def unpack(full, digest):
     """One saved file, checked against its hash."""
     content = lzma.decompress(call(f"authenticated/{BUCKET}/{urllib.parse.quote(full)}", None, method="GET"))
@@ -134,11 +193,14 @@ def fetch(league):
     import odds
     from nocap.cbb import data as cbb
     from nocap.mlb import data as mlb
+    from nocap.nhl import data as nhl
 
     if league == "mlb":
         mlb.download()
     if league in odds.STUDY_FILES:
         odds.closing_file(league)
+    if league == "nhl":
+        nhl.download_everything()
     if league == "cbb":  # about 65 calls of the 1,000 a month
         for season in range(2019, 2027):
             odds.lines_file(season)
@@ -151,7 +213,7 @@ def fetch(league):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("action", choices=["save", "restore", "fetch", "fill"])
-    parser.add_argument("league", choices=["cbb", "mlb", "nba", "nfl"])
+    parser.add_argument("league", choices=["cbb", "mlb", "nba", "nfl", "nhl"])
     parser.add_argument("--as-of", type=datetime.fromisoformat, default=datetime.now(timezone.utc))
     parser.add_argument("--to", type=Path, default=RAW)
     args = parser.parse_args()
@@ -160,9 +222,9 @@ if __name__ == "__main__":
     elif not os.environ.get("SUPABASE_SECRET_KEY"):
         sys.exit("Set SUPABASE_SECRET_KEY first.")
     elif args.action == "fill":
-        if args.league != "nfl":
-            parser.error("Only the NFL has files to fill in.")
-        fill(datetime.now(timezone.utc))
+        if args.league not in ("nfl", "nhl"):
+            parser.error("Only the NFL and NHL have files to fill in.")
+        {"nfl": fill, "nhl": fill_nhl}[args.league](datetime.now(timezone.utc))
     else:
         for folder in FOLDERS.get(args.league, [args.league]):
             if args.action == "save":

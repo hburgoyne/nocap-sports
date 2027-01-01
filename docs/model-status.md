@@ -25,7 +25,7 @@ Beat the baseline on past seasons, and include a model card and an experiment lo
 
 The model's 80% ranges must hold up in our tests, and it must clearly beat the current primary in one of two ways:
 
-1. **On past seasons nobody has used,** scored once. College basketball's 2024-2026, the NBA's 2023-2026, and the NFL's 2022-2026, and baseball's 2015-2026 are now used up.
+1. **On past seasons nobody has used,** scored once. College basketball's 2024-2026, the NBA's 2023-2026, the NFL's 2022-2026, the NHL's 2023-2026, and baseball's 2015-2026 are now used up.
 2. **In the live record,** over at least 1,000 games that both models predicted.
 
 Similar models take a long time to separate. A full college season is about 3,400 games, which gives a margin of error of about 2.4 thousandths of log loss either way.

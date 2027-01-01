@@ -97,3 +97,71 @@ def test_our_copy_stands_in_for_an_nfl_file_that_fails(bucket, monkeypatch, tmp_
     monkeypatch.setattr(data, "download", lambda season: [])
     archive.fill(NOW)
     assert not data.COPIES.exists()  # yesterday's trouble is over
+
+
+def test_our_copy_stands_in_when_the_nhl_source_fails(bucket, monkeypatch, tmp_path):
+    from nocap.nhl import data
+
+    folder = archive.RAW / "nhl"
+    folder.mkdir()
+    for name, value in {"RAW": folder, "BACKUP": folder / "backup-scores.json", "COPIES": tmp_path / "copies.json", "FIRST_SEASON": 2026}.items():
+        monkeypatch.setattr(data, name, value)
+    team = {"home_team": {"full_name": "Boston Bruins"}, "away_team": {"full_name": "Utah Mammoth"}, "venue": "Home", "postseason": False}
+    games = [{"id": 1, "game_date": "2027-01-08", "start_time_utc": "2027-01-09T00:00:00Z", "status_state": "scheduled", "home_score": 0, "away_score": 0} | team]
+    for name in ("2026.json", "2027.json"):
+        (folder / name).write_text(json.dumps(games))
+    (folder / "backup-scores.json").write_text("{}")
+    archive.save("nhl", NOW - DAY)
+    for path in folder.glob("*"):
+        path.unlink()
+
+    answers = {"The Odds API"}
+    monkeypatch.setattr(data, "refresh", lambda season, now, **_: answers)
+    archive.fill_nhl(NOW)
+    assert sorted(p.name for p in folder.glob("*")) == ["2026.json", "2027.json", "backup-scores.json"]
+    assert json.loads(data.COPIES.read_text()).startswith("2027-01-09")
+    answers.add("Puck API")
+    monkeypatch.setattr(data, "use_puck", lambda season: used.append(season))
+    used = []
+    archive.fill_nhl(NOW)
+    assert used == [2027] and not data.COPIES.exists()  # a full replacement needs no warning
+    answers.add("BALLDONTLIE")
+    archive.fill_nhl(NOW)
+    assert used == [2027]
+
+
+def test_trouble_in_the_archive_does_not_stop_the_scores(bucket, monkeypatch, tmp_path):
+    from nocap.nhl import data
+
+    folder = archive.RAW / "nhl"
+    folder.mkdir()
+    for name, value in {"RAW": folder, "BACKUP": folder / "backup-scores.json", "COPIES": tmp_path / "copies.json", "FIRST_SEASON": 2027}.items():
+        monkeypatch.setattr(data, name, value)
+    score = {"start": "2026-12-31T00:00:00Z", "home": "boston-bruins", "away": "utah-mammoth", "home_points": 4, "away_points": 3}
+    team = {"home_team": {"full_name": "Boston Bruins"}, "away_team": {"full_name": "Utah Mammoth"}, "venue": "Home", "postseason": False}
+    games = [{"id": 1, "game_date": "2026-12-30", "start_time_utc": score["start"], "status_state": "scheduled", "home_score": 0, "away_score": 0} | team]
+
+    def dead(*_, **__):
+        raise OSError
+
+    monkeypatch.setattr(data.balldontlie, "fetch_season", lambda *_: games)
+    monkeypatch.setattr(data.puckapi, "games", dead)
+    monkeypatch.setattr(data.oddsapi, "final_scores", lambda league: {"old": score | {"start": "2026-12-24T00:00:00Z"}})
+    archive.fill_nhl(NOW - 6 * DAY)
+    archive.save("nhl", NOW - 6 * DAY)
+
+    for days, broken in enumerate(("saved", "unpack")):  # it cannot list its files, or cannot return one
+        for path in folder.glob("*"):
+            path.unlink()
+        monkeypatch.setattr(data.oddsapi, "final_scores", lambda league: {broken: score})
+        with monkeypatch.context() as patch:
+            patch.setattr(archive, broken, dead)
+            archive.fill_nhl(NOW + days * DAY)
+        assert data.read_schedule(2027)["status"].tolist() == ["final"]  # today's scores still count
+        assert not data.BACKUP.exists()  # a short file must not stand in for the long one
+        archive.save("nhl", NOW + days * DAY)
+    for path in folder.glob("*"):
+        path.unlink()
+    monkeypatch.setattr(data.oddsapi, "final_scores", lambda league: {"new": score})
+    archive.fill_nhl(NOW + 2 * DAY)
+    assert set(data.odds_scores()) == {"old", "saved", "unpack", "new"}  # everything is together again

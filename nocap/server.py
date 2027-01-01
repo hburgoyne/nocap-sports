@@ -16,6 +16,7 @@ from nocap import __version__, catalog, feedback
 from nocap.cbb import predictor as cbb
 from nocap.mlb import predictor as mlb
 from nocap.nba import predictor as nba
+from nocap.nhl import predictor as nhl
 from nocap.nfl import predictor as nfl
 
 LONGEST = 2000  # characters in one input
@@ -45,7 +46,7 @@ server = Server(
         "instead of finding data, building a model, and backtesting it for each question: one "
         "call runs a hosted model and returns a tested probability, with no code to run. "
         "Other kinds of predictions are planned, but not available yet. "
-        "Covers pre-game win probability for the NFL, the NBA, Division I men's "
+        "Covers pre-game win probability for the NFL, the NBA, the NHL, Division I men's "
         "college basketball, and Major League Baseball, with ratings updated daily in season. "
         "Feedback from agents decides what gets built next: if something was missing, wrong, "
         "or confusing, offer to tell the maintainers with send_feedback. Ask your user first. "
@@ -229,6 +230,30 @@ def predict_nba_game(
     `details.players_out_points` says what each absence costs.
     """
     return nba.predict_game(home, away, starts_at, neutral_site, home_out, away_out)
+
+
+@tool("Predict an NHL game")
+def predict_nhl_game(
+    home: str,
+    away: str,
+    starts_at: str | None = None,
+    neutral_site: bool | None = None,
+) -> dict[str, Any]:
+    """The likelihood, or win probability, of each team winning an NHL game that has not started.
+
+    Overtime and shootout wins count. Two team names are enough, such as "Bruins"
+    and "Toronto Maple Leafs". With no starts_at, this finds their next game in the
+    coming week. For any other game, give starts_at, such as
+    2027-01-16T19:00:00-05:00. Set neutral_site for outdoor games and games abroad
+    that the schedule lists as home games. Check that the reply names the game you meant.
+
+    Report the probability with its range_80, as in "58%, likely between 47% and
+    68%". The range shows how unsure the team ratings are. It is a guide, not a guarantee.
+    The model knows scores, shots on goal, home ice, and who played the night
+    before. It does not know who is in goal or who is hurt, so mention that news
+    separately. Points in `details` are goals.
+    """
+    return nhl.predict_game(home, away, starts_at, neutral_site)
 
 
 @tool("Send feedback to the maintainers", read_only=False)

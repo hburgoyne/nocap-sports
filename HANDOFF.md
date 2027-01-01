@@ -6,7 +6,7 @@ Where the project stands and why, for whoever picks it up next. [AGENTS.md](AGEN
 
 ## Where things stand
 
-**Works today:** win probability for the NFL, the NBA, college basketball, and MLB, a tested range around every probability, ratings that update each morning in season, reproducible tests, an MCP server that runs hosted or locally, and a static website in `public/`.
+**Works today:** win probability for the NFL, the NBA, the NHL, college basketball, and MLB, a tested range around every probability, ratings that update each morning in season, reproducible tests, an MCP server that runs hosted or locally, and a static website in `public/`.
 
 **Not built:** accounts. Nothing stores usage: tool calls go to the host's logs, which are kept for about an hour on the current plan.
 
@@ -26,9 +26,9 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 | `nocap/mlb/uncertainty.py` | Measures and tests the range around each probability |
 | `nocap/mlb/daily.py` | Keeps the published ratings current from final scores |
 | `nocap/mlb/predictor.py` | Predicts one game |
-| `nocap/balldontlie.py` | Downloads NBA and MLB scores |
+| `nocap/balldontlie.py` | Downloads NBA, NHL, and MLB scores |
 | `nocap/engine/` | What every league with daily ratings shares: ratings with their uncertainty, predictions, testing, and the live record |
-| `nocap/cbb/`, `nocap/nba/`, `nocap/nfl/` | One league each: `data.py` gets its games, `models.py` holds its settings and card text, `predictor.py` its team names |
+| `nocap/cbb/`, `nocap/nba/`, `nocap/nfl/`, `nocap/nhl/` | One league each: `data.py` gets its games, `models.py` holds its settings and card text, `predictor.py` its team names |
 | `nocap/stats.py`, `scoring.py`, `catalog.py` | Shared by every sport: probability math, test scores, and model files |
 | `.github/workflows/daily.yml` | Each morning in season, for each league: rebuilds the ratings, updates the `ratings` branch, and adds to the `record` branch |
 | `scripts/record.py` | Saves predictions before games and scores them after |
@@ -118,6 +118,23 @@ Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in
 - **Refresh what players are worth about once a month,** while we have a paid NBA plan: run the "NBA player worth" workflow, and commit the file it prints. If the plan lapses, the file still works, but yearly stats give about two thirds of the gain. `BALLDONTLIE_PER_MINUTE` sets the plan's rate. Player stats since 1980 are in the archive.
 - **`missing_inputs` always lists injuries and lineups** for every league but the NFL, because agents pass that field on.
 - **Neutral sites are not in the data.** `nocap/nba/data.py` corrects only the ones we are sure of.
+
+### NHL
+
+- **Ratings learn from a blend of goals and shots on goal,** because a hockey score is mostly luck. `learned` in `nocap/nhl/data.py` makes it, as a `learn` column that the shared engine uses instead of the margin. Everything is in goals, so ratings are published with four decimals.
+- **Three sources feed it** (`refresh` in `nocap/nhl/data.py`). BALLDONTLIE, a paid plan, comes first. Puck API, which is free, fills in results and shots that it is missing, and replaces it if it does not answer. The Odds API adds bare final scores if neither has a result. If the first two both fail, our archived schedule stands in.
+- **The paid plan can lapse.** On 2027-01-01 Puck API had the same 1,344 games, start times, and arenas this season. All 649 final scores matched, and shots differed by one for one team in 12 games. Predictions carry no warning when Puck API takes over. Games keep their ids, so the live record still scores them. Two cautions: both may copy the league's own feed, so an error there reaches both, and Puck API promises no uptime.
+- **Without shots, ratings learn from goals alone,** which cost about 2.6 thousandths of log loss when we hid shots from January on. Predictions say so once that lasts over 36 hours, and the daily job then fails at its end to tell us.
+- **A tied or missing final score is not a result.** The NHL has no ties, so `read_schedule` leaves such a game open until a backup has a real score. This rule is the NHL's alone.
+- **The warning about shots is for outages.** It stops once a later game has shots, even if an old one never gets them.
+- **If the archive is down, the sources are still asked,** and that day's Odds API scores go in a file of their own (`backup-scores-<time>.json`), so they never replace the full list. Every such file is read.
+- **Puck API's box scores and injury reports go to the archive** for later ideas: `2027-puck-boxes-*` holds what each run fetched, and `2027-puck-injuries-*` each day's report.
+- **To practice a failure,** run "League test" with `no-balldontlie` or `no-shots`. To use The Odds API in another league, add it to `SPORTS` and call `backup.fill` in its `read_schedule`.
+- **Starting goalies are left out on purpose.** In a private test, knowing both did not measurably help ([log](experiments/nhl.md)).
+- **Settings were first chosen on another source,** then checked again on this one. The log has the details.
+- **Neutral sites are guessed** from arenas that host three games or fewer all season.
+- **The archive holds box scores, players, and standings too,** which no model uses yet. Those came from BALLDONTLIE, 2001 to 2026-12-31.
+- **"League test" runs any NBA or NHL test on the archive,** for when you have no data key. With `test`, it prints the model files as text to copy back.
 
 ### College basketball
 

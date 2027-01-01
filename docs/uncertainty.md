@@ -88,6 +88,19 @@ These cover 544 win totals.
 
 **The range does not include doubt about the players:** how good a new quarterback is, or whether a listed player will play.
 
+## NHL: every team is well known
+
+Ratings are in goals. Near 50%, ranges reach about 8 points each way.
+
+| How we counted | Set on opening day | Set 10 weeks in |
+|---|---|---|
+| Probabilities treated as exact | held 56% | held 68% |
+| With our uncertainty | held 79% | held 80% |
+
+These cover 404 win totals. We set the width on 2014-2022, where it held 80% of them on average over four dates. On 2023-2026, the same four dates averaged 80% too, from 75% to 84%. We had already seen on all these seasons that wider ranges held too much, so this is not a fully clean test.
+
+**For single games, the range may still be too wide.** Closing odds fell inside it in 132 of 133 games, as in the NFL. That is a small sample, and the odds could share some of our mistakes. It does not include doubt about goalies or injuries.
+
 ## Baseball: ranges depend on the date
 
 - **The date.** From August on, ratings are more wrong about teams, perhaps because of trades at the end of July. A 50% estimate reaches about 9 points each way in April and 10 in August.
