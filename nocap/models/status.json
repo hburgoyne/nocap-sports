@@ -14,6 +14,15 @@
     "status": "baseline",
     "since": "2026-12-26"
   },
+  "cfb-team-ratings": {
+    "status": "primary",
+    "since": "2027-01-01",
+    "reason": "Our first college football model."
+  },
+  "cfb-home-rate": {
+    "status": "baseline",
+    "since": "2027-01-01"
+  },
   "mlb-runs-starters": {
     "status": "primary",
     "since": "2026-12-27",

@@ -22,6 +22,7 @@ from nocap.engine import schedule
 RAW = Path(__file__).resolve().parents[2] / "data" / "raw" / "cfb"
 URL = "https://api.collegefootballdata.com"
 FIRST_SEASON = 2001
+INDEPENDENT = "FBS Independents"
 TOP = "fbs"  # the top division. Who is in it changes from season to season
 
 
@@ -33,11 +34,8 @@ def _get(path, **query):
     for wait in (20, 60, None):  # many calls in a row are refused for a while
         try:
             with urllib.request.urlopen(request, timeout=180) as response:
-                left = response.headers.get("X-CallLimit-Remaining")
-                print(f"TEMP calls left: {left}")
                 return json.load(response)
         except urllib.error.HTTPError as error:
-            print("TEMP", error.code, error.read(300), {k: v for k, v in error.headers.items() if "limit" in k.lower() or "retry" in k.lower()})
             if error.code != 429 or wait is None:
                 raise
             time.sleep(wait)
@@ -82,9 +80,13 @@ def read_schedule(season):
 
 
 def load(seasons):
-    """Finished games, each season's conferences, and no roster facts."""
+    """Finished games, each season's conferences, and no roster facts.
+
+    An independent counts as a conference of its own, because Notre Dame says
+    little about the others.
+    """
     download(seasons)
     schedules = {s: read_schedule(s) for s in seasons}
     games = pd.concat([schedule.finished(schedules[s], s) for s in seasons]).reset_index(drop=True)
-    conferences = {s: {t: about["conference"] for t, about in schedule.teams(schedules[s]).items()} for s in seasons}
+    conferences = {s: {t: t if about["conference"] == INDEPENDENT else about["conference"] for t, about in schedule.teams(schedules[s]).items()} for s in seasons}
     return games, conferences, {}
