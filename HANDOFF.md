@@ -122,7 +122,8 @@ Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in
 ### NHL
 
 - **Ratings learn from a blend of goals and shots on goal,** because a hockey score is mostly luck. `learned` in `nocap/nhl/data.py` makes it, as a `learn` column that the shared engine uses instead of the margin. Everything is in goals, so ratings are published with four decimals.
-- **It needs the paid BALLDONTLIE NHL plan every day in season,** because the free plan has no NHL games. If the plan lapses, the daily NHL job fails, and predictions warn after 40 hours, then grow stale.
+- **It needs the paid BALLDONTLIE NHL plan every day in season,** because the free plan has no NHL games. If the plan lapses, the backup below takes over.
+- **The Odds API fills in scores that BALLDONTLIE is missing** (`nocap/oddsapi.py`), and our archived copy of the schedule stands in if BALLDONTLIE does not answer. The main source's result always wins. Backup games have no shots, so those ratings learn from goals alone, which cost about 2.6 thousandths of log loss when we hid shots from January on. In an outage, or when the backup has covered a game for over 36 hours, predictions say so, and the daily job fails at its end to tell us. The backup reaches back three days, so we keep every score it gives us. To practice, run "League test" with `outage`. To add a league, add its name to `SPORTS` and call `fill` in its `read_schedule`.
 - **Starting goalies are left out on purpose.** In a private test, knowing both did not measurably help ([log](experiments/nhl.md)).
 - **Settings were first chosen on another source,** then checked again on this one. The log has the details.
 - **Neutral sites are guessed** from arenas that host three games or fewer all season.

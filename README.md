@@ -130,7 +130,7 @@ If you use or adapt a model, [tell us how it went](https://github.com/hburgoyne/
 
 College basketball data provided by [CollegeBasketballData.com](https://collegebasketballdata.com/).
 
-NBA, NHL, and in-season baseball results from [BALLDONTLIE](https://www.balldontlie.io/).
+NBA, NHL, and in-season baseball results from [BALLDONTLIE](https://www.balldontlie.io/). Backup NHL scores from [The Odds API](https://the-odds-api.com/).
 
 NFL data from [nflverse](https://github.com/nflverse/nflverse-data), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). We turn it into ratings.
 

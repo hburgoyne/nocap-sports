@@ -63,7 +63,7 @@ def old_inputs(season, now):
     if not late.any() and not COPIES.exists():
         return {}
     known = starts[(games["status"] == "final") & ~games["backup"]]
-    return {"shots on goal": f"{known.max():%Y-%m-%d}" if len(known) else "before this season"}
+    return {"shots on goal": f"{known.max().tz_convert('America/New_York'):%Y-%m-%d}" if len(known) else "before this season"}
 
 
 def download_everything():

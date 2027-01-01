@@ -134,7 +134,7 @@ def freshness(ratings, now):
         warnings.append(f"Our data source may have stopped updating: {games} no result yet, so the ratings may be out of date.")
     if old := ratings.get("old_inputs"):
         listed = ", ".join(f"{name} (last updated {when})" for name, when in old.items())
-        warnings.append(f"Some inputs could not be brought up to date: {listed}. Check recent news about players.")
+        warnings.append(f"Some inputs could not be brought up to date: {listed}. Check recent news.")
     return text, warnings
 
 

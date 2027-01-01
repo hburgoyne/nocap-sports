@@ -42,6 +42,14 @@ We keep a private copy of every file our models have read ([why](../HANDOFF.md#t
 - **Limits:** the free plan has 500 credits a month, and a list costs two
 - **Derived files:** `nba-ratings.json` on the `ratings` branch
 
+### The Odds API
+
+- **Contents:** final scores from the last three days. It sells betting odds too, which we do not read
+- **Terms:** commercial use, storage, and model training are allowed. Passing the data on as a data product or feed is not ([terms](https://the-odds-api.com/terms-and-conditions.html), read 2026-12-31)
+- **Used for:** NHL scores, when BALLDONTLIE has no result for a game that is over
+- **Limits:** the free plan has 500 credits a month, and a daily call costs two. It has no shots on goal
+- **Derived files:** `nhl-ratings.json` on the `ratings` branch
+
 ### Realtime Sports API
 
 - **Contents:** the current NBA injury list, with notes

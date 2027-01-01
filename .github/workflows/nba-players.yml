@@ -53,5 +53,26 @@ jobs:
           BALLDONTLIE_API_KEY: ${{ inputs.what == 'ratings' && secrets.BALLDONTLIE_API_KEY || 'none' }}
           BALLDONTLIE_PER_MINUTE: 50
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+      # Hide three days of results, so that the backup has something to do.
+      - if: inputs.league == 'nhl' && inputs.what == 'outage'
+        run: |
+          python - <<'EOF'
+          import json
+          from datetime import datetime, timedelta, timezone
+          from nocap.catalog import current_season
+          from nocap.nhl import data
+          now = datetime.now(timezone.utc)
+          season = current_season("nhl", now)
+          before, path = data.read_schedule(season).set_index("id"), data.RAW / f"{season}.json"
+          games, since, hidden = json.loads(path.read_text()), (now - timedelta(days=3)).isoformat(), []
+          for game in games:
+              if game["start_time_utc"] > since and game["status_state"] == "final":
+                  hidden.append(game["id"])
+                  game |= {"status_state": "scheduled", "home_score": 0, "away_score": 0}
+          path.write_text(json.dumps(games))
+          after = data.read_schedule(season).set_index("id")
+          same = (after.loc[hidden, ["homePoints", "awayPoints"]] == before.loc[hidden, ["homePoints", "awayPoints"]]).all(axis=1)
+          print(f"Hid {len(hidden)} results. The backup filled {after.loc[hidden, 'backup'].sum()}, {same.sum()} with the same score.")
+          EOF
       - if: inputs.what == 'ratings' || inputs.what == 'outage'
         run: python scripts/league.py "$LEAGUE" --ratings ratings/ && cat ratings/*.json
