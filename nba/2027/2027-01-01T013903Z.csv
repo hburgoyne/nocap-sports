@@ -1,0 +1,4 @@
+saved_at,game_id,starts_at,home,away,neutral_site,model,version,home_win_probability,low_80,high_80,results_through
+2027-01-01T01:39:03+00:00,21718406,2027-01-01T02:00:00.000Z,phoenix-suns,new-york-knicks,False,nba-home-rate,0.2.0,0.55544,,,2026-12-30
+2027-01-01T01:39:03+00:00,21718406,2027-01-01T02:00:00.000Z,phoenix-suns,new-york-knicks,False,nba-team-ratings,0.2.0,0.43056,0.31098,0.55883,2026-12-30
+2027-01-01T01:39:03+00:00,21718406,2027-01-01T02:00:00.000Z,phoenix-suns,new-york-knicks,False,nba-team-ratings,0.1.0,0.44833,0.32665,0.57653,2026-12-30
