@@ -1,0 +1,4 @@
+saved_at,game_id,starts_at,home,away,neutral_site,home_id,away_id,model,version,home_win_probability,low_80,high_80,results_through
+2027-01-01T21:39:08+00:00,21718407,2027-01-01T22:00:00.000Z,washington-wizards,san-antonio-spurs,False,30,27,nba-home-rate,0.2.0,0.55544,,,2026-12-31
+2027-01-01T21:39:08+00:00,21718407,2027-01-01T22:00:00.000Z,washington-wizards,san-antonio-spurs,False,30,27,nba-team-ratings,0.2.0,0.18976,0.12367,0.27989,2026-12-31
+2027-01-01T21:39:08+00:00,21718407,2027-01-01T22:00:00.000Z,washington-wizards,san-antonio-spurs,False,30,27,nba-team-ratings,0.1.0,0.17559,0.11374,0.26116,2026-12-31
