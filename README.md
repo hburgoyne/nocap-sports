@@ -33,6 +33,13 @@ Predictions saved before each game, and scored after it.
 | `nfl-injury-ratings` | 0.1.0 | primary | No Cap | 1 | 0.2482 | 100.0% |
 | `nfl-team-ratings` | 0.1.0 | baseline | No Cap | 1 | 0.3666 | 100.0% |
 
+## NHL, 2026-27
+
+**0 games scored, 0 missed.** **Too few to judge a model by.** We will call it evidence at 1,000. Updated 2027-01-01. Details: [nhl/summary.json](nhl/summary.json).
+
+| Model | Version | Status | Author | Games | Log loss | Accuracy |
+|---|---|---|---|---|---|---|
+
 Lower log loss is better, and it is the main measure. Compare models only on the same games: each `summary.json` has the baseline's score on each model's games, and the margin of error once there are 10 days of games. A few hundred games can still mislead.
 
 ## Rules
@@ -48,4 +55,4 @@ Lower log loss is better, and it is the main measure. Compare models only on the
 - NBA version 0.2.0 counts who is out, by our injury list that day. Version 0.1.0 does not, and runs beside it to show what that is worth.
 - Baseball predictions are saved without the starting pitchers, because we have no source that names them in time.
 
-Code: [nocap-sports](https://github.com/hburgoyne/nocap-sports). Data provided by CollegeBasketballData.com. NBA results from BALLDONTLIE. NFL data from nflverse, CC BY 4.0.
+Code: [nocap-sports](https://github.com/hburgoyne/nocap-sports). Data provided by CollegeBasketballData.com. NBA results from BALLDONTLIE. NFL data from nflverse, CC BY 4.0. NHL results from BALLDONTLIE and Puck API.
