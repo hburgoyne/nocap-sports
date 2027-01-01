@@ -92,37 +92,31 @@ jobs:
               if isinstance(x,dict): return {k:shape(v,d+1) for k,v in x.items()}
               if isinstance(x,list): return [len(x),shape(x[0],d+1)] if x else []
               return type(x).__name__
-          rows=[]; off=0
-          while off is not None:
-              d=ask("get_games",season="20262027",limit=500,offset=off)["data"]; rows+=d["games"]; off=d["next_offset"]
-          for k in("gameState","gameType","endedIn"): print("COUNT",k,collections.Counter(r.get(k) for r in rows))
-          print("COUNT names",sorted({r["homeTeamName"] for r in rows}))
-          import pandas as pd
+          import time, datetime
+          from nocap import puckapi
           from nocap.nhl import data
-          from nocap.catalog import slug
-          b=data.read_schedule(2027)
-          p=pd.DataFrame(rows); p=p[p.gameType=="regular"]
-          fix=lambda n: slug(data.MOVED.get(n,n))
-          p["k"]=p.homeTeamName.map(fix)+"|"+p.awayTeamName.map(fix)+"|"+p.gameDate.str[:10]
-          east=pd.to_datetime(b.startDate,utc=True).dt.tz_convert("America/New_York")
-          b["k"]=b.homeTeam.map(slug)+"|"+b.awayTeam.map(slug)+"|"+east.dt.strftime("%Y-%m-%d")
-          print("SIZES",len(p),len(b),b.status.value_counts().to_dict(),b.seasonType.value_counts().to_dict())
-          m=p.merge(b,on="k",how="outer",indicator=True)
-          print("MERGE",m._merge.value_counts().to_dict()); print("UNMATCHED",m[m._merge!="both"][["k","gameState","status"]].head(12).to_dict("records"))
-          both=m[m._merge=="both"]
-          print("STATES",both.groupby(["gameState","status"]).size().to_dict())
-          print("STARTS same",(pd.to_datetime(both.startTime,utc=True)==pd.to_datetime(both.startDate,utc=True)).mean(), "venue same",(both.venue_x==both.venue_y).mean())
-          f=both[(both.status=="final")&both.homeScore.notna()]
-          print("SCORES",len(f),((f.homeScore==f.homePoints)&(f.awayScore==f.awayPoints)).sum(), "pts type",type(f.homeScore.iloc[0]).__name__)
-          ids=f.id_x.tolist(); 
-          d=ask("get_game_detail",game_id=ids[0])
-          print("ONE",json.dumps(shape(d))[:7000])
-          d=ask("get_game_detail",game_ids=ids[-7:])
-          print("MULTI",json.dumps(shape(d))[:3500])
-          json.dump(d,open("/tmp/d.json","w"))
-          t=d["data"]["games"][0]
-          print("GOALIESTART",[ (x.get("goalie_starts") or {}).get("confirmed") for x in d["data"]["games"]])
+          t=time.time()
+          rows=puckapi.games(season="20262027")
+          raw=json.loads((data.RAW/"2027.json").read_text())
+          bdl={puckapi.key(g):g for g in raw}
+          over=[r for r in rows if puckapi.STATES.get(r["gameState"])=="final"]
+          print("KEYS",len(bdl),sum(puckapi.key(puckapi.same_shape(r,None)) in bdl for r in rows),"bdl states",collections.Counter(g["status_state"] for g in raw))
+          box=puckapi.box_scores([r["id"] for r in over])
+          print("BOX",len(over),len(box),round(time.time()-t),"s",len(json.dumps(box))//1000,"KB")
+          c=collections.Counter(); diffs=[]; hours=collections.Counter(); lag=[]
+          for r in over:
+              b=box.get(r["id"]); 
+              if not b: c["nobox"]+=1; continue
+              T=b["box_score"]["teams"]; s=(T["home"]["shots"],T["away"]["shots"]); m=puckapi.same_shape(r,s); o=bdl[puckapi.key(m)]
+              for k in("home_score","away_score","home_sog","away_sog","period","venue","postseason"): c[k,m[k]==o.get(k)]+=1
+              if (m["home_sog"],m["away_sog"])!=(o["home_sog"],o["away_sog"]): diffs.append(abs((m["home_sog"]-m["away_sog"])-((o["home_sog"] or 0)-(o["away_sog"] or 0))))
+              g=b.get("goalie_starts")
+              if g: lag.append(round((datetime.datetime.fromisoformat(g["createdAt"].replace("Z","+00:00"))-datetime.datetime.fromisoformat(r["startTime"].replace("Z","+00:00"))).total_seconds()/3600,1))
+              else: c["nogoalie"]+=1
+          print("AGREE",dict(c)); print("SHOTDIFF",collections.Counter(diffs)); print("LAG last 25 hours after start",lag[:25] , "first",lag[-5:])
+          print("PERIODS",collections.Counter((r["endedIn"],bdl[puckapi.key(puckapi.same_shape(r,None))].get("period")) for r in over))
+          j=puckapi.injuries(); print("INJ",json.dumps(shape(j))[:900])
           EOF
-          python /tmp/probe.py
+          PYTHONPATH=. python /tmp/probe.py
         env:
           PUCK_API_KEY: ${{ secrets.PUCK_API_KEY }}
