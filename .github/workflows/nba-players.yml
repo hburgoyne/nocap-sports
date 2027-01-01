@@ -80,10 +80,6 @@ jobs:
         run: rm data/raw/cfb/* && python scripts/archive.py fill cfb
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-      - if: inputs.league == 'cfb' # temporary
-        run: python scripts/archive.py restore cfb --as-of 2027-01-01T23:33Z --to "$RUNNER_TEMP/then"
-        env:
-          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       - if: inputs.what == 'ratings' || startsWith(inputs.what, 'no-')
         run: python scripts/league.py "$LEAGUE" --ratings ratings/ && cat ratings/*.json
         env:
