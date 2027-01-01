@@ -134,11 +134,14 @@ def fetch(league):
     import odds
     from nocap.cbb import data as cbb
     from nocap.mlb import data as mlb
+    from nocap.nhl import data as nhl
 
     if league == "mlb":
         mlb.download()
     if league in odds.STUDY_FILES:
         odds.closing_file(league)
+    if league == "nhl":
+        nhl.download_everything()
     if league == "cbb":  # about 65 calls of the 1,000 a month
         for season in range(2019, 2027):
             odds.lines_file(season)

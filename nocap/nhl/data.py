@@ -4,15 +4,19 @@ Data from BALLDONTLIE. See nocap/balldontlie.py for its terms. NHL games need a 
 """
 
 import json
+import os
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
 
 from nocap import balldontlie
+from nocap.catalog import current_season
 from nocap.engine import schedule
 
 RAW = Path(__file__).resolve().parents[2] / "data" / "raw" / "nhl"
 FIRST_SEASON = 2010  # seasons are named for the year they end
+EARLIEST = 2001  # the first season we ask the source for
 # A team that moved or changed its name keeps one history, under today's name.
 MOVED = {
     "Atlanta Thrashers": "Winnipeg Jets", "Phoenix Coyotes": "Utah Mammoth", "Arizona Coyotes": "Utah Mammoth",
@@ -29,6 +33,33 @@ def download(seasons):
         path = RAW / f"{season}.json"
         if not path.exists():
             path.write_text(json.dumps(balldontlie.fetch_season("nhl/v1/games", season - 1)))
+
+
+def download_everything():
+    """Every season of games the source has, then its players, standings, and box scores, which take hours.
+
+    Our model reads only the games. The rest is kept for later ideas, while we have the plan.
+    """
+    RAW.mkdir(parents=True, exist_ok=True)
+
+    def keep(name, path, query=()):
+        file = RAW / name
+        if not file.exists() and (rows := balldontlie.fetch_all(path, query)):
+            file.write_text(json.dumps(rows))
+            print(f"{name}: {len(rows):,} rows", flush=True)
+
+    seasons = range(EARLIEST, current_season("nhl", datetime.now(timezone.utc)) + 1)
+    for season in seasons:
+        keep(f"{season}.json", "nhl/v1/games", {"seasons[]": season - 1})
+    if os.environ.get("GAMES_ONLY") == "true":
+        return
+    keep("teams.json", "nhl/v1/teams")
+    keep("players.json", "nhl/v1/players")
+    for season in seasons:
+        keep(f"{season}-standings.json", "nhl/v1/standings", {"season": season - 1})
+    for season in reversed(seasons):
+        if (RAW / f"{season}.json").exists():
+            keep(f"{season}-box-scores.json", "nhl/v1/box_scores", {"season": season - 1})
 
 
 def read_schedule(season):

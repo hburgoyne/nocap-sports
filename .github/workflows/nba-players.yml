@@ -1,9 +1,17 @@
-name: NBA player test
+name: League test
 
-# Runs by hand, on the player stats in our archive, so it needs no data plan.
+# Runs by hand, on the private data in our archive, so it needs no data plan. Prints
+# totals and what we publish, never raw data. The NBA's ideas need its player stats.
 on:
   workflow_dispatch:
     inputs:
+      league:
+        type: choice
+        options: [nba, nhl]
+      what:
+        type: choice
+        description: Try ideas, run the full test and print the files it writes, or compare with betting odds
+        options: [ideas, test, odds]
       ideas:
         description: Ideas in experiments/run.py whose names start with these words
         default: players stale out
@@ -15,6 +23,8 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      LEAGUE: ${{ inputs.league }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -23,9 +33,16 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -e ".[dev]"
-      - run: python scripts/archive.py restore nba
+      - run: python scripts/archive.py restore "$LEAGUE"
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-      - run: python experiments/run.py nba $IDEAS
+      - if: inputs.what == 'ideas'
+        run: python experiments/run.py "$LEAGUE" $IDEAS
         env:
           IDEAS: ${{ inputs.ideas }}
+      - if: inputs.what == 'test'
+        run: |
+          python scripts/league.py "$LEAGUE"
+          git add -N nocap/models && git diff --binary nocap/models | gzip -9 | base64 -w 200 | sed 's/^/FILES /'
+      - if: inputs.what == 'odds'
+        run: python scripts/odds.py "$LEAGUE"
