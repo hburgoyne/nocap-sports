@@ -67,6 +67,8 @@ def download(now, names):
     for source, read in SOURCES.items():
         try:
             if rows := read(now.astimezone(EASTERN).date(), names):
+                # The archive keeps every source's latest list, so note which one counted.
+                _save("injuries-used.json", {"source": source, "checked": now.isoformat(timespec="seconds")})
                 return rows, source
             print(f"::warning::{source} has an empty injury list.")
         except Exception as error:  # try the next one. Name the kind of error only, because this log is public

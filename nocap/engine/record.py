@@ -10,6 +10,7 @@ from datetime import timedelta
 import numpy as np
 import pandas as pd
 
+from nocap.engine import schedule as games
 from nocap.engine.predictor import estimate
 from nocap.catalog import MODELS_DIR, get_card, list_models, load, season_name, slug
 from nocap.scoring import calibration, compare, score
@@ -62,6 +63,7 @@ def predict_upcoming(schedule, ratings, baseline, now, contributed=(), estimate=
             rows.append({
                 "saved_at": now.isoformat(timespec="seconds"), "game_id": game["id"],
                 "starts_at": game["startDate"], "home": home, "away": away, "neutral_site": neutral,
+                "home_id": game.get("homeTeamId"), "away_id": game.get("awayTeamId"),
                 "model": model, "version": version,
                 "home_win_probability": p, "low_80": low, "high_80": high,
                 "results_through": through,
@@ -70,23 +72,41 @@ def predict_upcoming(schedule, ratings, baseline, now, contributed=(), estimate=
 
 
 def settle(saved, schedule):
-    """Match finished games to the prediction that counts. Returns those rows and how many games were missed."""
-    done = schedule[(schedule["status"] == "final") & (schedule["homePoints"] != schedule["awayPoints"])]
-    home_won = done["homePoints"] > done["awayPoints"]
+    """Match finished games to the prediction that counts. Returns those rows and how many games were missed.
+
+    A source can give a game's id to another matchup, so a prediction counts only for the two teams it names.
+    """
+    done = schedule[games.decided(schedule)]
     done = pd.DataFrame({
         "game_id": done["id"],
         "started": pd.to_datetime(done["startDate"], utc=True),
-        "winner": np.where(home_won, done["homeTeam"], done["awayTeam"]),
+        "home_won": done["homePoints"] > done["awayPoints"],
+        **{f"{side}_{what}": value for side in ("home", "away") for what, value in {
+            "played": done[f"{side}Team"].map(slug), "played_id": done.get(f"{side}TeamId")}.items()},
     })
     saved = saved.assign(saved_at=pd.to_datetime(saved["saved_at"], utc=True))
     done = done[done["started"] >= saved["saved_at"].min() + LEAD]
     counts = saved.merge(done, on="game_id")
+    as_listed = _same(counts, "home", "home") & _same(counts, "away", "away")
+    swapped = _same(counts, "home", "away") & _same(counts, "away", "home")  # the source sometimes does this at neutral sites
+    counts["home_win"] = (counts["home_won"] == as_listed).astype(int)
+    counts = counts[as_listed | swapped]
     counts = counts[counts["saved_at"] + LEAD <= counts["started"]].sort_values("saved_at")
     counts = counts.drop_duplicates(["game_id", "model", "version"], keep="last")
-    # By name, because the source sometimes swaps home and away at neutral sites.
-    counts["home_win"] = (counts["winner"].map(slug) == counts["home"]).astype(int)
     counts["date"] = counts["started"].dt.tz_convert("America/New_York").dt.date
     return counts, len(done) - counts["game_id"].nunique()
+
+
+def _same(counts, ours, theirs):
+    """Whether the team we saved on one side is the team that played on the other. By id, or by name for rows saved before we kept ids."""
+    saved, played = (counts[name].map(_text) if name in counts else pd.Series("", counts.index)
+                     for name in (f"{ours}_id", f"{theirs}_played_id"))
+    return (saved == played).where((saved != "") & (played != ""), counts[ours] == counts[f"{theirs}_played"])
+
+
+def _text(team):
+    """A team's id as text. Numbers turn into decimals when some rows have none."""
+    return "" if pd.isna(team) else str(int(team)) if isinstance(team, float) else str(team)
 
 
 def summarize(saved, schedule, baseline, now):
@@ -136,6 +156,7 @@ def page(summaries):
         "- Saved predictions are never edited. Each `.csv` file is one run, and this branch's history shows when it was added.",
         "- For each game, the last prediction saved at least 15 minutes before the start counts.",
         "- A game with no prediction in time counts as missed. It is never filled in later.",
+        "- A prediction counts only for the two teams it names. If the source changes the matchup, the game counts as missed unless we predicted the new one in time.",
         "- A changed model gets a new version number and its own row.",
         "- [How models become primary, and when they retire](https://github.com/hburgoyne/nocap-sports/blob/main/docs/model-status.md).",
         "- With many models, one will look best by luck. Check the margin of error before you believe a ranking.",

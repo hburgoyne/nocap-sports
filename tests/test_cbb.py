@@ -290,7 +290,7 @@ def test_old_ratings_are_flagged_and_a_break_in_the_schedule_is_not():
 
 def test_notices_a_source_that_stops_adding_results():
     def games(*rows):
-        return pd.DataFrame(rows, columns=["startDate", "status"])
+        return pd.DataFrame(rows, columns=["startDate", "status"]).assign(homePoints=80, awayPoints=70)
 
     old, late, tonight = "2026-12-22T20:00:00Z", "2026-12-24T20:00:00Z", "2026-12-25T23:00:00Z"
     assert schedule.missing_results(games((old, "final"), (late, "scheduled"), (late, "in_progress"), (tonight, "scheduled")), NOW) == 2

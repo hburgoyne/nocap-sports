@@ -12,6 +12,7 @@ import pandas as pd
 from nocap.catalog import slug
 
 PROBLEMS = Path("problems.txt")
+CALLED_OFF = ["postponed", "canceled", "cancelled"]
 
 
 def upcoming(games, now, days=7):
@@ -28,6 +29,18 @@ def upcoming(games, now, days=7):
     ]
 
 
+def scored(games):
+    """Which games have a real score for both teams. A source can call a game final before it has one."""
+    points = games[["homePoints", "awayPoints"]].apply(pd.to_numeric, errors="coerce")
+    return ((points >= 0) & (points % 1 == 0)).all(axis=1)
+
+
+def decided(games):
+    """Which games are over and have a winner."""
+    # A tie is an error in basketball data, and too rare in the NFL to be worth handling.
+    return (games["status"] == "final") & scored(games) & (games["homePoints"] != games["awayPoints"])
+
+
 def missing_results(games, now):
     """How many games should be over but have no result, counting from the last result the source gave.
 
@@ -36,10 +49,13 @@ def missing_results(games, now):
     results show that the source is still working.
     """
     starts = pd.to_datetime(games["startDate"], utc=True)
-    called_off = games["status"].isin(["postponed", "canceled", "cancelled"])
-    last = starts[(games["status"] == "final") & (starts <= now)].max()
+    called_off = games["status"].isin(CALLED_OFF)
+    over = (games["status"] == "final") & scored(games)
+    if unscored := ((games["status"] == "final") & ~over).sum():
+        print(f"::warning::{unscored} finished games have no usable score, so they are left out until they do.")
+    last = starts[over & (starts <= now)].max()
     due = starts.between(now - pd.Timedelta(days=7), now - pd.Timedelta(hours=12))
-    return int((due & (games["status"] != "final") & ~called_off & ~(starts <= last)).sum())
+    return int((due & ~over & ~called_off & ~(starts <= last)).sum())
 
 
 def report(ratings):
@@ -79,8 +95,7 @@ def describe(games, season):
 
 def finished(games, season):
     """One row per finished game, in date order."""
-    # A tie is an error in basketball data, and too rare in the NFL to be worth handling.
-    games = games[(games["status"] == "final") & (games["homePoints"] != games["awayPoints"])]
+    games = games[decided(games)]
     table = describe(games, season)
     table["home_points"] = games["homePoints"].astype(int)
     table["away_points"] = games["awayPoints"].astype(int)

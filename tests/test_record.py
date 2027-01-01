@@ -69,6 +69,35 @@ def test_result_follows_the_team_if_home_and_away_are_swapped():
     assert counts["home_win"].tolist() == [1, 1]
 
 
+def test_a_prediction_counts_only_for_the_teams_it_names():
+    first = save([game(1, 5)])
+    changed = pd.DataFrame([game(1, 5, "final", (80, 70), ("Duke", "Syracuse"))])
+    counts, missed = record.settle(first, changed)
+    assert counts.empty and missed == 1
+    # The matchup changed back after a later forecast for other teams, so the earlier one is the last that fits.
+    other = first.assign(away="syracuse", saved_at=(NOW + timedelta(hours=1)).isoformat())
+    counts, missed = record.settle(pd.concat([first, other]), pd.DataFrame([game(1, 5, "final", (80, 70))]))
+    assert set(counts["saved_at"]) == {pd.Timestamp(NOW)} and missed == 0
+
+
+def test_a_renamed_team_is_still_known_by_its_id():
+    ids = {"homeTeamId": 7, "awayTeamId": 9}
+    new = save([game(1, 5) | ids])
+    old = save([game(2, 6)]).drop(columns=["home_id", "away_id"])  # saved before we kept ids, which turns the rest into decimals
+    results = [game(1, 5, "final", (60, 90), ("Duke", "Miami University")) | ids, game(2, 6, "final", (80, 70)) | ids]
+    counts, missed = record.settle(pd.concat([new, old]), pd.DataFrame(results))
+    assert counts.groupby("game_id")["home_win"].first().to_dict() == {1: 0, 2: 1} and missed == 0
+    swapped = pd.DataFrame([game(1, 5, "final", (60, 90), ("Miami University", "Duke")) | {"homeTeamId": 9, "awayTeamId": 7}])
+    assert record.settle(new, swapped)[0]["home_win"].tolist() == [1, 1]
+
+
+@pytest.mark.parametrize("points", [(float("nan"), 2), (70, None), (-1, 2), (70.5, 2)])
+def test_a_final_without_a_real_score_waits(points):
+    results = pd.DataFrame([game(1, 5, "final", points), game(2, 6, "final", (70, 0))])
+    counts, missed = record.settle(save([game(1, 5), game(2, 6)]), results)
+    assert set(counts["game_id"]) == {2} and missed == 0
+
+
 def test_new_version_is_scored_beside_the_baseline_on_the_same_games():
     old, new = save([game(1, 5)]), save([game(2, 30)], NOW + timedelta(hours=10))
     new.loc[new["model"] == "cbb-team-ratings", "version"] = "9.9.9"

@@ -43,17 +43,21 @@ jobs:
       # The record comes first, because it has a deadline. The daily job may have added to it meanwhile.
       - run: |
           cd record && git add .
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -qm "Pregame record (nba), $(date -u +%FT%H:%MZ)"
-          for try in 1 2 3; do git push -q "$REMOTE" record && break; git pull -q --rebase "$REMOTE" record; done
-          git fetch -q "$REMOTE" record && git merge-base --is-ancestor HEAD FETCH_HEAD
+          if ! git diff --cached --quiet; then
+            git commit -qm "Pregame record (nba), $(date -u +%FT%H:%MZ)"
+            for try in 1 2 3; do git push -q "$REMOTE" record && break; git pull -q --rebase "$REMOTE" record; done
+            git fetch -q "$REMOTE" record && git merge-base --is-ancestor HEAD FETCH_HEAD
+          fi
           # If the daily job published new ratings meanwhile, they win.
-          cd ../ratings && old=$(git rev-parse HEAD) && git add . && git commit -q --amend -m "Pregame injuries"
+          cd ../ratings && old=$(git rev-parse HEAD) && git add .
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -q --amend -m "Pregame injuries"
           git push -q --force-with-lease=ratings:"$old" "$REMOTE" HEAD:ratings || echo "Newer ratings are already out."
         env:
           REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
-      - if: hashFiles('data/raw/nba/games-today.json') != ''
-        run: if [ -f data/raw/nba/lineups-today.json ] || [ -f data/raw/nba/injuries-today.json ]; then python scripts/archive.py save nba; fi
+      # Whichever source answered. A run with no game about to start has none of these.
+      - if: hashFiles('data/raw/nba/injuries-*.json', 'data/raw/nba/lineups-today.json') != ''
+        run: python scripts/archive.py save nba
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         continue-on-error: true

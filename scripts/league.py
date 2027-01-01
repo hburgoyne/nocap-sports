@@ -62,14 +62,16 @@ def publish_ratings(league, folder):
         if not runs_on(model, now.date()):
             continue
         _, ratings = backtest.rate(*history, settings)
-        if ratings.season != season:
-            return print("No games have been played this season yet.")
+        if opening := ratings.season != season:  # no results yet, so carry last season's ratings into this one
+            ratings.start_season(season, history[1][season], history[2].get(season, {}))
         (folder / f"{model}.json").write_text(json.dumps({
             "credit": about.CREDIT,
             "model": model,
             "season": season,
             "updated_at": now.isoformat(timespec="seconds"),
             "results_through": through,
+            # The summer is already in the uncertainty, which grows again from the first game.
+            **({"uncertain_from": first_day(listed)} if opening else {}),
             **checks,
             "upcoming": upcoming,
             "teams": [{"id": slug(names[t]["name"]), **names[t], "rating": round(float(ratings.rating[i]), digits),
@@ -81,6 +83,12 @@ def publish_ratings(league, folder):
             "covariance": [[round(float(v), digits) for v in row[: i + 1]] for i, row in enumerate(ratings.spread)],
         }, separators=(",", ":")))
     print(f"Ratings for {len(names)} teams through {through}.")
+
+
+def first_day(listed):
+    """The day this season's first game is played, in Eastern time."""
+    playing = listed[~listed["status"].isin(schedule.CALLED_OFF)]
+    return iso(int(schedule.describe(playing, None)["date"].min()))
 
 
 def nba_players_out(games, names, now):

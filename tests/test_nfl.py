@@ -113,6 +113,19 @@ def test_news_uses_only_what_came_before(season):
     assert Players(table, [2020]).history(games).equals(news)
 
 
+def test_a_team_keeps_its_reserve_list_in_its_week_off(season):
+    table, tables, games = season
+    tables["injuries"][1].clear()
+    tables["rosters"][1].extend([[2, "A", "tackle", "TackA", "RES"], [3, "B", "bad", "QbB", "ACT"]])
+    players = Players(table, [2020])
+    players.history(games.iloc[:2])
+    assert players.today("A", 2020, 3, {})["missing"] == ["Big Tackle"]
+    tables["rosters"][1].append([3, "A", "tackle", "TackA", "ACT"])  # his team's next list has him back
+    players = Players(table, [2020])
+    players.history(games.iloc[:2])
+    assert players.today("A", 2020, 3, {})["missing"] == []
+
+
 def test_ratings_learn_without_the_news(season):
     _, _, games = season
     news = games.assign(home_news=7.0, away_news=0.0)
@@ -158,13 +171,15 @@ def test_one_failed_download_does_not_stop_the_others(monkeypatch, tmp_path):
 
 
 def test_names_inputs_that_are_behind(monkeypatch, tmp_path):
-    listed = pd.DataFrame({"startDate": ["2026-12-20T18:00:00Z", "2026-12-27T18:00:00Z"], "week": [15, 16]})
+    listed = pd.DataFrame({"startDate": ["2026-12-20T18:00:00Z", "2026-12-27T18:00:00Z"], "week": [15, 16], "homeTeamId": ["BUF", "KC"], "awayTeamId": ["LA", "NE"]})
     monkeypatch.setattr(data, "read_schedule", lambda season: listed)
     monkeypatch.setattr(data, "RAW", tmp_path)
     monkeypatch.setattr(data, "COPIES", tmp_path / "copies.json")
     for name in data.FILES:
-        pd.DataFrame({"week": [15, 16]}).to_csv(tmp_path / f"{name}-2026.csv")
+        pd.DataFrame({"week": [15, 16, 15], "team": ["KC", "KC", "BUF"]}).to_csv(tmp_path / f"{name}-2026.csv")
     pd.DataFrame({"dt": ["2026-12-27T12:00:00Z"]}).to_csv(tmp_path / "depth-2026.csv")
+    assert data.old_inputs(2026, NOW) == {"reserve list of the Los Angeles Rams": "before this season"}  # Buffalo had week 16 off
+    pd.DataFrame({"week": [16, 15, 16], "team": ["KC", "BUF", "LA"]}).to_csv(tmp_path / "rosters-2026.csv")
     assert data.old_inputs(2026, NOW) == {}
 
     pd.DataFrame({"week": [14]}).to_csv(tmp_path / "injuries-2026.csv")
