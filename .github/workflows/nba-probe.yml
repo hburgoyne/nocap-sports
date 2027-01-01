@@ -1,0 +1,52 @@
+name: NBA injury list probe
+on:
+  push:
+    branches: [claude/project-thread-yy4zjm]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install -q -e ".[dev]"
+      - run: |
+          sh scripts/get_branch.sh ratings ratings
+          mkdir record
+        env:
+          REMOTE: https://github.com/${{ github.repository }}
+      - run: |
+          cat > /tmp/p.py <<'P'
+          import collections, glob, json, sys
+          from datetime import datetime, timedelta, timezone
+          sys.path.insert(0, "scripts")
+          import pregame, pandas as pd
+          from nocap.nba import data
+          print("NOW", datetime.now(timezone.utc))
+          pregame.main("ratings", "record")
+          pregame.LAST = timedelta(hours=6)
+          pregame.main("ratings", "record")
+          g = json.load(open(data.RAW / "games-today.json"))
+          print("GAMES", sorted((x["datetime"], x["status_state"]) for x in g))
+          L = json.load(open(data.RAW / "lineups-today.json"))
+          print("LINEUPS", sorted((x["starts_at"], t["lineup_status"], len(t["starters"]), len(t["inactive"]), max(str(s.get("confirmed_at")) for s in t["starters"])) for x in L["games"] for t in x["teams"]))
+          r = json.load(open("ratings/nba-ratings.json"))
+          out = [p for t in r["teams"] for p in t.get("out", ())]
+          print("OUT", r.get("injuries_checked"), len(out), "sure", sum(p["sure"] for p in out), "counted", sum(p["sure"] and p["missed"] < 10 for p in out))
+          t = pd.concat(map(pd.read_csv, glob.glob("record/nba/*/*.csv")))
+          t = t[t.model == "nba-team-ratings"].pivot(index=["starts_at", "game_id"], columns="version", values="home_win_probability")
+          print("MOVED", (t["0.2.0"] - t["0.1.0"]).round(3).tolist())
+          P
+          python /tmp/p.py
+        env:
+          BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+          DUNK_API_KEY: ${{ secrets.DUNK_API_KEY }}
+          REALTIMESPORTS_API_KEY: ${{ secrets.REALTIMESPORTS_API_KEY }}
