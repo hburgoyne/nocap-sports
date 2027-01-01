@@ -1,37 +1,29 @@
 name: Health check
+
+# The other jobs report their own failures. This notices one that never ran.
 on:
+  schedule:
+    - cron: "19 21 * * *"
   workflow_dispatch:
-permissions: {}
+
+permissions:
+  contents: read
+
 jobs:
-  measure:
+  check:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -q -e ".[dev]"
       - run: |
-          cat > m.py <<'E'
-          import http.client, json, statistics, sys, time
-          from concurrent.futures import ThreadPoolExecutor
-          HEAD = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream"}
-          CARD = ("tools/call", {"name": "get_model_card", "arguments": {"model": "nba-home-rate"}})
-          def ask(c, method, params={}):
-              t = time.monotonic()
-              c.request("POST", "/mcp", json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}), HEAD)
-              r = c.getresponse(); body = r.read()
-              assert r.status == 200, r.status
-              return (time.monotonic() - t) * 1000, body
-          def new(): return http.client.HTTPSConnection("nocap.tools", timeout=30)
-          def show(name, ms):
-              ms = sorted(ms); print(f"RESULT {name}: n={len(ms)} median={statistics.median(ms):.0f} p95={ms[max(0, -(-95*len(ms)//100)-1)]:.0f} max={ms[-1]:.0f} ms", flush=True)
-          c = new()
-          print("RESULT start", time.strftime("%H:%M:%S", time.gmtime()))
-          show("first call", [ask(c, *CARD)[0]])
-          card, plain = [], []
-          for _ in range(20):
-              plain.append(ask(c, "tools/list")[0]); card.append(ask(c, *CARD)[0])
-          show("20 in a row, not counted (tools/list)", plain); show("20 in a row, counted", card)
-          with ThreadPoolExecutor(10) as pool: show("10 at once, counted", pool.map(lambda _: ask(new(), *CARD)[0], range(10)))
-          ms, body = ask(c, "tools/call", {"name": "list_models", "arguments": {"sport": "other_sport"}})
-          assert b"no model for that yet" in body
-          show("unsupported sport, counted", [ms])
-          print("RESULT end", time.strftime("%H:%M:%S", time.gmtime()))
-          E
-          python3 m.py
+          sh scripts/get_branch.sh ratings ratings
+          sh scripts/get_branch.sh record record
+          python scripts/health.py ratings/ record/
+        env:
+          REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
