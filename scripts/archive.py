@@ -25,7 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from nocap import oddsapi
+from nocap.engine import backup
 
 RAW = Path(__file__).resolve().parents[1] / "data" / "raw"
 URL = "https://gtcbcknepnygahribffn.supabase.co/storage/v1/object"
@@ -125,7 +125,10 @@ def fill(now):
 
 
 def fill_nhl(now):
-    """Bring back our copies of past seasons, and refresh this one. If its source fails, our last copy stands in."""
+    """Bring back our copies of past seasons, and refresh this one.
+
+    If BALLDONTLIE fails, Puck API replaces it. If both do, our last copy stands in.
+    """
     from nocap.catalog import current_season
     from nocap.nhl import data
     from nocap.nhl.models import OFF_SEASON
@@ -142,16 +145,25 @@ def fill_nhl(now):
             (data.RAW / name).write_bytes(unpack(full, digest))
             return when
 
-    for name in [data.BACKUP.name, *(f"{s}.json" for s in range(data.FIRST_SEASON, season) if not (data.RAW / f"{s}.json").exists())]:
+    past = [f"{s}{kind}.json" for s in range(data.FIRST_SEASON, season) for kind in ("", "-puck")]
+    for name in [data.BACKUP.name, f"{season}-puck.json", *(name for name in past if not (data.RAW / name).exists())]:
         bring(name)
-    if not data.refresh(season) and (when := bring(f"{season}.json")):
-        data.COPIES.write_text(json.dumps(when.isoformat()))
-        print(f"Used our own copy of the schedule, saved {when:%Y-%m-%d}.")
+    answered = data.refresh(season, now)
+    if "BALLDONTLIE" not in answered:
+        when = bring(f"{season}.json")
+        if "Puck API" in answered:
+            data.use_puck(season)
+            print("Puck API replaced BALLDONTLIE.")
+        elif when:
+            data.COPIES.write_text(json.dumps(when.isoformat()))
+            print(f"Used our own copy of the schedule, saved {when:%Y-%m-%d}.")
     games = data.read_schedule(season)
-    both, differ = oddsapi.disagreements(games, json.loads(data.BACKUP.read_text()) if data.BACKUP.exists() else {})
-    print(f"The two sources share {both} finished games, and {differ} have different scores. The backup fills in {games['backup'].sum()}.")
-    if differ:
-        print("::warning::Our sources disagree on a final score.")
+    print(f"{(games['status'] == 'final').sum()} finished games. We know only the score of {games['backup'].sum()}.")
+    for name, scores in {"Puck API": data.puck_scores(season), "The Odds API": json.loads(data.BACKUP.read_text()) if data.BACKUP.exists() else {}}.items():
+        both, differ = backup.disagreements(games, scores)
+        print(f"{name} has {both} of them, and {differ} differ.")
+        if differ:
+            print(f"::warning::{name} has a different final score or shots for {differ} games.")
 
 
 def unpack(full, digest):

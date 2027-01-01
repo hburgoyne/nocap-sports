@@ -7,9 +7,9 @@ from datetime import datetime, timezone
 import pandas as pd
 import pytest
 
-from nocap import oddsapi
+from nocap import oddsapi, puckapi
 from nocap.catalog import slug
-from nocap.engine import backtest, schedule
+from nocap.engine import backtest, backup as engine_backup, schedule
 from nocap.engine.ratings import Settings
 from nocap.nhl import data, predictor
 
@@ -85,7 +85,7 @@ def test_the_backup_fills_only_what_is_missing(season, backup):
     done = data.load([2027])[0]
     assert done["margin"].tolist() == [1, 1, 1] and done["learn"].tolist() == pytest.approx([0.6, 0.6, 1])  # goals only
     assert schedule.missing_results(table, pd.Timestamp(NOW)) == 0
-    assert oddsapi.disagreements(table, json.loads(data.BACKUP.read_text())) == (1, 1)  # 3-2 against 4-3
+    assert engine_backup.disagreements(table, json.loads(data.BACKUP.read_text())) == (1, 1)  # 3-2 against 4-3
 
 
 def test_says_so_when_the_backup_stands_in_for_long(season, backup):
@@ -113,14 +113,78 @@ def test_reads_the_backup(monkeypatch):
                                                 "home_points": 3, "away_points": 2}}
 
 
-def test_a_dead_source_does_not_stop_the_backup(season, backup, monkeypatch):
-    def dead(*_):
-        raise OSError
+def puck(number, day, goals=(4, 3), state="OFF", home="Boston Bruins", away="Utah Mammoth", **more):
+    return {"id": str(number), "gameDate": day, "startTime": f"{day}T23:30:00Z", "gameState": state, "gameType": "regular", "venue": "Home Arena",
+            "homeTeamName": home, "awayTeamName": away, "homeScore": goals[0], "awayScore": goals[1], "endedIn": "OT" if state == "OFF" else None} | more
 
-    monkeypatch.setattr(data.balldontlie, "fetch_season", dead)
+
+def box(home, away):
+    return {"box_score": {"teams": {"home": {"shots": home}, "away": {"shots": away}}}}
+
+
+@pytest.fixture
+def sources(season, backup, monkeypatch):
+    """Every source answers, unless a test changes that. `asked` lists what Puck API was asked."""
+    asked = []
     monkeypatch.setattr(oddsapi, "final_scores", lambda league: {"new": SCORE})
-    backup(SCORE)
-    assert data.refresh(2027) is False and set(json.loads(data.BACKUP.read_text())) == {"0", "new"}  # older scores are kept
-    monkeypatch.setattr(oddsapi, "final_scores", dead)
     monkeypatch.setattr(data.balldontlie, "fetch_season", lambda *_: [game(1, "2026-12-20")])
-    assert data.refresh(2027) is True and len(json.loads(data.BACKUP.read_text())) == 2
+    monkeypatch.setattr(puckapi, "games", lambda **query: asked.append(query) or [puck(21, "2026-12-26"), puck(22, "2027-01-02", (None, None), "FUT")])
+    monkeypatch.setattr(puckapi, "box_scores", lambda ids: asked.append(list(ids)) or {i: box(31, 20) for i in ids})
+    monkeypatch.setattr(puckapi, "injuries", lambda: {"injuries": []})
+    return asked
+
+
+def dead(*_, **__):
+    raise OSError
+
+
+def test_one_dead_source_does_not_stop_the_others(sources, monkeypatch):
+    data.BACKUP.write_text(json.dumps({"old": SCORE}))
+    assert data.refresh(2027, NOW) == {"The Odds API", "Puck API", "BALLDONTLIE"}
+    assert set(json.loads(data.BACKUP.read_text())) == {"old", "new"}  # older scores are kept
+    for source, call, name in ((oddsapi, "final_scores", "The Odds API"), (puckapi, "games", "Puck API"), (data.balldontlie, "fetch_season", "BALLDONTLIE")):
+        with monkeypatch.context() as patch:
+            patch.setattr(source, call, dead)
+            assert data.refresh(2027, NOW) == {"The Odds API", "Puck API", "BALLDONTLIE"} - {name}
+
+
+def test_puck_keeps_one_season_up_to_date(sources, monkeypatch):
+    data.refresh(2027, NOW)
+    assert sources == [{"season": "20262027"}, ["21"]]  # everything the first time
+    later = [puck(21, "2026-12-26"), puck(23, "2027-01-05", (None, None), "FUT")]
+    monkeypatch.setattr(puckapi, "games", lambda **query: sources.append(query) or later)
+    data.refresh(2027, NOW)
+    assert sources[2:] == [{"date_from": "2026-12-18", "date_to": "2027-01-18"}, ["21"]]
+    kept = json.loads((data.RAW / "2027-puck.json").read_text())
+    assert set(kept["games"]) == {"21", "23"}  # game 22 left these days, so it has moved
+    assert kept["shots"] == {"21": [31, 20]}
+
+
+def test_puck_fills_scores_and_shots(season, sources):
+    data.refresh(2027, NOW)
+    season([game(1, "2026-12-20"), game(3, "2026-12-26", (0, 0), (None, None), "scheduled")])
+    table = data.read_schedule(2027)
+    assert table[["homePoints", "awayPoints", "homeShots", "awayShots"]].iloc[1].tolist() == [4, 3, 31, 20]
+    assert not table["backup"].any() and data.old_inputs(2027, pd.Timestamp("2026-12-29T09:00Z")) == {}  # nothing is lost
+    season([game(3, "2026-12-26", (5, 2), (None, None))])  # the main source has the score, and it wins
+    assert data.read_schedule(2027)[["homePoints", "homeShots"]].iloc[0].tolist() == [5, 31]
+
+
+def test_puck_can_replace_the_main_source(season, sources):
+    data.refresh(2027, NOW)
+    season([game(3, "2026-12-26", (0, 0), (None, None), "scheduled"), game(4, "2026-12-30", (0, 0), (None, None), "scheduled")])
+    data.use_puck(2027)
+    table = data.read_schedule(2027)
+    assert table["id"].tolist() == [3, 22]  # a known game keeps its id, for the live record. Game 4 was moved
+    assert table["status"].tolist() == ["final", "scheduled"] and table["homeShots"].iloc[0] == 31 and table["periods"].iloc[0] == 4
+    assert len(data.load([2027])[0]) == 1
+
+
+def test_asks_again_for_box_scores_left_out(monkeypatch):
+    def ask(tool, body):
+        first, *rest = body["game_ids"]
+        return {"games": [{"game_id": first, **(box(1, 2) if first != "3" else {"box_score": None})}], "not_returned": rest}, "500"
+
+    monkeypatch.setattr(puckapi, "_ask", ask)
+    monkeypatch.setattr(puckapi, "PAUSE", 0)
+    assert list(puckapi.box_scores([str(i) for i in range(1, 10)])) == ["1", "2", "4", "5", "6", "7", "8", "9"]

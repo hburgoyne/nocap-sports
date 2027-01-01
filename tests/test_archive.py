@@ -115,10 +115,16 @@ def test_our_copy_stands_in_when_the_nhl_source_fails(bucket, monkeypatch, tmp_p
     for path in folder.glob("*"):
         path.unlink()
 
-    monkeypatch.setattr(data, "refresh", lambda season: False)
+    answers = {"The Odds API"}
+    monkeypatch.setattr(data, "refresh", lambda season, now: answers)
     archive.fill_nhl(NOW)
     assert sorted(p.name for p in folder.glob("*")) == ["2026.json", "2027.json", "backup-scores.json"]
     assert json.loads(data.COPIES.read_text()).startswith("2027-01-09")
-    monkeypatch.setattr(data, "refresh", lambda season: True)
+    answers.add("Puck API")
+    monkeypatch.setattr(data, "use_puck", lambda season: used.append(season))
+    used = []
     archive.fill_nhl(NOW)
-    assert not data.COPIES.exists()
+    assert used == [2027] and not data.COPIES.exists()  # a full replacement needs no warning
+    answers.add("BALLDONTLIE")
+    archive.fill_nhl(NOW)
+    assert used == [2027]

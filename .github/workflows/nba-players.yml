@@ -10,8 +10,8 @@ on:
         options: [nba, nhl]
       what:
         type: choice
-        description: Try ideas, run the full test and print the files it writes, compare with betting odds, print today's ratings, or print the NHL's as if its main source were down
-        options: [ideas, test, odds, ratings, outage, probe]
+        description: Try ideas, run the full test and print the files it writes, compare with betting odds, print today's ratings, or print the NHL's as if BALLDONTLIE, or every source of shots, were down
+        options: [ideas, test, odds, ratings, no-balldontlie, no-shots]
       ideas:
         description: Ideas in experiments/run.py whose names start with these words, or all
         default: players stale out
@@ -46,15 +46,16 @@ jobs:
           git add -N nocap/models && git diff --binary nocap/models | gzip -9 | base64 -w 200 | sed 's/^/FILES /'
       - if: inputs.what == 'odds'
         run: python scripts/odds.py "$LEAGUE"
-      - if: inputs.league == 'nhl' && (inputs.what == 'ratings' || inputs.what == 'outage')
+      - if: inputs.league == 'nhl' && (inputs.what == 'ratings' || startsWith(inputs.what, 'no-'))
         run: python scripts/archive.py fill nhl
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           BALLDONTLIE_API_KEY: ${{ inputs.what == 'ratings' && secrets.BALLDONTLIE_API_KEY || 'none' }}
           BALLDONTLIE_PER_MINUTE: 50
+          PUCK_API_KEY: ${{ inputs.what != 'no-shots' && secrets.PUCK_API_KEY || 'none' }}
           ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
       # Hide three days of results, so that the backup has something to do.
-      - if: inputs.league == 'nhl' && inputs.what == 'outage'
+      - if: inputs.league == 'nhl' && inputs.what == 'no-shots'
         run: |
           python - <<'EOF'
           import json
@@ -74,49 +75,5 @@ jobs:
           same = (after.loc[hidden, ["homePoints", "awayPoints"]] == before.loc[hidden, ["homePoints", "awayPoints"]]).all(axis=1)
           print(f"Hid {len(hidden)} results. The backup filled {after.loc[hidden, 'backup'].sum()}, {same.sum()} with the same score.")
           EOF
-      - if: inputs.what == 'ratings' || inputs.what == 'outage'
+      - if: inputs.what == 'ratings' || startsWith(inputs.what, 'no-')
         run: python scripts/league.py "$LEAGUE" --ratings ratings/ && cat ratings/*.json
-      - if: inputs.what == 'probe'
-        run: |
-          cat > /tmp/probe.py <<'EOF'
-          import json,os,urllib.request,collections
-          def ask(tool,**body):
-              r=urllib.request.Request(f"https://mcp.puckapi.com/v1/{tool}",json.dumps(body).encode(),{"x-api-key":os.environ["PUCK_API_KEY"],"Content-Type":"application/json","User-Agent":"nocap-sports"})
-              try:
-                  with urllib.request.urlopen(r,timeout=90) as f:
-                      print("HEADERS",tool,{k:v for k,v in f.headers.items() if 'credit' in k.lower() or 'limit' in k.lower()})
-                      return json.load(f)
-              except urllib.error.HTTPError as e:
-                  print("HTTP",tool,e.code,e.headers.get('retry-after')); return {}
-          def shape(x,d=0):
-              if isinstance(x,dict): return {k:shape(v,d+1) for k,v in x.items()}
-              if isinstance(x,list): return [len(x),shape(x[0],d+1)] if x else []
-              return type(x).__name__
-          import time, datetime
-          from nocap import puckapi
-          from nocap.nhl import data
-          t=time.time()
-          rows=puckapi.games(season="20262027")
-          raw=json.loads((data.RAW/"2027.json").read_text())
-          bdl={puckapi.key(g):g for g in raw}
-          over=[r for r in rows if puckapi.STATES.get(r["gameState"])=="final"]
-          print("KEYS",len(bdl),sum(puckapi.key(puckapi.same_shape(r,None)) in bdl for r in rows),"bdl states",collections.Counter(g["status_state"] for g in raw))
-          box=puckapi.box_scores([r["id"] for r in over])
-          print("BOX",len(over),len(box),round(time.time()-t),"s",len(json.dumps(box))//1000,"KB")
-          c=collections.Counter(); diffs=[]; hours=collections.Counter(); lag=[]
-          for r in over:
-              b=box.get(r["id"]); 
-              if not b: c["nobox"]+=1; continue
-              T=b["box_score"]["teams"]; s=(T["home"]["shots"],T["away"]["shots"]); m=puckapi.same_shape(r,s); o=bdl[puckapi.key(m)]
-              for k in("home_score","away_score","home_sog","away_sog","period","venue","postseason"): c[k,m[k]==o.get(k)]+=1
-              if (m["home_sog"],m["away_sog"])!=(o["home_sog"],o["away_sog"]): diffs.append(abs((m["home_sog"]-m["away_sog"])-((o["home_sog"] or 0)-(o["away_sog"] or 0))))
-              g=b.get("goalie_starts")
-              if g: lag.append(round((datetime.datetime.fromisoformat(g["createdAt"].replace("Z","+00:00"))-datetime.datetime.fromisoformat(r["startTime"].replace("Z","+00:00"))).total_seconds()/3600,1))
-              else: c["nogoalie"]+=1
-          print("AGREE",dict(c)); print("SHOTDIFF",collections.Counter(diffs)); print("LAG last 25 hours after start",lag[:25] , "first",lag[-5:])
-          print("PERIODS",collections.Counter((r["endedIn"],bdl[puckapi.key(puckapi.same_shape(r,None))].get("period")) for r in over))
-          j=puckapi.injuries(); print("INJ",json.dumps(shape(j))[:900])
-          EOF
-          PYTHONPATH=. python /tmp/probe.py
-        env:
-          PUCK_API_KEY: ${{ secrets.PUCK_API_KEY }}

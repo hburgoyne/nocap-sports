@@ -1,7 +1,8 @@
 """Download and read NHL results and shots on goal.
 
 Data from BALLDONTLIE. See nocap/balldontlie.py for its terms. NHL games need a paid plan there.
-When it has no result for a game that is over, the score comes from The Odds API, without shots.
+Puck API fills in what it is missing, and can replace it. If neither has a result for a game
+that is over, the score comes from The Odds API, without shots.
 """
 
 import json
@@ -11,9 +12,9 @@ from pathlib import Path
 
 import pandas as pd
 
-from nocap import balldontlie, oddsapi
-from nocap.catalog import current_season
-from nocap.engine import schedule
+from nocap import balldontlie, oddsapi, puckapi
+from nocap.catalog import current_season, slug
+from nocap.engine import backup, schedule
 
 RAW = Path(__file__).resolve().parents[2] / "data" / "raw" / "nhl"
 BACKUP = RAW / "backup-scores.json"  # every final score The Odds API has given us
@@ -38,25 +39,70 @@ def download(seasons):
             path.write_text(json.dumps(balldontlie.fetch_season("nhl/v1/games", season - 1)))
 
 
-def refresh(season):
-    """Fetch this season again, and the backup's latest scores. Returns whether the main source answered."""
-    try:
-        scores = oddsapi.final_scores("nhl")
-        BACKUP.write_text(json.dumps((json.loads(BACKUP.read_text()) if BACKUP.exists() else {}) | scores))
-    except Exception as error:  # a broken backup must not stop the update. Name only the kind of error: the message can hold the key
-        print(f"::warning::The Odds API gave no scores: {type(error).__name__}")
-    try:
-        games = balldontlie.fetch_season("nhl/v1/games", season - 1)
-    except Exception as error:
-        print(f"::warning::BALLDONTLIE gave no games: {type(error).__name__}")
-        return False
-    if games:
-        (RAW / f"{season}.json").write_text(json.dumps(games))
-    return bool(games)
+def refresh(season, now):
+    """Fetch this season again from every source. Returns the names of those that answered."""
+    answered = set()
+    for name, source in {"The Odds API": _odds_scores, "Puck API": _puck, "BALLDONTLIE": _balldontlie}.items():
+        try:
+            source(season, now)
+            answered.add(name)
+        except Exception as error:  # one broken source must not stop the others. Name only the kind of error: the message can hold the key
+            print(f"::warning::{name} did not answer: {type(error).__name__}")
+    return answered
+
+
+def _odds_scores(season, now):
+    scores = oddsapi.final_scores("nhl")  # first, so that a failure leaves the file alone
+    BACKUP.write_text(json.dumps(_saved(BACKUP, {}) | scores))
+
+
+def _balldontlie(season, now):
+    games = balldontlie.fetch_season("nhl/v1/games", season - 1)
+    if not games:
+        raise ValueError("an empty season")
+    (RAW / f"{season}.json").write_text(json.dumps(games))
+
+
+def _puck(season, now):
+    """Keep its games and their shots in one file, and everything else it has in files that only the archive reads."""
+    path = RAW / f"{season}-puck.json"
+    kept = _saved(path, {"games": {}, "shots": {}})
+    today = pd.Timestamp(now).tz_convert("America/New_York")
+    if kept["games"]:  # a list costs the same for a month as for a day. A season takes three
+        first, last = (f"{today + pd.Timedelta(days=days):%Y-%m-%d}" for days in (-10, 21))
+        games = puckapi.games(date_from=first, date_to=last)
+        # A game that was moved out of these days is not in the answer, so it must not stay here either.
+        kept["games"] = {i: g for i, g in kept["games"].items() if not first <= g["gameDate"][:10] <= last}
+    else:
+        games = puckapi.games(season=f"{season - 1}{season}")
+    kept["games"] |= {g["id"]: g for g in games}
+    path.write_text(json.dumps(kept))
+
+    recent = f"{today - pd.Timedelta(days=3):%Y-%m-%d}"  # the league corrects shot counts, so ask again for a few days
+    over = [i for i, g in kept["games"].items() if puckapi.STATES.get(g["gameState"]) == "final"
+            and (i not in kept["shots"] or g["gameDate"][:10] >= recent)]
+    if boxes := puckapi.box_scores(over):
+        (RAW / f"{season}-puck-boxes-{now:%Y-%m-%dT%H%M}.json").write_text(json.dumps(boxes))
+        teams = {i: box["box_score"]["teams"] for i, box in boxes.items()}
+        kept["shots"] |= {i: [t["home"]["shots"], t["away"]["shots"]] for i, t in teams.items()}
+        path.write_text(json.dumps(kept))
+    (RAW / f"{season}-puck-injuries-{today:%Y-%m-%d}.json").write_text(json.dumps(puckapi.injuries()))
+
+
+def use_puck(season):
+    """Write the season's file from Puck API instead. Games keep the ids that our last copy gave them, so the live record can score them."""
+    path, kept = RAW / f"{season}.json", _saved(RAW / f"{season}-puck.json", None)
+    ids = {puckapi.key(game): game["id"] for game in _saved(path, [])}
+    games = [puckapi.same_shape(game, kept["shots"].get(i)) for i, game in kept["games"].items()]
+    path.write_text(json.dumps([game | {"id": ids.get(puckapi.key(game), game["id"])} for game in games]))
+
+
+def _saved(path, otherwise):
+    return json.loads(path.read_text()) if path.exists() else otherwise
 
 
 def old_inputs(season, now):
-    """Shots on goal, and how recent they are, if the backup is standing in for more than last night's games."""
+    """Shots on goal, and how recent they are, if we know only the scores of more than last night's games."""
     games = read_schedule(season)
     starts = pd.to_datetime(games["startDate"], utc=True)
     late = games["backup"] & (starts < now - pd.Timedelta(hours=36))
@@ -113,10 +159,18 @@ def read_schedule(season):
         })
     games = pd.DataFrame(rows)
     games = games.assign(neutralSite=_neutral(games, season))
-    scores = json.loads(BACKUP.read_text()) if BACKUP.exists() else {}
-    games = oddsapi.fill(games, scores, datetime.now(timezone.utc))
-    games.loc[games["backup"], ["homeShots", "awayShots"]] = None  # the main source may have stopped mid-game
+    for scores in (puck_scores(season), _saved(BACKUP, {})):
+        games = backup.fill(games, scores, datetime.now(timezone.utc))
     return games
+
+
+def puck_scores(season):
+    """Puck API's final scores and shots, as nocap/engine/backup.py wants them."""
+    kept = _saved(RAW / f"{season}-puck.json", {"games": {}, "shots": {}})
+    return {i: {"start": g["startTime"], "home": slug(MOVED.get(g["homeTeamName"], g["homeTeamName"])),
+                "away": slug(MOVED.get(g["awayTeamName"], g["awayTeamName"])), "home_points": g["homeScore"],
+                "away_points": g["awayScore"], "shots": kept["shots"].get(i)}
+            for i, g in kept["games"].items() if puckapi.STATES.get(g["gameState"]) == "final" and g["homeScore"] is not None}
 
 
 def _neutral(games, season):
