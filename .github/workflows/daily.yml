@@ -167,7 +167,8 @@ jobs:
       - run: |
           cd record && git add .
           git diff --cached --quiet || git commit -qm "Daily record ($LEAGUE), $(date -u +%F)"
-          git push -q "$REMOTE" record
+          for try in 1 2 3; do git push -q "$REMOTE" record && exit 0; git pull -q --rebase "$REMOTE" record; done # pregame.yml adds to it too
+          exit 1
         env:
           REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
       - if: steps.archive.outcome == 'failure'

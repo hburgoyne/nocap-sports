@@ -136,3 +136,15 @@ def test_a_third_source_stands_in(monkeypatch, tmp_path):
     assert injuries.download(NOW, NAMES) == ([("Big Star", "boston-celtics", "out", "2026-12-30")], "third")  # the newest record
     answer["injuries"].pop(0)
     assert injuries.download(NOW, NAMES) == (None, None)  # too old
+
+
+def test_reads_lineups(monkeypatch, tmp_path):
+    def side(team, status):
+        return {"team": team, "lineup_status": status, "starters": [{"name": "Starter"}], "inactive": [{"name": "Sitter"}]}
+
+    answer = {"games": [{"teams": [side("BOS", "Confirmed"), side("BKN", "Expected")]}]}
+    monkeypatch.setattr(injuries.data, "RAW", tmp_path)
+    monkeypatch.setenv("DUNK_API_KEY", "key")
+    monkeypatch.setattr(injuries.urllib.request, "urlopen", lambda *_, **__: io.StringIO(json.dumps({"data": answer})))
+    found = injuries.lineups(NOW.date(), NAMES)
+    assert found == {"boston-celtics": (["Starter"], ["Sitter"]), "brooklyn-nets": ([], ["Sitter"])}

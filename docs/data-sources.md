@@ -36,7 +36,7 @@ We keep a private copy of every file our models have read ([why](../HANDOFF.md#t
 
 ### DunkAPI
 
-- **Contents:** the current NBA injury list. It also has expected and confirmed starters, and official injury reports as they stood at any time since 2021-22, which we do not use yet
+- **Contents:** the current NBA injury list. Each day's starters and inactive players, which we read just before games. It also has official injury reports as they stood at any time since 2021-22, which we do not use yet
 - **Terms:** commercial use, storage, model training, and selling predictions are allowed. Passing the data on as a dataset or feed is not ([terms](https://dunkapi.com/docs/usage-rights), read 2026-12-31). It says it is not affiliated with the NBA and names no source for each dataset
 - **Used for:** the list of who is out, when BALLDONTLIE's fails
 - **Limits:** the free plan has 500 credits a month, and a list costs two

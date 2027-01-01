@@ -77,8 +77,8 @@ def download(now, names):
 def lineups(day, names):
     """Today's announced starters and inactive players, by team: {team: (starters, inactive)}.
 
-    Only confirmed lineups count. Teams announce them about half an hour before the
-    start. Needs DUNK_API_KEY, like `from_dunkapi`.
+    Starters count only once they are confirmed, which we first see 25 to 15 minutes
+    before the start. Inactive players are named earlier. Needs DUNK_API_KEY, like `from_dunkapi`.
     """
     from nocap.nba.predictor import LEAGUE
 
@@ -86,8 +86,8 @@ def lineups(day, names):
                  json.dumps({"date": day.isoformat()}).encode())
     _save("lineups-today.json", found)
     ids = {slug(team["name"]): team["name"] for team in names.values()}
-    return {LEAGUE.find_team(side["team"], ids): ([p["name"] for p in side["starters"]], [p["name"] for p in side["inactive"]])
-            for game in found["games"] for side in game["teams"] if side["lineup_status"].lower() == "confirmed"}
+    return {LEAGUE.find_team(side["team"], ids): ([p["name"] for p in side["starters"] if side["lineup_status"].lower() == "confirmed"], [p["name"] for p in side["inactive"]])
+            for game in found["games"] for side in game["teams"]}
 
 
 def with_lineups(rows, announced, day):

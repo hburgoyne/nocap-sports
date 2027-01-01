@@ -32,7 +32,7 @@ jobs:
           from nocap.nba import data
           print("NOW", datetime.now(timezone.utc))
           pregame.main("ratings", "record")
-          pregame.LAST = timedelta(hours=6)
+          import shutil; shutil.rmtree("record"); pregame.LAST = timedelta(hours=6)
           pregame.main("ratings", "record")
           g = json.load(open(data.RAW / "games-today.json"))
           print("GAMES", sorted((x["datetime"], x["status_state"]) for x in g))

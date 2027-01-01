@@ -1,0 +1,65 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: No Cap - starts the "NBA pregame" GitHub workflow every 15 minutes in the hours when games are played. See docs/pregame.md.
+
+Parameters:
+  GitHubToken:
+    Type: String
+    NoEcho: true
+    MinLength: 20
+    Description: A fine-grained GitHub token for this repository only, with "Actions - Read and write" and nothing else.
+  Repository:
+    Type: String
+    Default: hburgoyne/nocap-sports
+
+Resources:
+  # EventBridge keeps the token in Secrets Manager. Nobody can read it back from this stack.
+  Connection:
+    Type: AWS::Events::Connection
+    Properties:
+      Name: nocap-pregame
+      AuthorizationType: API_KEY
+      AuthParameters:
+        ApiKeyAuthParameters:
+          ApiKeyName: Authorization
+          ApiKeyValue: !Sub "Bearer ${GitHubToken}"
+        InvocationHttpParameters:
+          HeaderParameters:
+            - { Key: Accept, Value: application/vnd.github+json, IsValueSecret: false }
+
+  Destination:
+    Type: AWS::Events::ApiDestination
+    Properties:
+      Name: nocap-pregame
+      ConnectionArn: !GetAtt Connection.Arn
+      HttpMethod: POST
+      InvocationEndpoint: !Sub "https://api.github.com/repos/${Repository}/actions/workflows/pregame.yml/dispatches"
+      InvocationRateLimitPerSecond: 1
+
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { Service: events.amazonaws.com }, Action: sts:AssumeRole }
+      Policies:
+        - PolicyName: start-the-workflow
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - { Effect: Allow, Action: events:InvokeApiDestination, Resource: !GetAtt Destination.Arn }
+
+  # Games start on the hour or half hour, so these minutes are 22 before a start. The
+  # times are UTC: 10 in the morning to 11 at night, Eastern, in winter.
+  Timer:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: nocap-pregame
+      ScheduleExpression: cron(8/15 0-3,15-23 * * ? *)
+      State: ENABLED
+      Targets:
+        - Id: github
+          Arn: !GetAtt Destination.Arn
+          RoleArn: !GetAtt Role.Arn
+          Input: '{"ref":"main"}'
+          RetryPolicy: { MaximumRetryAttempts: 3, MaximumEventAgeInSeconds: 300 }

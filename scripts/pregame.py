@@ -68,7 +68,7 @@ def refresh(ratings, now, day):
     players = load(MODELS_DIR / ratings["model"] / "players.json")
     found = injuries.team_facts(rows, players, nothing_new, names, ratings, now)
     by_team = {slug(names[i]["name"]): facts for i, facts in found.items()}
-    print(f"Injuries by {source}. {len(announced)} lineups are confirmed.")
+    print(f"Injuries by {source}. Starters are confirmed for {sum(bool(starters) for starters, _ in announced.values())} teams today.")
     return {**ratings, "injuries_checked": now.isoformat(timespec="seconds"),
             "teams": [{**team, **by_team[team["id"]]} for team in ratings["teams"]]}
 

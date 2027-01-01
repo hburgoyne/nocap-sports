@@ -37,6 +37,7 @@ jobs:
       - run: python scripts/pregame.py ratings/ record/
         env:
           BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
+          BALLDONTLIE_PER_MINUTE: 50 # a run makes four requests, so this is safe on the free plan too
           DUNK_API_KEY: ${{ secrets.DUNK_API_KEY }}
           REALTIMESPORTS_API_KEY: ${{ secrets.REALTIMESPORTS_API_KEY }}
       # The record comes first, because it has a deadline. The daily job may have added to it meanwhile.
