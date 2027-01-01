@@ -61,7 +61,7 @@ def test_agent_can_use_the_server(where, web):
         connection = streamable_http_client(web[0])
     tools, card, late = use(connection, work)
     assert tools == {"list_models", "get_model_card", "get_test_results", "predict_mlb_game",
-                     "predict_college_basketball_game", "predict_nba_game", "predict_nfl_game", "predict_nhl_game", "send_feedback"}
+                     "predict_college_basketball_game", "predict_college_football_game", "predict_nba_game", "predict_nfl_game", "predict_nhl_game", "send_feedback"}
     assert json.loads(card)["id"] == "mlb-runs-starters"
     assert "have not started" in late
 

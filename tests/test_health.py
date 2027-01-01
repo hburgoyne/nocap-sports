@@ -45,9 +45,10 @@ def test_old_ratings(tmp_path, hours, season, now, bad):
     (2, {"cbb", "nba", "nhl"}),  # the NFL ends early in the month
     (3, {"cbb", "nba", "nhl"}),  # baseball may have no schedule yet
     (6, {"mlb"}),
-    (8, {"mlb"}),
-    (10, {"nfl"}),  # the others open during the month
-    (11, {"cbb", "nba", "nfl", "nhl"}),
+    (8, {"mlb"}),  # college football opens at the end of the month
+    (9, {"cfb", "mlb"}),
+    (10, {"cfb", "nfl"}),  # the others open during the month
+    (11, {"cbb", "cfb", "nba", "nfl", "nhl"}),
 ])
 def test_missing_ratings(tmp_path, month, missing):
     found = health.old_ratings(tmp_path, datetime(2027, month, 15, tzinfo=timezone.utc))

@@ -226,7 +226,7 @@ def test(league):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("league", choices=["cbb", "mlb", "nba", "nfl", "nhl"])
+    parser.add_argument("league", choices=["cbb", "cfb", "mlb", "nba", "nfl", "nhl"])
     parser.add_argument("--ratings", type=Path)
     args = parser.parse_args()
     if args.ratings:

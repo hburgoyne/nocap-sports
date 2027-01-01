@@ -78,5 +78,9 @@ jobs:
           same = (after.loc[hidden, ["homePoints", "awayPoints"]] == before.loc[hidden, ["homePoints", "awayPoints"]]).all(axis=1)
           print(f"Hid {len(hidden)} results. The backup filled {after.loc[hidden, 'backup'].sum()}, {same.sum()} with the same score.")
           EOF
+      - if: inputs.league == 'cfb' && inputs.what == 'ratings'
+        run: rm "data/raw/cfb/$(python -c "from datetime import date; from nocap.catalog import current_season; print(current_season('cfb', date.today()))").json" # so that it comes fresh
       - if: inputs.what == 'ratings' || startsWith(inputs.what, 'no-')
         run: python scripts/league.py "$LEAGUE" --ratings ratings/ && cat ratings/*.json
+        env:
+          CBBD_API_KEY: ${{ inputs.league == 'cfb' && secrets.CBBD_API_KEY || '' }}
