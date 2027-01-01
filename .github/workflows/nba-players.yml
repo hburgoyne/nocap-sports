@@ -10,8 +10,8 @@ on:
         options: [nba, nhl]
       what:
         type: choice
-        description: Try ideas, run the full test and print the files it writes, compare with betting odds, or print today's ratings
-        options: [ideas, test, odds, ratings]
+        description: Try ideas, run the full test and print the files it writes, compare with betting odds, print today's ratings, or print the NHL's as if its main source were down
+        options: [ideas, test, odds, ratings, outage]
       ideas:
         description: Ideas in experiments/run.py whose names start with these words, or all
         default: players stale out
@@ -46,5 +46,12 @@ jobs:
           git add -N nocap/models && git diff --binary nocap/models | gzip -9 | base64 -w 200 | sed 's/^/FILES /'
       - if: inputs.what == 'odds'
         run: python scripts/odds.py "$LEAGUE"
-      - if: inputs.what == 'ratings'
+      - if: inputs.league == 'nhl' && (inputs.what == 'ratings' || inputs.what == 'outage')
+        run: python scripts/archive.py fill nhl
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          BALLDONTLIE_API_KEY: ${{ inputs.what == 'ratings' && secrets.BALLDONTLIE_API_KEY || 'none' }}
+          BALLDONTLIE_PER_MINUTE: 50
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+      - if: inputs.what == 'ratings' || inputs.what == 'outage'
         run: python scripts/league.py "$LEAGUE" --ratings ratings/ && cat ratings/*.json

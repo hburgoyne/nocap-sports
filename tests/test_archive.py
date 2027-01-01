@@ -97,3 +97,28 @@ def test_our_copy_stands_in_for_an_nfl_file_that_fails(bucket, monkeypatch, tmp_
     monkeypatch.setattr(data, "download", lambda season: [])
     archive.fill(NOW)
     assert not data.COPIES.exists()  # yesterday's trouble is over
+
+
+def test_our_copy_stands_in_when_the_nhl_source_fails(bucket, monkeypatch, tmp_path):
+    from nocap.nhl import data
+
+    folder = archive.RAW / "nhl"
+    folder.mkdir()
+    for name, value in {"RAW": folder, "BACKUP": folder / "backup-scores.json", "COPIES": tmp_path / "copies.json", "FIRST_SEASON": 2026}.items():
+        monkeypatch.setattr(data, name, value)
+    team = {"home_team": {"full_name": "Boston Bruins"}, "away_team": {"full_name": "Utah Mammoth"}, "venue": "Home", "postseason": False}
+    games = [{"id": 1, "game_date": "2027-01-08", "start_time_utc": "2027-01-09T00:00:00Z", "status_state": "scheduled", "home_score": 0, "away_score": 0} | team]
+    for name in ("2026.json", "2027.json"):
+        (folder / name).write_text(json.dumps(games))
+    (folder / "backup-scores.json").write_text("{}")
+    archive.save("nhl", NOW - DAY)
+    for path in folder.glob("*"):
+        path.unlink()
+
+    monkeypatch.setattr(data, "refresh", lambda season: False)
+    archive.fill_nhl(NOW)
+    assert sorted(p.name for p in folder.glob("*")) == ["2026.json", "2027.json", "backup-scores.json"]
+    assert json.loads(data.COPIES.read_text()).startswith("2027-01-09")
+    monkeypatch.setattr(data, "refresh", lambda season: True)
+    archive.fill_nhl(NOW)
+    assert not data.COPIES.exists()

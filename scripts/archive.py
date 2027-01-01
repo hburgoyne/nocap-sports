@@ -4,6 +4,7 @@
     python scripts/archive.py restore nba                           # bring back the latest copy of every file
     python scripts/archive.py restore nfl --as-of 2027-01-10T12:00Z # as it stood then
     python scripts/archive.py fill nfl                              # download today's files, and use our copy of any that fail
+    python scripts/archive.py fill nhl                              # the same, and final scores from a backup source
     python scripts/archive.py fetch mlb                             # download what the daily job does not
 
 Needs SUPABASE_SECRET_KEY. The files go to the private `inputs` bucket, named
@@ -23,6 +24,8 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+
+from nocap import oddsapi
 
 RAW = Path(__file__).resolve().parents[1] / "data" / "raw"
 URL = "https://gtcbcknepnygahribffn.supabase.co/storage/v1/object"
@@ -121,6 +124,36 @@ def fill(now):
         print(f"Not available, and we have no copy: {', '.join(rest)}.")
 
 
+def fill_nhl(now):
+    """Bring back our copies of past seasons, and refresh this one. If its source fails, our last copy stands in."""
+    from nocap.catalog import current_season
+    from nocap.nhl import data
+    from nocap.nhl.models import OFF_SEASON
+
+    data.COPIES.unlink(missing_ok=True)
+    if now.month in OFF_SEASON:
+        return print("No games this month.")
+    season, copies = current_season("nhl", now), saved("nhl")
+    data.RAW.mkdir(parents=True, exist_ok=True)
+
+    def bring(name):
+        if name in copies:
+            when, digest, _, full = copies[name][-1]
+            (data.RAW / name).write_bytes(unpack(full, digest))
+            return when
+
+    for name in [data.BACKUP.name, *(f"{s}.json" for s in range(data.FIRST_SEASON, season) if not (data.RAW / f"{s}.json").exists())]:
+        bring(name)
+    if not data.refresh(season) and (when := bring(f"{season}.json")):
+        data.COPIES.write_text(json.dumps(when.isoformat()))
+        print(f"Used our own copy of the schedule, saved {when:%Y-%m-%d}.")
+    games = data.read_schedule(season)
+    both, differ = oddsapi.disagreements(games, json.loads(data.BACKUP.read_text()) if data.BACKUP.exists() else {})
+    print(f"The two sources share {both} finished games, and {differ} have different scores. The backup fills in {games['backup'].sum()}.")
+    if differ:
+        print("::warning::Our sources disagree on a final score.")
+
+
 def unpack(full, digest):
     """One saved file, checked against its hash."""
     content = lzma.decompress(call(f"authenticated/{BUCKET}/{urllib.parse.quote(full)}", None, method="GET"))
@@ -163,9 +196,9 @@ if __name__ == "__main__":
     elif not os.environ.get("SUPABASE_SECRET_KEY"):
         sys.exit("Set SUPABASE_SECRET_KEY first.")
     elif args.action == "fill":
-        if args.league != "nfl":
-            parser.error("Only the NFL has files to fill in.")
-        fill(datetime.now(timezone.utc))
+        if args.league not in ("nfl", "nhl"):
+            parser.error("Only the NFL and NHL have files to fill in.")
+        {"nfl": fill, "nhl": fill_nhl}[args.league](datetime.now(timezone.utc))
     else:
         for folder in FOLDERS.get(args.league, [args.league]):
             if args.action == "save":

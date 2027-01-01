@@ -103,9 +103,13 @@ jobs:
           KEY: ${{ secrets[matrix.key] }}
       # If a file will not download, our last copy stands in and predictions say so.
       # If this fails too, the next step tries the downloads itself.
-      - if: matrix.league == 'nfl'
-        run: python scripts/archive.py fill nfl
+      # The NHL's also takes final scores from a second source.
+      - if: matrix.league == 'nfl' || matrix.league == 'nhl'
+        run: python scripts/archive.py fill "$LEAGUE"
         env:
+          BALLDONTLIE_API_KEY: ${{ matrix.league == 'nhl' && secrets.BALLDONTLIE_API_KEY || '' }}
+          BALLDONTLIE_PER_MINUTE: 50
+          ODDS_API_KEY: ${{ matrix.league == 'nhl' && secrets.ODDS_API_KEY || '' }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         continue-on-error: true
       - run: env "${{ matrix.key || 'NO_KEY' }}=$KEY" python scripts/league.py "$LEAGUE" --ratings ratings/

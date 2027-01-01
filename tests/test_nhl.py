@@ -1,11 +1,13 @@
 """NHL: reading the source's games, moved teams, neutral sites, and learning from shots."""
 
+import io
 import json
 from datetime import datetime, timezone
 
 import pandas as pd
 import pytest
 
+from nocap import oddsapi
 from nocap.catalog import slug
 from nocap.engine import backtest, schedule
 from nocap.engine.ratings import Settings
@@ -62,3 +64,63 @@ def test_every_nickname_is_a_team():
     teams = {i for ids in predictor.NICKNAMES.values() for i in ([ids] if isinstance(ids, str) else ids)}
     assert len(teams) == 32 and {slug(new) for new in data.MOVED.values()} <= teams
     assert pd.Series(list(teams)).map(slug).tolist() == list(teams)
+
+
+SCORE = {"start": "2026-12-27T00:10:00Z", "home": "boston-bruins", "away": "utah-mammoth", "home_points": 4, "away_points": 3}
+
+
+@pytest.fixture
+def backup(monkeypatch, tmp_path):
+    monkeypatch.setattr(data, "BACKUP", tmp_path / "backup-scores.json")
+    monkeypatch.setattr(data, "COPIES", tmp_path / "copies.json")
+    return lambda *scores: data.BACKUP.write_text(json.dumps(dict(enumerate(scores))))
+
+
+def test_the_backup_fills_only_what_is_missing(season, backup):
+    stuck = dict(state="in_progress", goals=(1, 0), shots=(9, 9))
+    season([game(1, "2026-12-20"), game(2, "2026-12-24"), game(3, "2026-12-26", **stuck), game(4, "2027-12-30", (0, 0), (None, None), "scheduled")])
+    backup(SCORE, SCORE | {"start": "2026-12-20T23:30:00Z"}, SCORE | {"start": "2026-12-28T23:30:00Z"}, SCORE | {"home": "utah-mammoth", "away": "boston-bruins"})
+    table = data.read_schedule(2027)
+    assert table["backup"].tolist() == [False, False, True, False] and table["homePoints"].tolist() == [3, 3, 4, 0]
+    done = data.load([2027])[0]
+    assert done["margin"].tolist() == [1, 1, 1] and done["learn"].tolist() == pytest.approx([0.6, 0.6, 1])  # goals only
+    assert schedule.missing_results(table, pd.Timestamp(NOW)) == 0
+    assert oddsapi.disagreements(table, json.loads(data.BACKUP.read_text())) == (1, 1)  # 3-2 against 4-3
+
+
+def test_says_so_when_the_backup_stands_in_for_long(season, backup):
+    season([game(1, "2026-12-20"), game(3, "2026-12-26", (0, 0), (None, None), "scheduled")])
+    backup(SCORE)
+    assert data.old_inputs(2027, pd.Timestamp("2026-12-27T09:00Z")) == {}  # last night's result is only late
+    assert data.old_inputs(2027, pd.Timestamp("2026-12-29T09:00Z")) == {"shots on goal": "2026-12-20"}
+
+
+def test_reads_the_backup(monkeypatch):
+    def side(name, score):
+        return {"name": name, "score": score}
+
+    teams = {"home_team": "Montréal Canadiens", "away_team": "St Louis Blues", "commence_time": "2026-12-27T00:10:00Z"}
+    games = [{"id": "a", "completed": True, "scores": [side("St Louis Blues", "2"), side("Montréal Canadiens", "3")], **teams},
+             {"id": "b", "completed": False, "scores": [side("St Louis Blues", "2"), side("Montréal Canadiens", "3")], **teams},
+             {"id": "c", "completed": False, "scores": None, **teams}]
+
+    class Response(io.BytesIO):
+        headers = {}
+
+    monkeypatch.setenv("ODDS_API_KEY", "key")
+    monkeypatch.setattr(oddsapi.urllib.request, "urlopen", lambda *_, **__: Response(json.dumps(games).encode()))
+    assert oddsapi.final_scores("nhl") == {"a": {"start": teams["commence_time"], "home": "montreal-canadiens", "away": "st-louis-blues",
+                                                "home_points": 3, "away_points": 2}}
+
+
+def test_a_dead_source_does_not_stop_the_backup(season, backup, monkeypatch):
+    def dead(*_):
+        raise OSError
+
+    monkeypatch.setattr(data.balldontlie, "fetch_season", dead)
+    monkeypatch.setattr(oddsapi, "final_scores", lambda league: {"new": SCORE})
+    backup(SCORE)
+    assert data.refresh(2027) is False and set(json.loads(data.BACKUP.read_text())) == {"0", "new"}  # older scores are kept
+    monkeypatch.setattr(oddsapi, "final_scores", dead)
+    monkeypatch.setattr(data.balldontlie, "fetch_season", lambda *_: [game(1, "2026-12-20")])
+    assert data.refresh(2027) is True and len(json.loads(data.BACKUP.read_text())) == 2
