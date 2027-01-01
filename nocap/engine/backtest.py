@@ -13,13 +13,15 @@ def rate(games, conferences, rosters, settings=Settings()):
 
     The margin includes the home team's own edge and any tired legs, but not the
     usual home advantage. News about players counts towards the margin, and is
-    taken out again before the ratings learn from the result.
+    taken out again before the ratings learn from the result. A `learn` column,
+    where a league has one, is what they learn from instead of the margin.
     """
     ratings, rows, news = Ratings(settings), [], player_news(games, settings)
+    learn = games.get("learn", games["margin"])
     for (season, day), today in games.groupby(["season", "day"], sort=True):
         ratings.start_season(season, conferences[season], rosters.get(season, {}))
         ratings.move_to(day)
-        today = list(zip(today.index, today["home"], today["away"], today["at_home"], today["margin"]))
+        today = list(zip(today.index, today["home"], today["away"], today["at_home"], learn[today.index]))
         for i, home, away, at_home, _ in today:
             gap, variance = ratings.compare(home, away)
             rows.append((i, gap + ratings.edge(home, away, at_home) + news[i], variance))
@@ -95,6 +97,7 @@ def coverage(games, conferences, rosters, weights, settings, seasons, start):
     treats the probabilities as exact.
     """
     ratings, rows, news = Ratings(settings), [], player_news(games, settings)
+    learn = games.get("learn", games["margin"])
     for season, played in games.groupby("season"):
         ratings.start_season(season, conferences[season], rosters.get(season, {}))
         first, set_yet = played["day"].min() + start, False
@@ -106,7 +109,7 @@ def coverage(games, conferences, rosters, weights, settings, seasons, start):
                     later = later.assign(**_news_that_day(later))
                 rows += _win_totals(ratings, later, weights[season], settings)
                 set_yet = True
-            for game in zip(today["home"], today["away"], today["at_home"], today["margin"] - news[today.index]):
+            for game in zip(today["home"], today["away"], today["at_home"], learn[today.index] - news[today.index]):
                 ratings.update(*game)
     luck_only, inside = np.array(rows).T
     return {

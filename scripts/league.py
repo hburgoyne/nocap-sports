@@ -57,6 +57,7 @@ def publish_ratings(league, folder):
         checks |= lists
     schedule.report(checks)
     folder.mkdir(exist_ok=True)
+    digits = getattr(about, "DIGITS", 2)
     for model, settings in about.SETTINGS.items():
         if not runs_on(model, now.date()):
             continue
@@ -71,13 +72,13 @@ def publish_ratings(league, folder):
             "results_through": through,
             **checks,
             "upcoming": upcoming,
-            "teams": [{"id": slug(names[t]["name"]), **names[t], "rating": round(float(ratings.rating[i]), 2),
-                       "home_edge": round(float(ratings.home_edge(t)), 2),
+            "teams": [{"id": slug(names[t]["name"]), **names[t], "rating": round(float(ratings.rating[i]), digits),
+                       "home_edge": round(float(ratings.home_edge(t)), digits),
                        "last_played": day_iso(ratings.last_played.get(t)),
                        **(facts.get(t, {}) if settings.news else {}),
                        **(who_is_out.get(t, {}) if league == "nba" else {})} for t, i in ratings.index.items()],
             # Row i holds the covariance of team i with teams 0 to i.
-            "covariance": [[round(float(v), 2) for v in row[: i + 1]] for i, row in enumerate(ratings.spread)],
+            "covariance": [[round(float(v), digits) for v in row[: i + 1]] for i, row in enumerate(ratings.spread)],
         }, separators=(",", ":")))
     print(f"Ratings for {len(names)} teams through {through}.")
 
@@ -179,6 +180,7 @@ def test(league):
             "home": round(float(weights[upcoming][0]), 5),
             "gap": round(float(weights[upcoming][1]), 5),
             "noise": settings.noise,
+            **({"digits": 2} if hasattr(about, "DIGITS") else {}),
             "drift": settings.drift,
             **({"tired": settings.tired} if settings.tired else {}),
             **({"news": settings.news} if settings.news else {}),
@@ -211,7 +213,7 @@ def test(league):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("league", choices=["cbb", "mlb", "nba", "nfl"])
+    parser.add_argument("league", choices=["cbb", "mlb", "nba", "nfl", "nhl"])
     parser.add_argument("--ratings", type=Path)
     args = parser.parse_args()
     if args.ratings:

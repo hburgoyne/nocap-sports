@@ -151,7 +151,7 @@ def fetch(league):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("action", choices=["save", "restore", "fetch", "fill"])
-    parser.add_argument("league", choices=["cbb", "mlb", "nba", "nfl"])
+    parser.add_argument("league", choices=["cbb", "mlb", "nba", "nfl", "nhl"])
     parser.add_argument("--as-of", type=datetime.fromisoformat, default=datetime.now(timezone.utc))
     parser.add_argument("--to", type=Path, default=RAW)
     args = parser.parse_args()

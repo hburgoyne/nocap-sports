@@ -44,13 +44,14 @@ def matchup(home, away, day, neutral_site, ratings):
     coefficients, noise = (weights["home"], weights["gap"]), weights["noise"]
     p = float(model.probability(coefficients, 0 if neutral_site else 1, gap, variance, noise)[0])
     at_home = 0 if neutral_site else weights["home"] / weights["gap"]
+    digits = weights.get("digits", 1)  # goals need more than points
     return p, range80(p, variance * model.slope(coefficients, noise) ** 2), {
-        "expected_home_margin": round(gap + at_home, 1),
-        "home_advantage_points": round(at_home + edge, 1),
-        **({"tired_legs_points": round(legs, 1)} if "tired" in weights else {}),
-        **({"player_news_points": round(news, 1)} if "news" in weights or "news" in ours or "news" in theirs else {}),
+        "expected_home_margin": round(gap + at_home, digits),
+        "home_advantage_points": round(at_home + edge, digits),
+        **({"tired_legs_points": round(legs, digits)} if "tired" in weights else {}),
+        **({"player_news_points": round(news, digits)} if "news" in weights or "news" in ours or "news" in theirs else {}),
         "team_ratings": {home: ours["rating"], away: theirs["rating"]},
-        "typical_rating_error": round(variance**0.5, 1),
+        "typical_rating_error": round(variance**0.5, digits),
     }
 
 
