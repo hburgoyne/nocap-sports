@@ -37,7 +37,7 @@ def matchup(home, away, day, neutral_site, ratings):
     news = weights.get("news", 1) * (ours.get("news", 0) - theirs.get("news", 0))
     gap = ours["rating"] - theirs["rating"] + edge + legs + news
     spread = ratings["covariance"]
-    days = max((day - date.fromisoformat(ratings["results_through"])).days, 0)
+    days = max((day - date.fromisoformat(ratings.get("uncertain_from", ratings["results_through"]))).days, 0)
     variance = spread[h][h] + spread[a][a] - 2 * spread[max(h, a)][min(h, a)]
     variance += 2 * weights["drift"] * days  # teams change between now and the game
 

@@ -81,6 +81,13 @@ def old_inputs(season, now):
             week = pd.read_csv(path, usecols=["week"])["week"].max() if path.exists() else 0
             if not week >= settled["week"].max():
                 old.setdefault(NAMES[name], f"in week {week:.0f}" if week > 0 else "before this season")
+        # One team's roster can be missing while the others' are there.
+        if NAMES["rosters"] not in old and (RAW / f"rosters-{season}.csv").exists():
+            listed = table("rosters", [season], ["week", "team"]).groupby("team")["week"].max()
+            played = pd.concat([settled.set_index(f"{side}TeamId")["week"] for side in ("home", "away")]).groupby(level=0).max()
+            for team in played.index[~(listed.reindex(played.index) >= played)]:
+                week = listed.get(team, 0)
+                old[f"reserve list of the {TEAMS[team]}"] = f"in week {week:.0f}" if week else "before this season"
     charted = pd.to_datetime(pd.read_csv(RAW / f"depth-{season}.csv", usecols=["dt"])["dt"], utc=True).max()
     if now - charted > pd.Timedelta(days=7):
         old.setdefault(NAMES["depth"], f"{charted:%Y-%m-%d}")

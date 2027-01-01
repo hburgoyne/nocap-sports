@@ -1,7 +1,7 @@
 """Checks that run on made-up games, so they need no downloads."""
 
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import numpy as np
@@ -261,6 +261,24 @@ def test_scores_move_teams_and_nothing_else_does(today):
     assert moved == {"LAN", "SFN", "ATH", "NYA"} and ratings["runs"]["LAN"] > start.runs["LAN"]
     assert ratings["starters"]["yamay001"] == pytest.approx(start.starters["yamay001"], abs=1e-3)
     assert ratings["results_through"] == "2027-04-09" and ratings["season"] == 2027
+
+
+@pytest.mark.parametrize("score", [(None, 2), (None, None), (-1, 2)])
+def test_a_final_without_a_score_changes_nothing(today, monkeypatch, tmp_path, capsys, score):
+    now, _, before = today
+    games = json.loads((tmp_path / "2027.json").read_text())
+    (tmp_path / "2027.json").write_text(json.dumps([*games, feed(9, 9, "BOS", "NYY", score, state="final") | {"date": "2027-04-10T01:10:00.000Z"}]))
+    after = daily.current(load(predictor.RATINGS), daily.read_schedule(2027), 2027, now)
+    assert after["runs"] == before["runs"] and after["results_through"] == before["results_through"]
+    assert "1 finished games have no usable score" in capsys.readouterr().out
+    later = daily.current(load(predictor.RATINGS), daily.read_schedule(2027), 2027, now + timedelta(hours=12))
+    assert later["missing_results"] == 1  # nothing newer has a result, so the source may be stuck
+
+
+def test_runs_sent_as_text_count_the_same(today):
+    now, listed, ratings = today
+    as_text = listed.assign(**{side: [None if pd.isna(v) else str(int(v)) for v in listed[side]] for side in ("homePoints", "awayPoints")})
+    assert daily.current(load(predictor.RATINGS), as_text, 2027, now) == ratings
 
 
 def test_two_names_are_enough_in_season(today):

@@ -47,6 +47,11 @@ def publish_ratings(league, folder):
         return daily.publish(folder, primary(league), season, now)
     history = games, _, _ = data.load(range(data.FIRST_SEASON, season + 1))
     listed = data.read_schedule(season)
+    opening = None
+    if not (games["season"] == season).any():  # no results yet, so last season's ratings are carried into this one
+        opening = first_day(listed)
+        if opening is None:
+            return print("::warning::No game of this season has a date yet, so the last ratings stay.")
     names, through = schedule.teams(listed), iso(int(games["date"].max()))
     upcoming = schedule.upcoming(listed, now)
     facts = data.team_facts(season, now) if hasattr(data, "team_facts") else {}
@@ -62,14 +67,16 @@ def publish_ratings(league, folder):
         if not runs_on(model, now.date()):
             continue
         _, ratings = backtest.rate(*history, settings)
-        if ratings.season != season:
-            return print("No games have been played this season yet.")
+        if opening:
+            ratings.start_season(season, history[1][season], history[2].get(season, {}))
         (folder / f"{model}.json").write_text(json.dumps({
             "credit": about.CREDIT,
             "model": model,
             "season": season,
             "updated_at": now.isoformat(timespec="seconds"),
             "results_through": through,
+            # The summer is already in the uncertainty, which grows again from the first game.
+            **({"uncertain_from": opening} if opening else {}),
             **checks,
             "upcoming": upcoming,
             "teams": [{"id": slug(names[t]["name"]), **names[t], "rating": round(float(ratings.rating[i]), digits),
@@ -81,6 +88,12 @@ def publish_ratings(league, folder):
             "covariance": [[round(float(v), digits) for v in row[: i + 1]] for i, row in enumerate(ratings.spread)],
         }, separators=(",", ":")))
     print(f"Ratings for {len(names)} teams through {through}.")
+
+
+def first_day(listed):
+    """The day this season's first game is played, in Eastern time, or None if none is planned."""
+    playing = listed[~listed["status"].isin(schedule.CALLED_OFF)]
+    return iso(int(schedule.describe(playing, None)["date"].min())) if len(playing) else None
 
 
 def nba_players_out(games, names, now):

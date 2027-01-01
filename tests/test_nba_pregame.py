@@ -27,7 +27,7 @@ def game(number, minutes, status="scheduled"):
 
 @pytest.fixture
 def run(monkeypatch, tmp_path):
-    def go(games, rows, lineups=None, source="test"):
+    def go(games, rows, lineups=None, source="test", minutes=0):
         def announced(*_):
             if lineups is None:
                 raise OSError
@@ -41,7 +41,8 @@ def run(monkeypatch, tmp_path):
         monkeypatch.setattr(pregame, "load", lambda path: {"through": "2026-12-29", "players": [
             {"name": "Big Star", "team": "boston-celtics", "minutes": 35, "points": 3.0, "missed": 0}]})
         (tmp_path / "nba-ratings.json").write_text(json.dumps(RATED))
-        pregame.main(tmp_path, tmp_path / "record", NOW)
+        times = iter([NOW, NOW + timedelta(minutes=minutes)])  # when it starts, and when every source has answered
+        pregame.main(tmp_path, tmp_path / "record", lambda: next(times))
         saved = list((tmp_path / "record").rglob("*.csv"))
         return pd.read_csv(saved[0]) if saved else None, json.loads((tmp_path / "nba-ratings.json").read_text())
 
@@ -85,3 +86,15 @@ def test_the_injury_list_is_enough_without_lineups(run):
 def test_this_mornings_list_stays_if_no_source_answers(run):
     saved, ratings = run([game(1, 22)], None, source=None)
     assert ratings == RATED and len(saved)
+
+
+def test_a_slow_run_is_saved_with_the_time_it_finished(run):
+    saved, ratings = run([game(1, 18), game(2, 30)], [STAR], minutes=4)
+    assert set(saved["game_id"]) == {2}  # the first game is now 14 minutes away, so its earlier prediction counts
+    assert set(saved["saved_at"]) == {(NOW + timedelta(minutes=4)).isoformat()}
+    assert ratings["injuries_checked"] == NOW.isoformat() and out(ratings) == ["Big Star"]
+
+
+def test_a_run_that_ends_too_late_saves_no_prediction_but_still_shares_the_news(run):
+    saved, ratings = run([game(1, 18)], [STAR], minutes=4)
+    assert saved is None and out(ratings) == ["Big Star"]

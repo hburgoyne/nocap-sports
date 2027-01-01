@@ -2,7 +2,7 @@
 
 Where the project stands and why, for whoever picks it up next. [AGENTS.md](AGENTS.md) covers setup and rules. Update this file whenever something here stops being true.
 
-**Last updated:** 2026-12-31
+**Last updated:** 2027-01-01
 
 ## Where things stand
 
@@ -97,6 +97,10 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 
 Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in `server.py`, and an experiment log. `data.py` must return games in the columns that `nocap/engine/schedule.py` lists. The rest is shared. If the data says something about players, turn it into points in `home_news` and `away_news`, as `nocap/nfl/players.py` does.
 
+- **Predictions start before the first game.** Until a season has a result, `scripts/league.py` carries last season's ratings through one summer and publishes them. `results_through` keeps its real date, and `uncertain_from` holds the first game's, so the summer is not counted twice. If no game has a date yet, nothing is published.
+- **A final needs two real scores.** `decided` in `nocap/engine/schedule.py` picks the games that count, for ratings and the live record alike, and turns their scores into numbers. Use its columns, not the source's. The rest wait, with a warning in the log.
+- **The live record checks the teams, not only the game's id.** It compares team ids, or names for rows saved before 2027-01-02.
+
 ### NFL
 
 - **One number per team carries the news.** `nocap/nfl/players.py` turns the quarterback and missing regulars into points. The ratings learn from each result with those points taken out, so they measure the team without its quarterback.
@@ -104,6 +108,7 @@ Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in
 - **The live model has to guess the starter.** It takes the top quarterback on the depth chart who is not ruled out. A user can name another.
 - **`nfl-team-ratings` runs only as a comparison,** so the live record shows what the news is worth.
 - **Nothing is cached between runs,** only archived. The data is open and downloads in a minute or two. If a file fails, [our copy stands in](#the-archive-of-inputs).
+- **The reserve list is each team's own latest.** A team has no roster in its week off, so one latest week for the whole league would lose its list.
 - **Final injury reports come out two days before most games.** Until then, `missing_inputs` says so and only the reserve list counts. The report covers one game: for later ones, predictions use `later` in the ratings file, which leaves it out.
 
 ### NBA
@@ -178,5 +183,9 @@ If this is skipped, the baseball job stops with an error in March, and 2028 pred
 ## Next steps, in order
 
 1. **Being found.** Agents that tried the server used it well, but one from outside Anthropic said it would never have found it alone. No Cap has been in the public MCP registry since 2026-12-29 (see [Registry listing](#registry-listing)). Next, check whether the directories that copy from it have picked it up, and submit it to the ones that have not.
-2. **Better models.** The best untried ideas are at the end of each [experiment log](experiments/). For college, start with box scores. For the NBA, rate whole lineups ([log](experiments/nba.md#who-is-playing)), which needs box scores every day.
+2. **Better models.** The best untried ideas are at the end of each [experiment log](experiments/). For college, start with box scores. For the NBA, rate whole lineups ([log](experiments/nba.md#who-is-playing)), which needs box scores every day. Questions from the 2027-01-01 review that need data first:
+   - **College:** keep dated rosters, because a past season's list can show who became eligible later. Compare the two models on early-season games.
+   - **NBA:** count late runs and lineup coverage before reading anything into version 0.2.0 against 0.1.0. The published test score does not include live injuries.
+   - **NFL:** score the actual starter, last week's, and a dated depth chart on the same games. The test knows who started.
+   - **Baseball:** the live record never names starters, so compare it with 0.6789, the score without them, not 0.6777. Archive probable starters before testing them.
 3. **A second question type,** such as runs scored, to try the `count` format on a real model.

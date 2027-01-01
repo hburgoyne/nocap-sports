@@ -51,7 +51,7 @@ def current(saved, listed, season, now):
         raise ValueError(f"Add the {season - 1} box scores first. See 'Every winter' in HANDOFF.md.")
     ratings, codes = Ratings.from_dict(saved), {slug(name): code for code, name in TEAMS.items()}
     ratings.start_season(season)
-    done = listed[(listed["status"] == "final") & (listed["homePoints"] != listed["awayPoints"])].sort_values(["startDate", "id"])
+    done = schedule.decided(listed).sort_values(["startDate", "id"])
     for game in done.itertuples():
         ratings.update_score({"home": game.homeTeamId, "away": game.awayTeamId,
                               "home_runs": game.homePoints, "away_runs": game.awayPoints})

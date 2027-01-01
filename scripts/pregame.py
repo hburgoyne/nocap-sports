@@ -24,8 +24,8 @@ from nocap.nba import data, injuries, models, predictor
 FIRST, LAST = timedelta(minutes=18), timedelta(minutes=33)
 
 
-def main(ratings_folder, folder, now=None):
-    now = now or datetime.now(timezone.utc)
+def main(ratings_folder, folder, clock=lambda: datetime.now(timezone.utc)):
+    now = clock()
     path = Path(ratings_folder) / "nba-ratings.json"
     if now.month in models.OFF_SEASON or not path.exists():
         return print("No games this month.")
@@ -35,13 +35,19 @@ def main(ratings_folder, folder, now=None):
     if due.empty:
         return print("No game is about to start.")
     ratings = refresh(ratings, now, day)
-    rows = record.predict_upcoming(due, {ratings["model"]: ratings}, models.BASELINE, now,
-                                   estimate=predictor.estimate, plain=models.PLAIN_VERSION)
-    runs = Path(folder) / "nba" / str(ratings["season"])
-    runs.mkdir(parents=True, exist_ok=True)
-    rows.to_csv(runs / f"{now:%Y-%m-%dT%H%M%SZ}.csv", index=False, float_format="%.5f")
     path.write_text(json.dumps(ratings, separators=(",", ":")))
-    print(f"Predicted {len(due)} games again.")
+    # Asking every source can take minutes, so look at the clock again. A game that is now too close keeps its earlier prediction.
+    done = clock()
+    rows = record.predict_upcoming(due, {ratings["model"]: ratings}, models.BASELINE, done,
+                                   estimate=predictor.estimate, plain=models.PLAIN_VERSION)
+    again = rows["game_id"].nunique() if len(rows) else 0
+    if again:
+        runs = Path(folder) / "nba" / str(ratings["season"])
+        runs.mkdir(parents=True, exist_ok=True)
+        rows.to_csv(runs / f"{done:%Y-%m-%dT%H%M%SZ}.csv", index=False, float_format="%.5f")
+    print(f"Predicted {again} games again.")
+    if again < len(due):
+        print(f"::warning::Too late for {len(due) - again} games, so their earlier prediction counts.")
 
 
 def about_to_start(games, now):

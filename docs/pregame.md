@@ -9,8 +9,9 @@ AWS timer, every 15 minutes -> GitHub workflow "NBA pregame" -> scripts/pregame.
 ```
 
 - **Why AWS:** GitHub's own timer started our daily job about eight hours late. AWS only presses the button. The work stays on GitHub, with the keys it already has.
-- **What counts:** the live record scores the last prediction saved at least 15 minutes before the start, so nothing else had to change.
+- **What counts:** the live record scores the last prediction saved at least 15 minutes before the start, so nothing else had to change. Each prediction is saved with the time the run finished asking its sources. If that leaves a game less than 15 minutes, its earlier prediction counts, and the new injury list still goes out.
 - **Who is out:** the injury list, corrected by the day's lineups. Inactive players are out, and confirmed starters play. Some teams' starters come too late for us: on 2026-12-31, half were first listed 15 minutes before the start or later.
+- **What is kept:** the archive gets every list a run downloaded, and `injuries-used.json` names the one that counted.
 - **If something fails:** with no lineups it uses the injury list, and with no injury list it keeps this morning's. If the timer stops, the morning prediction counts, as before.
 - **Limits:** a run with no game about to start makes one request. Otherwise it also uses two DunkAPI credits, about 300 of the 500 free ones a month. When the paid BALLDONTLIE plan ends, each run will need four, which is over the limit.
 

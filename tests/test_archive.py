@@ -62,6 +62,32 @@ def test_saves_only_what_changed_and_restores_any_day(bucket, tmp_path):
     assert (tmp_path / "out" / "nfl" / "games.csv").read_text() == "first"
 
 
+@pytest.mark.parametrize("backup, file", [("DunkAPI", "injuries-dunkapi.json"), ("Realtime Sports API", "injuries-realtime-sports.json")])
+def test_a_restored_day_says_which_injury_list_counted(bucket, monkeypatch, tmp_path, backup, file):
+    from nocap.nba import data, injuries
+
+    monkeypatch.setattr(data, "RAW", archive.RAW / "nba")
+
+    def source(name, file, works=True):
+        def read(day, names):
+            if not works:
+                raise OSError
+            injuries._save(file, [name])
+            return [name]
+        return read
+
+    monkeypatch.setattr(injuries, "SOURCES", {"BALLDONTLIE": source("BALLDONTLIE", "injuries-today.json")})
+    injuries.download(NOW, {})
+    archive.save("nba", NOW)
+    monkeypatch.setattr(injuries, "SOURCES", {"BALLDONTLIE": source("", "", works=False), backup: source(backup, file)})
+    injuries.download(NOW + DAY, {})
+    archive.save("nba", NOW + DAY)
+    for day, name, used in ((NOW, "BALLDONTLIE", "injuries-today.json"), (NOW + DAY, backup, file)):
+        archive.restore("nba", tmp_path / name, day)
+        found = {path.name: json.loads(path.read_text()) for path in (tmp_path / name / "nba").iterdir()}
+        assert found["injuries-used.json"]["source"] == name and found[used] == [name]
+
+
 def test_big_files_are_saved_weekly(bucket, monkeypatch):
     monkeypatch.setattr(archive, "BIG", 3)
     for day in range(8):

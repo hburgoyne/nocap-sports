@@ -53,7 +53,8 @@ class Players:
         self.out = _by_game(report[report["report_status"].isin(["Out", "Doubtful"])], ["gsis_id"])
         on_reserve = rosters[(rosters["status"] == "RES") & (rosters["season"] >= RESERVE_FROM) & reserve]
         self.reserve = _by_game(on_reserve.dropna(subset=["gsis_id"]), ["gsis_id"])
-        self.latest_roster = rosters.loc[rosters["season"] == max(seasons), "week"].max()
+        # Each team's own, because a team has no roster in its week off, and some are published before others.
+        self.latest_roster = rosters[rosters["season"] == max(seasons)].groupby("team")["week"].max().to_dict()
 
     def quarterback(self, player):
         """Points his team gains, against an average quarterback, from his plays so far."""
@@ -97,7 +98,7 @@ class Players:
     def today(self, team, season, week, depth_chart):
         """The same news for a team's next game, with the names behind it."""
         ruled_out = {p for (p,) in self.out.get((season, week, team), ())}
-        gone = ruled_out | {p for (p,) in self.reserve.get((season, self.latest_roster, team), ())}
+        gone = ruled_out | {p for (p,) in self.reserve.get((season, self.latest_roster.get(team), team), ())}
         choices = [(p, name) for p, name in depth_chart.get(team, ()) if p not in gone] or [(None, None)]
         absent = self.absent(gone, self.day)
         missing = -self.missing * sum(absent.values())

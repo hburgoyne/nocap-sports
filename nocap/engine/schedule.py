@@ -12,6 +12,7 @@ import pandas as pd
 from nocap.catalog import slug
 
 PROBLEMS = Path("problems.txt")
+CALLED_OFF = ["postponed", "canceled", "cancelled"]
 
 
 def upcoming(games, now, days=7):
@@ -28,6 +29,25 @@ def upcoming(games, now, days=7):
     ]
 
 
+def points(games):
+    """Both teams' scores as numbers, whatever the source sent. Anything that cannot be a score is missing."""
+    found = games[["homePoints", "awayPoints"]].apply(pd.to_numeric, errors="coerce").astype(float)
+    return found.where((found >= 0) & (found % 1 == 0))
+
+
+def scored(games):
+    """Which games have a real score for both teams. A source can call a game final before it has one."""
+    return points(games).notna().all(axis=1)
+
+
+def decided(games):
+    """The games that are over and have a winner, with their scores as whole numbers."""
+    found = points(games)
+    # A tie is an error in basketball data, and too rare in the NFL to be worth handling.
+    won = (games["status"] == "final") & found.notna().all(axis=1) & (found["homePoints"] != found["awayPoints"])
+    return games[won].assign(**found[won].astype(int))
+
+
 def missing_results(games, now):
     """How many games should be over but have no result, counting from the last result the source gave.
 
@@ -36,10 +56,13 @@ def missing_results(games, now):
     results show that the source is still working.
     """
     starts = pd.to_datetime(games["startDate"], utc=True)
-    called_off = games["status"].isin(["postponed", "canceled", "cancelled"])
-    last = starts[(games["status"] == "final") & (starts <= now)].max()
+    called_off = games["status"].isin(CALLED_OFF)
+    over = (games["status"] == "final") & scored(games)
+    if unscored := ((games["status"] == "final") & ~over).sum():
+        print(f"::warning::{unscored} finished games have no usable score, so they are left out until they do.")
+    last = starts[over & (starts <= now)].max()
     due = starts.between(now - pd.Timedelta(days=7), now - pd.Timedelta(hours=12))
-    return int((due & (games["status"] != "final") & ~called_off & ~(starts <= last)).sum())
+    return int((due & ~over & ~called_off & ~(starts <= last)).sum())
 
 
 def report(ratings):
@@ -79,11 +102,10 @@ def describe(games, season):
 
 def finished(games, season):
     """One row per finished game, in date order."""
-    # A tie is an error in basketball data, and too rare in the NFL to be worth handling.
-    games = games[(games["status"] == "final") & (games["homePoints"] != games["awayPoints"])]
+    games = decided(games)
     table = describe(games, season)
-    table["home_points"] = games["homePoints"].astype(int)
-    table["away_points"] = games["awayPoints"].astype(int)
+    table["home_points"] = games["homePoints"]
+    table["away_points"] = games["awayPoints"]
     table["margin"] = table["home_points"] - table["away_points"]
     table["home_win"] = (table["margin"] > 0).astype(int)
     table = table.drop_duplicates(["date", "home", "away"])
