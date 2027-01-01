@@ -42,6 +42,14 @@ We keep a private copy of every file our models have read ([why](../HANDOFF.md#t
 - **Limits:** the free plan has 500 credits a month, and a list costs two
 - **Derived files:** `nba-ratings.json` on the `ratings` branch
 
+### Realtime Sports API
+
+- **Contents:** the current NBA injury list, with notes
+- **Terms:** its FAQ allows commercial use, storage, model training, and selling predictions. Reselling the feed is not allowed ([terms](https://www.realtimesportsapi.com/terms), read 2026-12-31). It says it gathers public sources and has no league license. Its fields look like ESPN's, and ESPN's own terms do not allow our use, so this is a last resort
+- **Used for:** the list of who is out, when BALLDONTLIE's and DunkAPI's both fail
+- **Limits:** the free plan has 125 calls a month, and a list costs one
+- **Derived files:** `nba-ratings.json` on the `ratings` branch
+
 ### CollegeBasketballData.com
 
 - **Contents:** men's college basketball scores, rosters, player season totals, and betting odds, which only `scripts/odds.py` reads
