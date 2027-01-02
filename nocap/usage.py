@@ -18,8 +18,9 @@ URL = feedback.URL.replace("feedback", "rpc/count_use")
 LIVE = os.environ.get("VERCEL_ENV") == "production" and os.environ.get("VERCEL_PROJECT_PRODUCTION_URL") == "nocap.tools"
 waiting = ContextVar("waiting", default=None)  # the counts that this request will save
 
-# What an agent can ask list_models about. Each sport we cover maps to the start of its models' ids.
-COVERED = {"nfl": "nfl-", "nba": "nba-", "nhl": "nhl-", "mlb": "mlb-", "mens_college_basketball": "cbb-", "college_football": "cfb-"}
+# What an agent can ask list_models about. Each sport we cover maps to how its models' ids start.
+COVERED = {"nfl": "nfl-", "nba": "nba-", "nhl": "nhl-", "mlb": "mlb-", "mens_college_basketball": "cbb-", "college_football": "cfb-",
+           "tennis": ("atp-", "wta-")}
 Sport = Literal[
     "nfl", "nba", "nhl", "mlb", "mens_college_basketball", "college_football",
     "wnba", "womens_college_basketball", "tennis", "soccer", "mma", "boxing", "golf",

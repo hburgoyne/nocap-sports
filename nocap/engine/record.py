@@ -22,7 +22,7 @@ shared_estimate = estimate
 ENOUGH = 1000  # games before we call the record evidence, as in docs/model-status.md
 
 
-def predict_upcoming(schedule, ratings, baseline, now, contributed=(), estimate=estimate, plain=None):
+def predict_upcoming(schedule, ratings, baseline, now, contributed=(), estimate=estimate, plain=None, lead=LEAD):
     """One row per model for every game that starts in the next two days.
 
     `ratings` holds each of our models' ratings files, by model id.
@@ -32,7 +32,7 @@ def predict_upcoming(schedule, ratings, baseline, now, contributed=(), estimate=
     `plain` is the version that a league's model had before it used `estimate`. It runs too, for comparison.
     """
     starts = pd.to_datetime(schedule["startDate"], utc=True)
-    soon = schedule[(schedule["status"] == "scheduled") & starts.between(now + LEAD, now + AHEAD)]
+    soon = schedule[(schedule["status"] == "scheduled") & starts.between(now + lead, now + AHEAD)]
     soon = soon.sort_values(["startDate", "id"])
     weights = load(MODELS_DIR / baseline / "weights.json")
     home_rate = weights["home_win_rate"] if "home_win_rate" in weights else float(expit(weights["intercept"]))
@@ -71,7 +71,7 @@ def predict_upcoming(schedule, ratings, baseline, now, contributed=(), estimate=
     return pd.DataFrame(rows)
 
 
-def settle(saved, schedule):
+def settle(saved, schedule, lead=LEAD):
     """Match finished games to the prediction that counts. Returns those rows and how many games were missed.
 
     A source can give a game's id to another matchup, so a prediction counts only for the two teams it names.
@@ -85,13 +85,13 @@ def settle(saved, schedule):
             "played": done[f"{side}Team"].map(slug), "played_id": done.get(f"{side}TeamId")}.items()},
     })
     saved = saved.assign(saved_at=pd.to_datetime(saved["saved_at"], utc=True))
-    done = done[done["started"] >= saved["saved_at"].min() + LEAD]
+    done = done[done["started"] >= saved["saved_at"].min() + lead]
     counts = saved.merge(done, on="game_id")
     as_listed = _same(counts, "home", "home") & _same(counts, "away", "away")
     swapped = _same(counts, "home", "away") & _same(counts, "away", "home")  # the source sometimes does this at neutral sites
     counts["home_win"] = (counts["home_won"] == as_listed).astype(int)
     counts = counts[as_listed | swapped]
-    counts = counts[counts["saved_at"] + LEAD <= counts["started"]].sort_values("saved_at")
+    counts = counts[counts["saved_at"] + lead <= counts["started"]].sort_values("saved_at")
     counts = counts.drop_duplicates(["game_id", "model", "version"], keep="last")
     counts["date"] = counts["started"].dt.tz_convert("America/New_York").dt.date
     return counts, len(done) - counts["game_id"].nunique()
@@ -109,9 +109,9 @@ def _text(team):
     return "" if pd.isna(team) else str(int(team)) if isinstance(team, float) else str(team)
 
 
-def summarize(saved, schedule, baseline, now):
+def summarize(saved, schedule, baseline, now, lead=LEAD):
     """Totals only. The data's terms do not clearly allow a list of every result."""
-    counts, missed = settle(saved, schedule)
+    counts, missed = settle(saved, schedule, lead)
     simple = counts[counts["model"] == baseline].drop_duplicates("game_id", keep="last").set_index("game_id")["home_win_probability"]
     models, cards = [], {card["id"]: card for card in list_models()}
     for (model, version), part in counts.groupby(["model", "version"]):
@@ -154,7 +154,7 @@ def page(summaries):
         "A few hundred games can still mislead.", "",
         "## Rules", "",
         "- Saved predictions are never edited. Each `.csv` file is one run, and this branch's history shows when it was added.",
-        "- For each game, the last prediction saved at least 15 minutes before the start counts.",
+        "- For each game, the last prediction saved at least 15 minutes before the start counts. For tennis it is an hour, because start times move.",
         "- A game with no prediction in time counts as missed. It is never filled in later.",
         "- A prediction counts only for the two teams it names. If the source changes the matchup, the game counts as missed unless we predicted the new one in time.",
         "- A changed model gets a new version number and its own row.",
@@ -163,6 +163,7 @@ def page(summaries):
         "- Anyone can [add a college model](https://github.com/hburgoyne/nocap-sports/blob/main/docs/add-a-model.md).",
         "- College basketball games count only between two Division I teams, and college football games only between two FBS teams.",
         "- NBA version 0.2.0 counts who is out, by our injury list that day. Version 0.1.0 does not, and runs beside it to show what that is worth.",
+        "- Tennis counts only completed singles matches with a known start. Retirements and walkovers are left out.",
         "- Baseball predictions are saved without the starting pitchers, because we have no source that names them in time.", "",
         "Code: [nocap-sports](https://github.com/hburgoyne/nocap-sports). "
         + " ".join(dict.fromkeys(credit for *_, credit in summaries)),

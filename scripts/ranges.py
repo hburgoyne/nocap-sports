@@ -1,6 +1,6 @@
 """Measure how wrong a league's ratings really are about single games, to set how wide its ranges should be.
 
-    python scripts/ranges.py nfl           # or cbb, cfb, nba, nhl. Practice seasons, then the later ones
+    python scripts/ranges.py nfl           # or atp, cbb, cfb, nba, nhl, wta. Practice seasons, then the later ones
 
 One game cannot show how wrong we were, because most of any miss is luck. But if we
 have a team wrong, its later games miss in the same direction. So each game's miss
@@ -24,7 +24,7 @@ from league import parts
 
 import odds
 
-from nocap.catalog import primary
+from nocap.catalog import TENNIS, primary
 from nocap.engine import backtest, model
 from nocap.engine.ratings import Ratings
 from nocap.stats import logit
@@ -131,6 +131,10 @@ def postseason(table):
 
 
 def main(league):
+    if league in TENNIS:
+        import tennis
+
+        return tennis.ranges(league)
     data, about = parts(league)
     settings, ahead = about.SETTINGS[primary(league)], AHEAD.get(league, DEFAULT_AHEAD)
     history = games, _, _ = data.load(range(data.FIRST_SEASON, max(about.UNSEEN_SEASONS) + 1))
@@ -166,5 +170,5 @@ def main(league):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("league", choices=["cbb", "cfb", "nba", "nfl", "nhl"])
+    parser.add_argument("league", choices=["atp", "cbb", "cfb", "nba", "nfl", "nhl", "wta"])
     main(parser.parse_args().league)

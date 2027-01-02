@@ -17,13 +17,17 @@ import numpy as np
 
 from nocap.engine import backtest, schedule
 from nocap.nba import injuries, predictor as nba
-from nocap.catalog import MODELS_DIR, current_season, load, primary, runs_on, slug
+from nocap.catalog import MODELS_DIR, TENNIS, current_season, load, primary, runs_on, slug
 from nocap.mlb import daily
 from nocap.scoring import calibration, compare, score
 
 
 def parts(league):
     """A league's data.py and models.py."""
+    if league in TENNIS:
+        import tennis  # here, because it uses this file's neighbors
+
+        return tennis.parts(league)
     return tuple(importlib.import_module(f"nocap.{league}.{part}") for part in ("data", "models"))
 
 
@@ -39,6 +43,10 @@ def iso(date):
 def publish_ratings(league, folder):
     """Today's ratings from each of our models, one file each."""
     now = datetime.now(timezone.utc)
+    if league in TENNIS:
+        import tennis
+
+        return tennis.publish(league, folder, now)
     data, about = parts(league)
     if now.month in about.OFF_SEASON:
         return print("No games this month.")
@@ -227,12 +235,16 @@ def test(league):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("league", choices=["cbb", "cfb", "mlb", "nba", "nfl", "nhl"])
+    parser.add_argument("league", choices=["atp", "cbb", "cfb", "mlb", "nba", "nfl", "nhl", "wta"])
     parser.add_argument("--ratings", type=Path)
     args = parser.parse_args()
     if args.ratings:
         publish_ratings(args.league, args.ratings)
     elif args.league == "mlb":
         parser.error("The baseball test is scripts/backtest.py.")
+    elif args.league in TENNIS:
+        import tennis
+
+        tennis.test(args.league)
     else:
         test(args.league)

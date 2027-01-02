@@ -47,6 +47,15 @@ class Ratings:
         (x, p), (y, q) = self.at(a, day), self.at(b, day)
         return strength(x, k) - strength(y, k), doubt(p, k) + doubt(q, k)
 
+    def on(self, player, day, surface):
+        """One player's level on a surface."""
+        return strength(self.at(player, day)[0], SURFACES.index(surface) + 1 if surface in SURFACES else None)
+
+    def load(self, player, level, spread, day):
+        """Take in a published player. `spread` holds row i of the covariance up to column i."""
+        self.level[player], self.seen[player] = level, day
+        self.spread[player] = [[spread[max(i, j)][min(i, j)] for j in range(4)] for i in range(4)]
+
     def update(self, a, b, day, surface, result, five=False):
         """Learn from one result, in points for `a`."""
         k = SURFACES.index(surface) + 1 if surface in SURFACES else None

@@ -6,6 +6,7 @@
     python scripts/archive.py fill nfl                              # download today's files, and use our copy of any that fail
     python scripts/archive.py fill nhl                              # the same, and final scores from a backup source
     python scripts/archive.py fill cfb                              # past seasons only
+    python scripts/archive.py fill atp                              # past matches from our copy, and today's from the source. Also wta
     python scripts/archive.py fetch mlb                             # download what the daily job does not
 
 Needs SUPABASE_SECRET_KEY. The files go to the private `inputs` bucket, named
@@ -14,6 +15,7 @@ beside it. Prints totals only, because the logs are public.
 """
 
 import argparse
+import functools
 import hashlib
 import json
 import lzma
@@ -26,12 +28,13 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from nocap.catalog import TENNIS, current_season
 from nocap.engine import backup
 
 RAW = Path(__file__).resolve().parents[1] / "data" / "raw"
 URL = "https://gtcbcknepnygahribffn.supabase.co/storage/v1/object"
 BUCKET = "inputs"
-FOLDERS = {"mlb": ["mlb", "retrosheet"]}  # every other league has one folder, with its own name
+FOLDERS = {"atp": ["tennis"], "mlb": ["mlb", "retrosheet"], "wta": ["tennis"]}  # every other league has one folder, with its own name
 BIG = 50_000_000  # bytes. A file this size is saved weekly. Only the NFL's depth charts are, and they date every row
 TIME = "%Y-%m-%dT%H%M%SZ"
 PAGE = 1000
@@ -106,7 +109,6 @@ def fill(now):
 
     Notes when each copy was saved, so that predictions can say so.
     """
-    from nocap.catalog import current_season
     from nocap.nfl import data
     from nocap.nfl.models import OFF_SEASON
 
@@ -130,7 +132,6 @@ def fill_nhl(now):
 
     If BALLDONTLIE fails, Puck API replaces it. If both do, our last copy stands in.
     """
-    from nocap.catalog import current_season
     from nocap.nhl import data
     from nocap.nhl.models import OFF_SEASON
 
@@ -187,7 +188,6 @@ def fill_cfb(now):
     Never this season's: that must be fresh. Each August, last season is downloaded
     again too, in case our copy was saved before the final.
     """
-    from nocap.catalog import current_season
     from nocap.cfb import data
     from nocap.cfb.models import OFF_SEASON
 
@@ -202,6 +202,32 @@ def fill_cfb(now):
     print(f"Brought back {len(names)} past seasons.")
 
 
+def fill_tennis(tour, now):
+    """Bring back every match we have of one tour, then fetch the last weeks and the next days again.
+
+    If no source answers, our copy stands in, and predictions say so.
+    """
+    from nocap.tennis import data
+
+    note = data.RAW.parent / data.COPIES.format(tour)
+    note.unlink(missing_ok=True)
+    data.RAW.mkdir(parents=True, exist_ok=True)
+    copies = {name: found[-1] for name, found in saved("tennis").items() if name.startswith(f"{tour}-")}
+    for name, (_, digest, _, full) in copies.items():
+        (data.RAW / name).write_bytes(unpack(full, digest))
+    daily = [when for name, (when, *_) in copies.items() if name.count("-") == 2]
+    try:
+        if daily and now - max(daily) > timedelta(days=data.BACK - 5):  # too long ago for one update to cover
+            season = current_season(tour, now)
+            (data.RAW / f"{tour}-{season}.json").unlink(missing_ok=True)
+            data.download(tour, [season])
+        data.refresh(tour, now)
+    except Exception as error:  # name only the kind of error, because this log is public
+        when = max((when for when, *_ in copies.values()), default=now)
+        note.write_text(json.dumps(f"{when:%Y-%m-%d}"))
+        print(f"::warning::Used our own copy of the {tour} matches, saved {when:%Y-%m-%d}: {type(error).__name__}")
+
+
 def unpack(full, digest):
     """One saved file, checked against its hash."""
     content = lzma.decompress(call(f"authenticated/{BUCKET}/{urllib.parse.quote(full)}", None, method="GET"))
@@ -213,12 +239,14 @@ def unpack(full, digest):
 def fetch(league):
     """Download what our tests have used and the daily job does not: box scores, odds, and recruiting ratings."""
     import odds
-    from nocap.catalog import current_season
     from nocap.cbb import data as cbb
     from nocap.cfb import data as cfb
     from nocap.mlb import data as mlb
     from nocap.nhl import data as nhl
+    from nocap.tennis import data as tennis
 
+    if league in TENNIS:  # about 30 credits a season, for both tours
+        tennis.download(league, range(tennis.FIRST_SEASON, current_season(league, datetime.now(timezone.utc))))
     if league == "mlb":
         mlb.download()
     if league in odds.STUDY_FILES:
@@ -242,7 +270,7 @@ def fetch(league):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("action", choices=["save", "restore", "fetch", "fill"])
-    parser.add_argument("league", choices=["cbb", "cfb", "mlb", "nba", "nfl", "nhl", "tennis"])
+    parser.add_argument("league", choices=["atp", "cbb", "cfb", "mlb", "nba", "nfl", "nhl", "wta"])
     parser.add_argument("--as-of", type=datetime.fromisoformat, default=datetime.now(timezone.utc))
     parser.add_argument("--to", type=Path, default=RAW)
     args = parser.parse_args()
@@ -251,7 +279,7 @@ if __name__ == "__main__":
     elif not os.environ.get("SUPABASE_SECRET_KEY"):
         sys.exit("Set SUPABASE_SECRET_KEY first.")
     elif args.action == "fill":
-        fills = {"cfb": fill_cfb, "nfl": fill, "nhl": fill_nhl}
+        fills = {**{tour: functools.partial(fill_tennis, tour) for tour in TENNIS}, "cfb": fill_cfb, "nfl": fill, "nhl": fill_nhl}
         if args.league not in fills:
             parser.error(f"Only these have files to fill in: {', '.join(fills)}.")
         fills[args.league](datetime.now(timezone.utc))

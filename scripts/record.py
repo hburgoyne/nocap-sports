@@ -14,9 +14,11 @@ from pathlib import Path
 import pandas as pd
 from league import parts
 
+from nocap.catalog import TENNIS
 from nocap.engine import record
 from nocap.mlb import daily, predictor as mlb
 from nocap.nba import predictor as nba
+from nocap.tennis import predictor as tennis_predictor
 
 
 def main(league, ratings_folder, folder):
@@ -25,21 +27,26 @@ def main(league, ratings_folder, folder):
                if (path := Path(ratings_folder) / f"{name}.json").exists()}
     if not ratings:
         return print("No ratings today, so nothing to predict.")
+    lead = record.LEAD
+    if league in TENNIS:
+        import tennis
+
+        lead = tennis.LEAD
     season, folder = next(iter(ratings.values()))["season"], Path(folder)
     schedule = (daily if league == "mlb" else data).read_schedule(season)
-    estimate = {"mlb": mlb.estimate, "nba": nba.estimate}.get(league, record.estimate)
+    estimate = {"atp": tennis_predictor.estimate, "mlb": mlb.estimate, "nba": nba.estimate, "wta": tennis_predictor.estimate}.get(league, record.estimate)
 
     runs = folder / league / str(season)
     runs.mkdir(parents=True, exist_ok=True)
     contributed = contributed_models(Path("contributed.csv")) if league == "cbb" else []
-    upcoming = record.predict_upcoming(schedule, ratings, about.BASELINE, now, contributed, estimate, getattr(about, "PLAIN_VERSION", None))
+    upcoming = record.predict_upcoming(schedule, ratings, about.BASELINE, now, contributed, estimate, getattr(about, "PLAIN_VERSION", None), lead)
     if len(upcoming):
         upcoming.to_csv(runs / f"{now:%Y-%m-%dT%H%M%SZ}.csv", index=False, float_format="%.5f")
 
     files = sorted(runs.glob("*.csv"))
     if not files:
         return print("No games to predict yet.")
-    summary = record.summarize(pd.concat(map(pd.read_csv, files)), schedule, about.BASELINE, now)
+    summary = record.summarize(pd.concat(map(pd.read_csv, files)), schedule, about.BASELINE, now, lead)
     summary = {"league": about.NAME, "season": season, "credit": about.CREDIT, **summary}
     (folder / league / "summary.json").write_text(json.dumps(summary, indent=2) + "\n")
     every = {path.parent.name: json.loads(path.read_text()) for path in sorted(folder.glob("*/summary.json"))}

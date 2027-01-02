@@ -90,16 +90,19 @@ def get_results(model):
 
 NAMED_FOR_START = {"cfb", "nfl"}  # a season is named for the year it starts here, and for the year it ends elsewhere
 
+TENNIS = {"atp", "wta"}
+ONE_YEAR = {"mlb", *TENNIS}  # a season fits in one calendar year
+
 
 def current_season(league, day):
-    if league == "mlb":
-        return day.year
+    if league in ONE_YEAR:
+        return day.year + (league in TENNIS and (day.month, day.day) >= (12, 25))  # the first events start just before New Year
     return day.year + (day.month >= 7) - (league in NAMED_FOR_START)
 
 
 def season_name(league, season):
-    """Such as "2026-27", which means the same in every league. A baseball season fits in one year."""
-    if league == "mlb":
+    """Such as "2026-27", which means the same in every league. A baseball or tennis season fits in one year."""
+    if league in ONE_YEAR:
         return str(season)
     opening = season - (league not in NAMED_FOR_START)
     return f"{opening}-{(opening + 1) % 100:02d}"
