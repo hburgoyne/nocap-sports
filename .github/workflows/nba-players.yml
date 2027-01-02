@@ -7,11 +7,11 @@ on:
     inputs:
       league:
         type: choice
-        options: [cfb, nba, nhl]
+        options: [cbb, cfb, nba, nhl]
       what:
         type: choice
-        description: Try ideas, run the full test and print the files it writes, compare with betting odds, print today's ratings, or print the NHL's as if BALLDONTLIE, or every source of shots, were down
-        options: [ideas, test, odds, ratings, no-balldontlie, no-shots]
+        description: Try ideas, run the full test and print the files it writes, compare with betting odds, measure how wide the ranges should be, print today's ratings, or print the NHL's as if BALLDONTLIE, or every source of shots, were down
+        options: [ideas, test, odds, ranges, ratings, no-balldontlie, no-shots]
       ideas:
         description: Ideas in experiments/run.py whose names start with these words, or all
         default: players stale out
@@ -46,6 +46,8 @@ jobs:
           git add -N nocap/models && git diff --binary nocap/models | gzip -9 | base64 -w 200 | sed 's/^/FILES /'
       - if: inputs.what == 'odds'
         run: python scripts/odds.py "$LEAGUE"
+      - if: inputs.what == 'ranges'
+        run: python scripts/ranges.py "$LEAGUE"
       - if: inputs.league == 'nhl' && (inputs.what == 'ratings' || startsWith(inputs.what, 'no-'))
         run: python scripts/archive.py fill nhl
         env:

@@ -1,0 +1,157 @@
+"""Measure how wrong a league's ratings really are about single games, to set how wide its ranges should be.
+
+    python scripts/ranges.py nfl           # or cbb, cfb, nba, nhl. Practice seasons, then the later ones
+
+One game cannot show how wrong we were, because most of any miss is luck. But if we
+have a team wrong, its later games miss in the same direction. So each game's miss
+is multiplied by the misses of both teams' games over the next weeks, all predicted
+from what we knew before the first one. Luck averages out to zero. What is left is
+our error about teams, which we compare with the error that the model claims.
+
+`share` is the real error variance over the claimed one: 1 means that the ranges are
+right, and 0.25 that they should be half as wide. tests/test_ranges.py checks the
+method on an invented league, where the answer is known.
+
+The last lines are an outside check. They ask the same about closing odds: how far
+they are from ours, and how wrong they are about teams themselves. Prints totals only.
+"""
+
+import argparse
+
+import numpy as np
+import pandas as pd
+from league import parts
+
+import odds
+
+from nocap.catalog import primary
+from nocap.engine import backtest
+from nocap.engine.ratings import Ratings
+from nocap.stats import logit
+
+AHEAD = {"nfl": 28, "cfb": 28}  # days of later games to compare with. Football teams play once a week
+DEFAULT_AHEAD = 14
+
+
+def products(history, settings, seasons, ahead, other=None):
+    """For each game: the sums of (miss x later miss x claimed) and (claimed x claimed) over later games.
+
+    Their ratio, over many games, is `share`. `claimed` is the covariance that the
+    model gives the two errors, so pairs that say more about it count more.
+    `other` holds someone else's expected margins. Their misses then replace ours in
+    the first game of each pair, which measures their error instead.
+    """
+    games, conferences, rosters = history
+    games = games[games["season"] <= max(seasons)]
+    news = backtest.player_news(games, settings)
+    played = games.get("learn", games["margin"]) - news
+    ratings, rows = Ratings(settings), []
+    for season, part in games.groupby("season", sort=True):
+        ratings.start_season(season, conferences[season], rosters.get(season, {}))
+        opened = part["day"].min()
+        h, a = (part[side].map(ratings.index).to_numpy() for side in ("home", "away"))
+        day, at_home, margin = part["day"].to_numpy(), part["at_home"].to_numpy(), played[part.index].to_numpy()
+        tired = legs(part) * settings.tired
+        for today in np.unique(day):
+            ratings.move_to(today)
+            now, later = np.flatnonzero(day == today), np.flatnonzero((day > today) & (day <= today + ahead))
+            if season in seasons and len(later):
+                edge = np.array([ratings.home_edge(t) for t in ratings.index])
+
+                def miss(i):
+                    expected = ratings.rating[h[i]] - ratings.rating[a[i]] + at_home[i] * (settings.home + edge[h[i]]) + tired[i]
+                    return margin[i] - expected
+
+                pull = ratings.spread[:, h[now]] - ratings.spread[:, a[now]]  # teams x games today
+                claimed = pull[h[later]] - pull[a[later]]  # later games x games today
+                variance = pull[h[now], range(len(now))] - pull[a[now], range(len(now))]
+                first = miss(now) if other is None else margin[now] - other.reindex(part.index[now]).to_numpy()
+                real = np.outer(miss(later), first)
+                for j, i in enumerate(now):
+                    rows.append((part.index[i], season, today - opened, variance[j], first[j] ** 2,
+                                 real[:, j] @ claimed[:, j], claimed[:, j] @ claimed[:, j]))
+            for i in now:
+                ratings.update(part["home"].iat[i], part["away"].iat[i], at_home[i], margin[i])
+    return pd.DataFrame(rows, columns=["game", "season", "days_in", "variance", "miss2", "top", "bottom"]).set_index("game").dropna()
+
+
+def legs(games):
+    """1 if only the away team played the night before, -1 if only the home team did."""
+    days = set(zip(games["home"], games["day"])) | set(zip(games["away"], games["day"]))
+    before = [[(team, day - 1) in days for team, day in zip(games[side], games["day"])] for side in ("home", "away")]
+    return np.array(before[1], int) - np.array(before[0], int)
+
+
+def share(rows, draws=2000):
+    """The ratio, with a 95% interval from redrawing whole seasons."""
+    by = rows.groupby("season")[["top", "bottom"]].sum().to_numpy()
+    picks = np.random.default_rng(0).integers(len(by), size=(draws, len(by)))
+    tops, bottoms = by[picks].sum(axis=1).T
+    low, high = np.quantile(tops / bottoms, [0.025, 0.975])
+    return by[:, 0].sum() / by[:, 1].sum(), low, high
+
+
+def line(name, part):
+    found, low, high = share(part)
+    claimed = part["variance"].mean()
+    print(f"{name:34} {len(part):6,} games  share {found:5.2f} ({low:.2f} to {high:.2f})  "
+          f"claimed error {claimed**0.5:.2f}, real {(max(found, 0) * claimed)**0.5:.2f}, typical miss {part['miss2'].mean()**0.5:.2f}")
+
+
+def report(rows):
+    line("All", rows)
+    for column, groups in (
+        ("variance", pd.qcut(rows["variance"], 3, labels=["Best known", "Middle", "Least known"])),
+        ("days_in", pd.cut(rows["days_in"], [-1, 27, 69, 400], labels=["First 4 weeks", "Weeks 5 to 10", "Later"])),
+    ):
+        for name, part in rows.groupby(groups, observed=True):
+            line(f"  {name}", part)
+
+
+def postseason(table):
+    """Whether we miss by more after the regular season. Those games have too few later ones for `share`."""
+    for name, part in table.groupby(table["postseason"].map({False: "regular season", True: "postseason"})):
+        by = part.groupby("season")["miss2"].agg(["sum", "count"]).to_numpy()
+        picks = np.random.default_rng(0).integers(len(by), size=(2000, len(by)))
+        tops, counts = by[picks].sum(axis=1).T
+        low, high = np.quantile(tops / counts, [0.025, 0.975])
+        print(f"  {name:32} {len(part):6,} games  squared miss {part['miss2'].mean():.2f} ({low:.2f} to {high:.2f}), "
+              f"claimed error squared {part['variance'].mean():.2f}")
+
+
+def main(league):
+    data, about = parts(league)
+    settings, ahead = about.SETTINGS[primary(league)], AHEAD.get(league, DEFAULT_AHEAD)
+    history = games, _, _ = data.load(range(data.FIRST_SEASON, max(about.UNSEEN_SEASONS) + 1))
+    rated, _ = backtest.rate(*history, settings)
+    learn = games.get("learn", games["margin"])
+    for name, seasons in (("Practice", about.PRACTICE_SEASONS), ("Later", about.UNSEEN_SEASONS)):
+        print(f"{name} seasons, {min(seasons)}-{max(seasons)}")
+        report(products(history, settings, seasons, ahead))
+        results, weights = backtest.walk_forward(games, rated, seasons, settings.noise, about.FIT_SEASONS)
+        home = results["season"].map(lambda s: weights[s][0] / weights[s][1])
+        miss = learn[results.index] - home * results["at_home"] - results["gap"]
+        postseason(results.assign(miss2=miss**2))
+
+    table, _ = odds.by_ratings(league)
+    table = table[table["closing"].between(0.001, 0.999)]
+    seasons = sorted(table["season"].unique())
+    history = games, _, _ = data.load(range(data.FIRST_SEASON, max(seasons) + 1))
+    table["key"] = table["index"] if "index" in table else table.index
+    table = table.set_index("key")
+    apart = (logit(table["closing"]) - logit(table["p"])) / table["slope"]  # in points
+    print(f"Closing odds, {min(seasons)}-{max(seasons)}")
+    for name, part in table.groupby(table["postseason"].map({False: "regular season", True: "postseason"})):
+        inside = part["closing"].between(part["low"], part["high"]).mean()
+        print(f"  {name:32} {len(part):6,} games  {inside:.1%} inside our range, squared distance from ours {(apart[part.index] ** 2).mean():.2f}, "
+              f"claimed error squared {part['variance'].mean():.2f}")
+    if len(seasons) > 1:
+        expected = logit(table["closing"]) / table["slope"]
+        line("  Error of our ratings, same games", products(history, settings, seasons, ahead).reindex(table.index).dropna())
+        line("  Error of closing odds", products(history, settings, seasons, ahead, expected))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("league", choices=["cbb", "cfb", "nba", "nfl", "nhl"])
+    main(parser.parse_args().league)
