@@ -1,0 +1,41 @@
+name: Backup
+
+# Copies the archive, the database, the code, the live record, and the ratings to AWS: docs/backups.md.
+# Four times a day, because GitHub starts some runs hours late, and AWS warns us after 24 hours without one.
+on:
+  schedule:
+    - cron: "28 1,7,13,19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: backup
+
+jobs:
+  save:
+    if: github.ref == 'refs/heads/main' # AWS refuses every other branch
+    permissions:
+      contents: read
+      id-token: write # the signed note that AWS trusts. No AWS key is stored here
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: git fetch -q origin +refs/heads/record:refs/heads/record +refs/heads/ratings:refs/heads/ratings
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -q -e . "pandas>=2.2" "boto3>=1.40"
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_BACKUP_ROLE }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+      - run: python scripts/backup.py save
+        env:
+          BACKUP_BUCKET: ${{ secrets.AWS_BACKUP_BUCKET }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}

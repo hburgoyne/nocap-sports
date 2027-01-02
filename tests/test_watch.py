@@ -123,6 +123,12 @@ def test_data(watch, monkeypatch):
     assert watch["problems"]("data", NOW) == []
 
 
+def test_backup(watch, monkeypatch):
+    for hours, fine in ((23, True), (25, False)):
+        monkeypatch.setitem(watch, "last_backup", lambda hours=hours: {"checked_at": iso(NOW - timedelta(hours=hours))})
+        assert (watch["problems"]("backup", NOW) == []) == fine
+
+
 def test_it_checks_twice_and_prints_the_number_that_the_alarms_count(watch, monkeypatch, capsys):
     results = iter([["down"], [], ["down"], ["down"]])
     monkeypatch.setitem(watch, "problems", lambda check, now: next(results))

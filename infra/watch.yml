@@ -17,6 +17,11 @@ Resources:
             Version: "2012-10-17"
             Statement:
               - { Effect: Allow, Action: [logs:CreateLogStream, logs:PutLogEvents], Resource: !Sub "${Logs.Arn}" }
+        - PolicyName: see-when-the-last-backup-was
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - { Effect: Allow, Action: s3:GetObject, Resource: !Sub "arn:aws:s3:::nocap-backups-${AWS::AccountId}/latest.json" }
 
   Logs:
     Type: AWS::Logs::LogGroup
@@ -24,7 +29,7 @@ Resources:
     UpdateReplacePolicy: Delete
     Properties: { LogGroupName: /aws/lambda/nocap-watch, RetentionInDays: 90 }
 
-  # It holds no password or key. Everything it reads is public. tests/test_watch.py runs this code.
+  # It holds no password or key. All it reads is public, but for the time of the last backup. tests/test_watch.py runs this code.
   Function:
     Type: AWS::Lambda::Function
     DependsOn: Logs
@@ -36,11 +41,13 @@ Resources:
       Timeout: 300
       MemorySize: 256
       Role: !GetAtt Role.Arn
+      Environment: { Variables: { BACKUP_BUCKET: !Sub "nocap-backups-${AWS::AccountId}" } }
       Code:
         ZipFile: |
           import csv
           import io
           import json
+          import os
           import tarfile
           import time
           import urllib.error
@@ -146,7 +153,19 @@ Resources:
               return found
 
 
-          CHECKS = {check.__name__: check for check in (server, supabase, pregame, data)}
+          def last_backup():
+              import boto3  # here, because only AWS has it
+
+              return json.load(boto3.client("s3").get_object(Bucket=os.environ["BACKUP_BUCKET"], Key="latest.json")["Body"])
+
+
+          def backup(now):
+              """A backup was finished and checked in the last day."""
+              age = now - when(last_backup()["checked_at"])
+              return [f"the last complete backup is {age.total_seconds() / 3600:.0f} hours old"] if age > timedelta(hours=24) else []
+
+
+          CHECKS = {check.__name__: check for check in (server, supabase, pregame, data, backup)}
 
 
           def problems(check, now):
@@ -186,6 +205,7 @@ Resources:
         - { Id: server, Arn: !GetAtt Function.Arn, Input: '{"check":"server"}' }
         - { Id: supabase, Arn: !GetAtt Function.Arn, Input: '{"check":"supabase"}' }
         - { Id: data, Arn: !GetAtt Function.Arn, Input: '{"check":"data"}' }
+        - { Id: backup, Arn: !GetAtt Function.Arn, Input: '{"check":"backup"}' }
   HalfHourly: # so that a missed early game can still save the late ones
     Type: AWS::Events::Rule
     Properties:
@@ -257,6 +277,22 @@ Resources:
       Statistic: Sum
       Period: 3600
       EvaluationPeriods: 3
+      ComparisonOperator: LessThanThreshold
+      Threshold: 1
+      TreatMissingData: breaching
+  BackupOld:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: nocap-watch-backup
+      AlarmDescription: No complete backup in the last day. Look at the "Backup" workflow on GitHub, then at docs/backups.md.
+      AlarmActions: [!Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-warning"]
+      OKActions: [!Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-warning"]
+      Namespace: NoCap
+      MetricName: Passed
+      Dimensions: [{ Name: Check, Value: backup }]
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 2
       ComparisonOperator: LessThanThreshold
       Threshold: 1
       TreatMissingData: breaching

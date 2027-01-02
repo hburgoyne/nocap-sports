@@ -1,0 +1,46 @@
+name: Restore drill
+
+# Each week, rebuilds everything from the backup alone, without Supabase's key: docs/backups.md.
+on:
+  schedule:
+    - cron: "52 10 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  drill:
+    if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: drill } # an empty database that lives as long as this job
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -q -e . "pandas>=2.2" "boto3>=1.40"
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_BACKUP_ROLE }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+      - run: python scripts/backup.py restore backup/
+        env:
+          BACKUP_BUCKET: ${{ secrets.AWS_BACKUP_BUCKET }}
+      - run: python scripts/drill.py tables backup/
+        env:
+          DATABASE_URL: postgresql://postgres:drill@localhost:5432/postgres
+      - if: ${{ !cancelled() }}
+        run: python scripts/drill.py replay backup/
