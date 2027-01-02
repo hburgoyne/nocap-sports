@@ -30,11 +30,18 @@ WORLDS = {
     "rare clay and grass": {"rare": True},
     "heavy tails": {"luck": "heavy"},
     "normal luck": {"luck": "normal"},
-    "no limit to change": {"limit": False},
+    "less room": {"room": 1},
+    "room3": {"room": 3},"room4": {"room": 4},"room6": {"room": 6},"room9": {"room": 9},
 }
 
 
-def invent(settings, seed, more=1.0, breaks=False, shocks=False, rare=False, luck="logistic", limit=True):
+def true_settings(tour):
+    """The sizes that the ranges claim. For the women, WIDER says that every variance, luck included, is really larger than in SETTINGS."""
+    s, w = models.SETTINGS[tour], models.WIDER[tour]
+    return replace(s, noise=s.noise * w, newcomer=s.newcomer * w, drift=s.drift * w, surface=s.surface * w, surface_drift=s.surface_drift * w, win=0)
+
+
+def invent(settings, seed, more=1.0, breaks=False, shocks=False, rare=False, luck="logistic", room=2):
     """Ten seasons of a tour: 300 players, two or three knockouts a week, and four Grand Slams."""
     rng = np.random.default_rng(seed)
     draw, below = {  # a draw with a variance of 1, and the chance that it is below a number
@@ -45,7 +52,7 @@ def invent(settings, seed, more=1.0, breaks=False, shocks=False, rare=False, luc
     sizes = np.sqrt(more * np.array([settings.newcomer, *[settings.surface] * 3]))
     changes = np.sqrt(more * 7 * np.array([settings.drift, *[settings.surface_drift] * 3]))
     middle = settings.start * np.array([1, 0, 0, 0])
-    keep = np.sqrt(1 - changes**2 / sizes**2) if limit else 1  # the ratings never claim more doubt than about a newcomer, so levels must not wander off
+    keep = np.sqrt(1 - changes**2 / (sizes**2 * np.array([room, 1, 1, 1])))  # levels must not wander off
 
     def newcomers(n):
         return middle + rng.standard_normal((n, 4)) * sizes
@@ -86,7 +93,7 @@ def ranges(tour, world, seed=0, wider=None):
     """Each tested match with its true chance and the range that the live code gives, and the shared error that ranges.py would find."""
     settings = replace(models.SETTINGS[tour], win=0)  # the invented result already holds everything a result says
     wider = models.WIDER[tour] if wider is None else wider
-    matches = invent(settings, seed, **WORLDS[world])
+    matches = invent(true_settings(tour), seed, **WORLDS[world])
     rated, _ = backtest.rate(matches, settings)
     x = backtest.features(rated["gap"], rated["variance"], matches["five"], settings.noise)
     _, weights = backtest.walk_forward(matches, x, TESTED, models.FIT_SEASONS)

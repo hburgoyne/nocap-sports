@@ -70,7 +70,7 @@ def report(tour, title, about, every, seasons):
           f" and moves margins from {share(first[first['days'] <= backtest.AHEAD])[0]:.3f} to {share(pairs)[0]:.3f}.\n")
     scale = models.SETTINGS[tour]
     expected = scale.noise * about["five"].map({True: scale.five, False: 1}) + about["variance"]
-    print(f"Typical weight {about.loc[~about['five'], 'weight'].mean():.2f}, and misses squared over what we expect {(about['miss2'] / expected).mean():.3f}.\n")
+    print(f"Typical gap {(about['gap']**2).mean()**0.5:.1f} points, weight {about.loc[~about['five'], 'weight'].mean():.2f}, and misses squared over what we expect {(about['miss2'] / expected).mean():.3f}.\n")
     print("| First match of the pair | Matches | Pairs | Margins | Wins | Typical range, points wide |\n|---|---|---|---|---|---|")
     row("**All**", about, pairs)
     for split, groups in splits(about):
