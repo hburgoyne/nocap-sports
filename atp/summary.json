@@ -1,0 +1,21 @@
+{
+  "league": "ATP tennis",
+  "season": 2027,
+  "credit": "Tennis data from AcesAPI.",
+  "updated_at": "2027-01-02T03:49:40+00:00",
+  "first_saved_at": "2027-01-02T03:49:40+00:00",
+  "main_measure": "log_loss",
+  "games_scored": 0,
+  "games_missed": 0,
+  "missed_because": {
+    "not_predicted": 0,
+    "predicted_too_late": 0,
+    "different_matchup": 0
+  },
+  "predicted_and_not_scored": {
+    "called_off_or_not_countable": 0,
+    "no_longer_listed": 0,
+    "waiting": 1
+  },
+  "models": []
+}

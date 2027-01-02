@@ -2,6 +2,13 @@
 
 Predictions saved before each game, and scored after it.
 
+## ATP tennis, 2027
+
+**0 games scored, 0 missed.** **Too few to judge a model by.** We will call it evidence at 1,000. Updated 2027-01-02. Details: [atp/summary.json](atp/summary.json).
+
+| Model | Version | Status | Author | Games | Log loss | Accuracy |
+|---|---|---|---|---|---|---|
+
 ## Men's college basketball, 2026-27
 
 **162 games scored, 0 missed.** **Too few to judge a model by.** We will call it evidence at 1,000. Updated 2027-01-02. Details: [cbb/summary.json](cbb/summary.json).
@@ -68,4 +75,4 @@ Lower log loss is better, and it is the main measure. Compare models only on the
 - Tennis starts are the listed ones, because our source does not say when play began. Once a listed start has passed, we assume that play began, so a prediction saved after a suspension or a delay never counts.
 - Baseball predictions are saved without the starting pitchers, because we have no source that names them in time.
 
-Code: [nocap-sports](https://github.com/hburgoyne/nocap-sports). Data provided by CollegeBasketballData.com. Data provided by CollegeFootballData.com. NBA results from BALLDONTLIE. NFL data from nflverse, CC BY 4.0. NHL results from BALLDONTLIE and Puck API.
+Code: [nocap-sports](https://github.com/hburgoyne/nocap-sports). Tennis data from AcesAPI. Data provided by CollegeBasketballData.com. Data provided by CollegeFootballData.com. NBA results from BALLDONTLIE. NFL data from nflverse, CC BY 4.0. NHL results from BALLDONTLIE and Puck API.
