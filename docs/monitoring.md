@@ -8,6 +8,7 @@ Two systems watch, so that neither can hide its own silence. GitHub checks deepl
 | Supabase's database or storage does not answer | AWS, `nocap-watch-supabase` | two failed hourly checks | critical |
 | Half or more of the NBA games that began in the last three hours were not predicted again | AWS, `nocap-watch-pregame` | two failed half-hourly checks | critical |
 | A league in season has old ratings, no live record for them, or no new predictions. Or no daily health check passed in 36 hours | AWS, `nocap-watch-data` | three failed hourly checks | warning |
+| No complete [backup](backups.md) in 24 hours | AWS, `nocap-watch-backup` | two failed hourly checks | warning |
 | AWS cannot start our workflows | AWS, [infra/alerts.yml](../infra/alerts.yml) | minutes, or two hours of silence | [pregame.md](pregame.md#if-the-timers-stop) |
 | The record or the archive has gaps | GitHub, `scripts/health.py` | a day | GitHub's email |
 | The server does not answer, or AWS has gone quiet | GitHub, `server.yml` | hours, because GitHub skips runs | GitHub's email |
@@ -29,4 +30,5 @@ Two systems watch, so that neither can hide its own silence. GitHub checks deepl
 2. **Server:** look at the runtime logs on Vercel. A merge that changed what the server imports is the usual cause.
 3. **Supabase:** open the project's page. A free project that nobody uses for a week is paused, and one click brings it back.
 4. **Pregame:** follow [If the timers stop](pregame.md#if-the-timers-stop).
-5. **Data:** look at the last "Daily ratings" and "Health check" runs on GitHub.
+5. **Backup:** look at the last "Backup" run on GitHub.
+6. **Data:** look at the last "Daily ratings" and "Health check" runs on GitHub.

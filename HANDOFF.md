@@ -48,6 +48,8 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 | `server.json` | The listing in the public MCP registry |
 | `scripts/archive.py` | Keeps a private copy of every file the models have read, and brings any day's copy back |
 | `.github/workflows/archive.yml` | Run by hand: archives what the daily job does not download, then restores everything as a check |
+| `.github/workflows/backup.yml`, `scripts/backup.py` | Four times a day, copies the archive, the database, the code, the record, and the ratings to AWS. [Backups](docs/backups.md) |
+| `.github/workflows/drill.yml`, `scripts/drill.py` | Each week, rebuilds everything from that copy alone, and repeats past predictions |
 | `scripts/tune.py` | Chooses rating settings on 2005-2014 only |
 | `scripts/backtest.py` | Runs the test and writes `nocap/models/` |
 | `scripts/league.py` | Tests a football or basketball league, and writes its daily ratings |

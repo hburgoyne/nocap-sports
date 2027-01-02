@@ -1,0 +1,85 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: No Cap - a private place for backups, and a role that lets our backup job on GitHub use it without a stored password. An administrator creates it once. See docs/backups.md.
+
+Parameters:
+  GitHubLogin:
+    Type: String
+    AllowedValues: ["create", "already there"]
+    Default: create
+    Description: Choose "already there" if IAM, under Identity providers, lists token.actions.githubusercontent.com.
+
+Conditions:
+  CreateLogin: !Equals [!Ref GitHubLogin, create]
+
+Resources:
+  # Its name does not start with nocap-<account>-, so the user in nocap-access and its roles cannot reach it.
+  Backups:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub "nocap-backups-${AWS::AccountId}"
+      PublicAccessBlockConfiguration: { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true }
+      OwnershipControls: { Rules: [{ ObjectOwnership: BucketOwnerEnforced }] }
+      BucketEncryption: { ServerSideEncryptionConfiguration: [{ ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 } }] }
+      VersioningConfiguration: { Status: Enabled }
+      LifecycleConfiguration:
+        Rules:
+          - { Id: replaced-files, Status: Enabled, NoncurrentVersionExpiration: { NoncurrentDays: 90 } }
+          - { Id: days, Status: Enabled, Prefix: days/, ExpirationInDays: 90 } # they hold people's emails, so not forever
+          - { Id: unfinished, Status: Enabled, AbortIncompleteMultipartUpload: { DaysAfterInitiation: 2 } }
+      Tags: [{ Key: project, Value: nocap }]
+  OnlyEncryptedConnections:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Backups
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource: [!GetAtt Backups.Arn, !Sub "${Backups.Arn}/*"]
+            Condition: { Bool: { "aws:SecureTransport": "false" } }
+
+  # GitHub signs a note that says which repository and branch a job runs on, and AWS trusts that note.
+  Login:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CreateLogin
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  # It can add and read, never delete. What it replaces is kept for 90 days.
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: nocap-backup
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Federated: !Sub "arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com" }
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: repo:hburgoyne/nocap-sports:ref:refs/heads/main
+      Policies:
+        - PolicyName: add-and-read-backups
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - { Effect: Allow, Action: s3:ListBucket, Resource: !GetAtt Backups.Arn }
+              - { Effect: Allow, Action: [s3:GetObject, s3:PutObject], Resource: !Sub "${Backups.Arn}/*" }
+
+Outputs:
+  RoleArn:
+    Description: Save this as the GitHub secret AWS_BACKUP_ROLE.
+    Value: !GetAtt Role.Arn
+  Bucket:
+    Description: Save this as the GitHub secret AWS_BACKUP_BUCKET.
+    Value: !Ref Backups

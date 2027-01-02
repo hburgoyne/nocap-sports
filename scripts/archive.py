@@ -41,7 +41,11 @@ PAGE = 1000
 
 
 def call(path, body, kind="application/json", method="POST"):
-    request = urllib.request.Request(f"{URL}/{path}", data=body, method=method, headers={
+    return ask(f"{URL}/{path}", body, kind, method)
+
+
+def ask(url, body, kind="application/json", method="POST"):
+    request = urllib.request.Request(url, data=body, method=method, headers={
         "apikey": os.environ["SUPABASE_SECRET_KEY"], "Content-Type": kind, "User-Agent": "nocap-sports"})
     try:
         with urllib.request.urlopen(request, timeout=300) as response:
@@ -234,8 +238,13 @@ def fill_tennis(tour, now):
 
 def unpack(full, digest):
     """One saved file, checked against its hash."""
-    content = lzma.decompress(call(f"authenticated/{BUCKET}/{urllib.parse.quote(full)}", None, method="GET"))
-    if hash_of(content) != digest:
+    return check(call(f"authenticated/{BUCKET}/{urllib.parse.quote(full)}", None, method="GET"), full, digest)
+
+
+def check(packed, full, digest=None):
+    """What a saved file holds, if it matches its hash, which its name ends with."""
+    content = lzma.decompress(packed)
+    if hash_of(content) != (digest or full.removesuffix(".xz").split("@")[2]):
         raise ValueError(f"{full} is damaged.")
     return content
 
