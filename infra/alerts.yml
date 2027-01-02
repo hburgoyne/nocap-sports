@@ -1,13 +1,23 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: No Cap - tells us when AWS cannot start the GitHub workflows. Needs the nocap-pregame stack. See "If the timers stop" in docs/pregame.md.
+Description: No Cap - tells us when AWS cannot start the GitHub workflows, or when we near our spending limit. Needs the nocap-pregame stack. See "If the timers stop" in docs/pregame.md.
+
+Parameters:
+  MonthlyDollars:
+    Type: Number
+    Default: 5
+    Description: Warn when this month's spending on resources tagged project=nocap nears this.
 
 # Who is told is set on the topics by hand, because this file is public.
 Resources:
   Critical: # a prediction we cannot make later is at stake
     Type: AWS::SNS::Topic
+    DeletionPolicy: Retain # or everyone would have to confirm again
+    UpdateReplacePolicy: Retain
     Properties: { TopicName: nocap-critical, DisplayName: No Cap }
   Warning:
     Type: AWS::SNS::Topic
+    DeletionPolicy: Retain # or everyone would have to confirm again
+    UpdateReplacePolicy: Retain
     Properties: { TopicName: nocap-warning, DisplayName: No Cap }
   CriticalPolicy:
     Type: AWS::SNS::TopicPolicy
@@ -16,7 +26,8 @@ Resources:
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
-          - Effect: Allow
+          - Sid: Alarms
+            Effect: Allow
             Principal: { Service: cloudwatch.amazonaws.com }
             Action: sns:Publish
             Resource: !Ref Critical
@@ -30,13 +41,22 @@ Resources:
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
-          - Effect: Allow
+          - Sid: Alarms
+            Effect: Allow
             Principal: { Service: cloudwatch.amazonaws.com }
             Action: sns:Publish
             Resource: !Ref Warning
             Condition:
               StringEquals: { "aws:SourceAccount": !Ref AWS::AccountId }
               ArnLike: { "aws:SourceArn": !Sub "arn:aws:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:nocap-*" }
+          - Sid: SpendingLimit
+            Effect: Allow
+            Principal: { Service: budgets.amazonaws.com }
+            Action: sns:Publish
+            Resource: !Ref Warning
+            Condition:
+              StringEquals: { "aws:SourceAccount": !Ref AWS::AccountId }
+              ArnLike: { "aws:SourceArn": !Sub "arn:aws:budgets::${AWS::AccountId}:*" }
 
   # AWS reports failures only when there are some, and nothing at all between runs. So these
   # look only at minutes with a run, and keep their state in between: the hours with no games
@@ -100,3 +120,22 @@ Resources:
       ComparisonOperator: LessThanThreshold
       Threshold: 1
       TreatMissingData: breaching
+
+  Budget:
+    Type: AWS::Budgets::Budget
+    DependsOn: WarningPolicy
+    Properties:
+      Budget:
+        BudgetName: nocap-monthly
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit: { Amount: !Ref MonthlyDollars, Unit: USD }
+        CostFilters: { TagKeyValue: ["user:project$nocap"] }
+        CostTypes: { IncludeCredit: false, IncludeRefund: false } # so that credits do not hide what we spend
+      NotificationsWithSubscribers:
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50, ThresholdType: PERCENTAGE }
+          Subscribers: [{ SubscriptionType: SNS, Address: !Ref Warning }]
+        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 100, ThresholdType: PERCENTAGE }
+          Subscribers: [{ SubscriptionType: SNS, Address: !Ref Warning }]
+        - Notification: { NotificationType: FORECASTED, ComparisonOperator: GREATER_THAN, Threshold: 100, ThresholdType: PERCENTAGE }
+          Subscribers: [{ SubscriptionType: SNS, Address: !Ref Warning }]

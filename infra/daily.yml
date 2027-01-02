@@ -1,0 +1,144 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: No Cap - one email each morning that says how everything is. Needs the nocap-access, nocap-alerts, and nocap-watch stacks. See docs/monitoring.md.
+
+Resources:
+  Topic: # its own, so that anyone can leave the daily email and still get the alerts
+    Type: AWS::SNS::Topic
+    Properties: { TopicName: nocap-daily, DisplayName: No Cap }
+
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: nocap-daily
+      PermissionsBoundary: !Sub "arn:aws:iam::${AWS::AccountId}:policy/nocap-boundary"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { Service: lambda.amazonaws.com }, Action: sts:AssumeRole }
+      Policies:
+        - PolicyName: read-and-send
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - { Effect: Allow, Action: [logs:CreateLogStream, logs:PutLogEvents], Resource: !Sub "${Logs.Arn}" }
+              - { Effect: Allow, Action: cloudwatch:DescribeAlarms, Resource: !Sub "arn:aws:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:nocap-*" }
+              - { Effect: Allow, Action: budgets:ViewBudget, Resource: !Sub "arn:aws:budgets::${AWS::AccountId}:budget/nocap-*" }
+              - { Effect: Allow, Action: s3:GetObject, Resource: !Sub "arn:aws:s3:::nocap-backups-${AWS::AccountId}/latest.json" }
+              - { Effect: Allow, Action: sns:Publish, Resource: !Ref Topic }
+
+  Logs:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties: { LogGroupName: /aws/lambda/nocap-daily, RetentionInDays: 90 }
+
+  Function:
+    Type: AWS::Lambda::Function
+    DependsOn: Logs
+    Properties:
+      FunctionName: nocap-daily
+      Runtime: python3.13
+      Architectures: [arm64]
+      Handler: index.handler
+      Timeout: 120
+      MemorySize: 256
+      Role: !GetAtt Role.Arn
+      Environment: { Variables: { ACCOUNT: !Ref AWS::AccountId, TOPIC: !Ref Topic } }
+      Code:
+        ZipFile: |
+          import json
+          import os
+          import urllib.error
+          import urllib.request
+          from datetime import datetime, timezone
+
+          RECORD = "https://raw.githubusercontent.com/hburgoyne/nocap-sports/record/{}/summary.json"
+          LEAGUES = ("atp", "cbb", "cfb", "mlb", "nba", "nfl", "nhl", "wta")
+          ALARMS = ("nocap-pregame-failed", "nocap-server-failed", "nocap-server-missing", "nocap-watch-server", "nocap-watch-supabase",
+                    "nocap-watch-pregame", "nocap-watch-data", "nocap-watch-backup", "nocap-daily-failed")
+
+
+          def aws(service):
+              import boto3  # here, because only AWS has it
+
+              return boto3.client(service)
+
+
+          def alarms():
+              """(title, lines). One that is missing is as bad as one that is going off."""
+              found = {alarm["AlarmName"]: alarm["StateValue"] for alarm in aws("cloudwatch").describe_alarms(AlarmNames=list(ALARMS))["MetricAlarms"]}
+              bad = [f"  {name}: {found.get(name, 'MISSING')}" for name in ALARMS if found.get(name) != "OK"]
+              return (f"{len(bad)} of {len(ALARMS)} alarms need a look" if bad else "all is well"), bad or [f"  All {len(ALARMS)} alarms are quiet."]
+
+
+          def backup():
+              last = json.load(aws("s3").get_object(Bucket=f"nocap-backups-{os.environ['ACCOUNT']}", Key="latest.json")["Body"])
+              return [f"  Last complete one: {last['checked_at'][:16]} UTC, {last['files']:,} files, {last['bytes'] / 1e6:,.0f} MB."]
+
+
+          def spending():
+              budget = aws("budgets").describe_budget(AccountId=os.environ["ACCOUNT"], BudgetName="nocap-monthly")["Budget"]
+              spent = float(budget["CalculatedSpend"]["ActualSpend"]["Amount"])
+              return [f"  ${spent:,.2f} of ${float(budget['BudgetLimit']['Amount']):,.2f} this month, before credits."]
+
+
+          def record():
+              lines = []
+              for league in LEAGUES:
+                  try:
+                      with urllib.request.urlopen(RECORD.format(league), timeout=20) as response:
+                          summary = json.load(response)
+                  except urllib.error.HTTPError as error:
+                      if error.code == 404:
+                          continue  # no games yet
+                      raise
+                  lines.append(f"  {summary['league']}: {summary['games_scored']:,} scored, {summary['games_missed']:,} missed. Updated {summary['updated_at'][:16]} UTC.")
+              return lines
+
+
+          def part(read):
+              """One part that cannot be read must not stop the rest."""
+              try:
+                  return read()
+              except Exception as error:
+                  return [f"  Could not be read: {type(error).__name__}"]
+
+
+          def handler(event, context):
+              title, lines = alarms()
+              text = "\n".join(["ALARMS", *lines, "", "BACKUP", *part(backup), "", "AWS SPENDING", *part(spending), "", "LIVE RECORD", *part(record), "",
+                                "What each alarm means: https://github.com/hburgoyne/nocap-sports/blob/main/docs/monitoring.md"])
+              aws("sns").publish(TopicArn=os.environ["TOPIC"], Subject=f"No Cap, {datetime.now(timezone.utc):%b %d}: {title}", Message=text)
+              return title
+
+  MayStart:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Function
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+      SourceArn: !GetAtt Morning.Arn
+  Morning:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: nocap-daily
+      ScheduleExpression: cron(3 15 * * ? *) # 7 in the morning, Pacific, in winter
+      Targets:
+        - { Id: summary, Arn: !GetAtt Function.Arn }
+
+  Failed: # or a day with no email would look like a quiet one
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: nocap-daily-failed
+      AlarmDescription: The daily email could not be sent. The log /aws/lambda/nocap-daily says why.
+      AlarmActions: [!Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-warning"]
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{ Name: FunctionName, Value: !Ref Function }]
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 1
+      TreatMissingData: notBreaching

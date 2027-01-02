@@ -31,7 +31,7 @@ Only an administrator can, so that the user it limits cannot give itself more:
 3. Under **GitHubToken**, keep **Use existing value**, unless the token is what you came to change.
 4. On the last page, tick the box that says the stack makes IAM resources with custom names, and submit. It should end at `UPDATE_COMPLETE`.
 
-After that, create and update every other stack with the role `nocap-deploy` (`--role-arn`). Until then CloudFormation refuses our user's sign-in, so on 2027-01-02 we made the rule `nocap-server`, the topics, and the alarms directly, from the same files. They are not in a stack yet: import them before updating `nocap-pregame` or creating `nocap-alerts`, or the names will clash.
+After that, create and update every other stack with the role `nocap-deploy` (`--role-arn`). CloudFormation sometimes refuses our user's own sign-in.
 
 ### After changing the timers
 
