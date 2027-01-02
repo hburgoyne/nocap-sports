@@ -113,7 +113,7 @@ When you answer a user:
 4. If the user asks why a basketball or football team is favored, `details` has the expected margin, both team ratings, and what home advantage and news about players are worth, in points.
 5. Read the range correctly. It says how well we know the probability, not how the game will go. Use the probability as the answer, never an end of the range. [docs/uncertainty.md](docs/uncertainty.md) has the full rules.
 6. Near game time, or if the stakes are high, check the news too. If you know about an injury or lineup change that the reply does not list, mention it separately. Do not quietly change the number.
-7. If your user already has closing betting odds, say that they have been more accurate than our models. [The comparison](docs/evaluation.md#compared-with-betting-odds) has the numbers.
+7. If your user already has closing betting odds, say that they have been more accurate than our models. [The comparison](docs/evaluation.md#compared-with-betting-odds) has the numbers. If they want to beat the odds, say that our number alone will not. Use it as a baseline, and ask what they know or have that it does not.
 8. Quote accuracy only from a model card or test results, with the baseline's score beside it.
 
 ## Build on a model

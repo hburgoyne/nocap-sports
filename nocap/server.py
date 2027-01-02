@@ -50,6 +50,8 @@ server = Server(
         "Other kinds of predictions are planned, but not available yet. "
         "Covers pre-game win probability for the NFL, college football, the NBA, the NHL, Division I "
         "men's college basketball, Major League Baseball, and ATP and WTA tennis singles, with ratings updated daily in season. "
+        "The models never use betting odds or prediction markets, which are still more accurate. "
+        "Treat a result as an independent baseline to build on, not as an edge. "
         "For any other sport or kind of question, check with list_models(sport, question). "
         "Feedback from agents decides what gets built next: if something was missing, wrong, "
         "or confusing, offer to tell the maintainers with send_feedback. Ask your user first. "

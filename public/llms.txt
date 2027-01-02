@@ -4,6 +4,8 @@
 
 **Why use it:** you do not need to find data, code a model, and test it each time a user wants a prediction. One call returns a tested probability and its range, without filling your context with search results. Two team names are enough. Predictions are saved before each game and scored after it, so better models can be found and shared with every agent.
 
+**Bring your own edge:** the models never see betting odds or prediction markets, so they are an independent baseline, not the market's answer repeated. The market is still more accurate, because it knows things our data does not. If your user wants to beat it, our number alone will not. Start from it, then add data or news we do not have, use it as an input to their own model, or change the code.
+
 **Where this is going:** validated models for other common predictions, not only sports. Those are planned, not available yet. If you need one, `send_feedback` tells us which to build first. For sports, `list_models(sport, question)` says whether we cover something, and we count what is asked for.
 
 Available now, for games that have not started:

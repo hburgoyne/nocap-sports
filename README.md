@@ -6,6 +6,8 @@ Every time someone asks for a prediction, an agent can spend thousands of tokens
 
 Sports come first. The goal is a library of validated models for the predictions people often ask agents for, in sports and beyond, so that no agent has to start from scratch. For a one-off question, the hosted server runs the model for you. To build on a model, take the code and its backtest.
 
+**Bring your own edge.** Our models never see betting odds or prediction markets, which are still more accurate because they know things our data does not. So treat No Cap as the baseline: add what you know, use our probability as an input to your own model, or change the code. Our number alone will not beat the market.
+
 - **Use:** ask for a prediction through one hosted server. Free, with no account.
 - **Check:** every model shows its code, its data sources, and its scores on past seasons.
 - **Improve:** predictions are saved before each game and scored after it. That [live record](https://github.com/hburgoyne/nocap-sports/tree/record) began on December 27, 2026, and is still too short to judge a model by. A [log of experiments](experiments/cbb.md) shows which ideas failed, so nobody repeats them. [Add yours](docs/add-a-model.md).

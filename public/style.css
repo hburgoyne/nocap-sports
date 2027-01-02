@@ -8,7 +8,8 @@ h1, h2, .answer { font-stretch: 118%; font-weight: 750; letter-spacing: -.02em; 
 h1 { font-size: clamp(38px, 6.2vw, 62px); line-height: 1.04; margin: 0 0 18px; }
 h2 { font-size: 26px; line-height: 1.2; margin: 0 0 12px; }
 h3 { font-size: 17px; font-weight: 650; margin: 0 0 6px; }
-p { margin: 0 0 16px; max-width: 62ch; }
+p, ul { margin: 0 0 16px; max-width: 62ch; }
+ul { padding-left: 22px; }
 a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .note { color: var(--soft); font-size: 15px; line-height: 1.55; }
 
