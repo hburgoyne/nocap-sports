@@ -1,0 +1,4 @@
+saved_at,game_id,starts_at,home,away,neutral_site,home_id,away_id,model,version,home_win_probability,low_80,high_80,results_through
+2027-01-02T02:09:30+00:00,21718412,2027-01-02T02:30:00.000Z,utah-jazz,boston-celtics,False,29,2,nba-home-rate,0.2.0,0.55544,,,2027-01-01
+2027-01-02T02:09:30+00:00,21718412,2027-01-02T02:30:00.000Z,utah-jazz,boston-celtics,False,29,2,nba-team-ratings,0.2.0,0.17514,0.11288,0.26161,2027-01-01
+2027-01-02T02:09:30+00:00,21718412,2027-01-02T02:30:00.000Z,utah-jazz,boston-celtics,False,29,2,nba-team-ratings,0.1.0,0.17437,0.11234,0.26058,2027-01-01
