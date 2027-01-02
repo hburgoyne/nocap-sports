@@ -11,7 +11,7 @@ Sports come first. The goal is a library of validated models for the predictions
 - **Start from the API.** Take our probability, then add your own information, knowledge, skill, or judgment.
 - **Run the code on your own data.** Put your results in [one simple file](docs/your-own-data.md), and the same code tests the model and predicts from it.
 
-The code, methods, and scores are open, so you can check our work. The data stays private, partly because most of our sources do not let us pass it on.
+The code, methods, scores, and model outputs are open, so you can check our work. Only the raw data we gather stays private, partly because most of our sources do not let us pass it on.
 
 - **Use:** ask for a prediction through one hosted server. Free, with no account.
 - **Check:** every model shows its code, its data sources, and its scores on past seasons.

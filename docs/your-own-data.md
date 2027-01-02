@@ -1,6 +1,6 @@
 # Run our models on your own data
 
-Our code is open and our data is not, partly because most of our sources do not let us pass it on. Bring your own results in one CSV file, and the same code will check them, test the model on them, and make predictions from them. If you only want a number to start from, [the API](https://nocap.tools/how-it-works/) is less work.
+Our code and our models' outputs are open. The raw data we gather is not, partly because most of our sources do not let us pass it on. Bring your own results in one CSV file, and the same code will check them, test the model on them, and make predictions from them. If you only want a number to start from, [the API](https://nocap.tools/how-it-works/) is less work.
 
 This covers the models that share one engine: `nba`, `nhl`, `cbb` (men's college basketball), and `cfb` (college football). [Other sports](#other-sports) are below.
 
