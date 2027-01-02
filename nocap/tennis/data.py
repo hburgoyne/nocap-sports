@@ -24,3 +24,33 @@ def download(tour, seasons):
             if not found:
                 raise ValueError(f"The source listed no {tour} matches for {season}.")
             path.write_text(json.dumps(found))
+
+
+ROUNDS = {"Final": "the final"}
+SLAMS = ("Australian Open", "Roland Garros", "French Open", "Wimbledon", "US Open")
+SURFACE = {"carpet": "hard"}  # indoor carpet plays most like a hard court, and no tour event uses it now
+
+
+def read(tour, season):
+    """Every match of one season, played or not, one row each.
+
+    Dates are in universal time. A few rounds are dated before the ones that led to
+    them, so `date` is moved to the latest date either player had reached in that event.
+    """
+    import pandas as pd
+
+    rows, reached = [], {}
+    matches = json.loads((RAW / f"{tour}-{season}.json").read_text())
+    for m in sorted(matches, key=lambda m: (m["round_order"] or 0, m["match_date"])):
+        players, event = (str(m["player1_id"]), str(m["player2_id"])), m["tournament_id"]
+        date = max(m["match_date"], *(reached.get((event, p), "") for p in players))
+        reached |= {(event, p): date for p in players}
+        rows.append({
+            "id": int(m["match_id"]), "season": season, "date": date, "starts_at": m["starts_at"], "listed": m["match_date"],
+            "event": m["tournament"], "event_id": event, "round": m["round"], "main": m["draw"] == "main", "status": m["status"], "outcome": m["outcome"],
+            "surface": SURFACE.get(m["surface"], m["surface"]), "a": players[0], "b": players[1], "a_name": m["player1"], "b_name": m["player2"],
+            "a_sets": m["sets1"], "b_sets": m["sets2"], "a_games": m["games1"], "b_games": m["games2"],
+        })
+    table = pd.DataFrame(rows)
+    table["five"] = tour == "atp" and table["main"] & table["event"].isin(SLAMS)
+    return table
