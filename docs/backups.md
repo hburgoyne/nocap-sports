@@ -28,7 +28,7 @@ It fails if anything differs, and GitHub emails us.
 
 1. An administrator creates the stack `nocap-backups` from `infra/nocap-backups.yml`, in us-east-1. If IAM already lists GitHub under Identity providers, choose "already there".
 2. Save the stack's two outputs as the GitHub secrets `AWS_BACKUP_ROLE` and `AWS_BACKUP_BUCKET`.
-3. Apply `supabase/migrations/20270102190000_create_export_tables.sql`.
+3. Apply `supabase/migrations/20270102181933_create_export_tables.sql`.
 4. Run "Backup", then "Restore drill", by hand.
 
 ## Restoring for real
