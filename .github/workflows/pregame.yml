@@ -3,7 +3,7 @@ run-name: ${{ inputs.server_only && 'Server check' || 'NBA pregame' }}
 
 # A timer on AWS starts this every 15 minutes in the hours when games are played.
 # See docs/pregame.md. GitHub's own timer runs hours late, which is no use here.
-# Each hour it also starts this with server_only, because the timer's GitHub token may start only this workflow.
+# Each hour it also starts this with server_only, because this workflow is the only address that AWS may send to.
 on:
   workflow_dispatch:
     inputs:
@@ -20,8 +20,9 @@ concurrency: pregame-${{ inputs.server_only }} # so that neither kind waits for 
 jobs:
   server:
     if: inputs.server_only
-    permissions:
+    permissions: # all that server.yml's jobs ask for
       contents: read
+      actions: read
     uses: ./.github/workflows/server.yml
 
   predict:
