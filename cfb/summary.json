@@ -2,7 +2,7 @@
   "league": "College football",
   "season": 2026,
   "credit": "Data provided by CollegeFootballData.com.",
-  "updated_at": "2027-01-02T03:43:27+00:00",
+  "updated_at": "2027-01-02T15:47:44+00:00",
   "first_saved_at": "2027-01-02T00:11:08+00:00",
   "main_measure": "log_loss",
   "games_scored": 0,
