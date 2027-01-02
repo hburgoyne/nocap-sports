@@ -74,9 +74,13 @@ def predict_upcoming(schedule, ratings, baseline, now, contributed=(), estimate=
 def settle(saved, schedule, lead=LEAD):
     """Match finished games to the prediction that counts. Returns those rows and how many games were missed.
 
+    A game whose real start was never given waits, because nothing shows that we were in time.
+
     A source can give a game's id to another matchup, so a prediction counts only for the two teams it names.
     """
     done = games.decided(schedule)
+    if "startTimeTbd" in done:
+        done = done[~done["startTimeTbd"].astype(bool)]
     done = pd.DataFrame({
         "game_id": done["id"],
         "started": pd.to_datetime(done["startDate"], utc=True),
@@ -155,6 +159,7 @@ def page(summaries):
         "## Rules", "",
         "- Saved predictions are never edited. Each `.csv` file is one run, and this branch's history shows when it was added.",
         "- For each game, the last prediction saved at least 15 minutes before the start counts. For tennis it is an hour, because start times move.",
+        "- A game waits, neither scored nor missed, until the source gives its real start time.",
         "- A game with no prediction in time counts as missed. It is never filled in later.",
         "- A prediction counts only for the two teams it names. If the source changes the matchup, the game counts as missed unless we predicted the new one in time.",
         "- A changed model gets a new version number and its own row.",
