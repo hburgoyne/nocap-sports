@@ -7,11 +7,11 @@ on:
     inputs:
       league:
         type: choice
-        options: [cbb, cfb, nba, nhl]
+        options: [cbb, cfb, nba, nhl, tennis]
       what:
         type: choice
         description: Try ideas, run the full test and print the files it writes, compare with betting odds, measure how wide the ranges should be, print today's ratings, or print the NHL's as if BALLDONTLIE, or every source of shots, were down
-        options: [ideas, test, odds, ranges, ratings, no-balldontlie, no-shots]
+        options: [ideas, test, odds, ranges, ratings, no-balldontlie, no-shots, script]
       ideas:
         description: Ideas in experiments/run.py whose names start with these words, or all
         default: players stale out
@@ -33,7 +33,8 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -e ".[dev]"
-      - run: python scripts/archive.py restore "$LEAGUE"
+      - if: inputs.what != 'script'
+        run: python scripts/archive.py restore "$LEAGUE"
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       - if: inputs.what == 'ideas'
@@ -86,3 +87,9 @@ jobs:
         run: python scripts/league.py "$LEAGUE" --ratings ratings/ && cat ratings/*.json
         env:
           CBBD_API_KEY: ${{ inputs.league == 'cfb' && secrets.CBBD_API_KEY || '' }}
+      - if: inputs.what == 'script' # temporary, on this branch only
+        run: python scratch.py
+        env:
+          SPORTSDATAHQ_API_KEY: ${{ secrets.SPORTSDATAHQ_API_KEY }}
+          ACES_API_KEY: ${{ secrets.ACES_API_KEY }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
