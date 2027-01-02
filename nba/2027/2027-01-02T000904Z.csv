@@ -1,0 +1,7 @@
+saved_at,game_id,starts_at,home,away,neutral_site,home_id,away_id,model,version,home_win_probability,low_80,high_80,results_through
+2027-01-02T00:09:04+00:00,21718408,2027-01-02T00:30:00.000Z,detroit-pistons,orlando-magic,False,9,22,nba-home-rate,0.2.0,0.55544,,,2026-12-31
+2027-01-02T00:09:04+00:00,21718408,2027-01-02T00:30:00.000Z,detroit-pistons,orlando-magic,False,9,22,nba-team-ratings,0.2.0,0.68302,0.56551,0.78105,2026-12-31
+2027-01-02T00:09:04+00:00,21718408,2027-01-02T00:30:00.000Z,detroit-pistons,orlando-magic,False,9,22,nba-team-ratings,0.1.0,0.68418,0.56683,0.78196,2026-12-31
+2027-01-02T00:09:04+00:00,21718409,2027-01-02T00:30:00.000Z,toronto-raptors,la-clippers,False,28,13,nba-home-rate,0.2.0,0.55544,,,2026-12-31
+2027-01-02T00:09:04+00:00,21718409,2027-01-02T00:30:00.000Z,toronto-raptors,la-clippers,False,28,13,nba-team-ratings,0.2.0,0.72593,0.61306,0.81576,2026-12-31
+2027-01-02T00:09:04+00:00,21718409,2027-01-02T00:30:00.000Z,toronto-raptors,la-clippers,False,28,13,nba-team-ratings,0.1.0,0.76009,0.65459,0.84118,2026-12-31
