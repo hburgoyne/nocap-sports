@@ -149,6 +149,7 @@ def tennis(tour):
     """Our model on the latest Grand Slam main draws, with closing odds averaged over every bookmaker listed."""
     from nocap import acesapi
     from nocap.tennis import backtest, data, models
+    from nocap.tennis.predictor import chance
 
     settings = models.SETTINGS[tour]
     matches = data.load(tour, range(data.FIRST_SEASON, max(models.TEST_SEASONS) + 1))
@@ -172,7 +173,7 @@ def tennis(tour):
     table["closing"] = table["id"].map(lines.dropna().groupby("id")["closing"].mean())
     table["date"] = table["date"].str.replace("-", "").astype(int)
     weight = table["season"].map(lambda s: weights[s][0]) + table["season"].map(lambda s: weights[s][1]) * table["five"]
-    table["low"], table["high"] = range80(table["ours"], table["variance"] * models.WIDER[tour] * weight**2 / settings.noise)
+    _, (table["low"], table["high"]) = chance(table["gap"], table["variance"], weight, settings.noise, models.WIDER[tour])
     return table, sorted(table["season"].unique())
 
 
@@ -222,6 +223,10 @@ def main(league):
         print(f"blend against rescaled {found['log_loss_gain']:+.4f} {found['interval_95']}")
     if "low" in listed:
         print(f"Closing odds inside our 80% range: {listed['closing'].between(listed['low'], listed['high']).mean():.1%}")
+    if league in TENNIS:  # do the odds differ more from ours where we say that we know less?
+        for name, part in listed.groupby(pd.qcut(listed["variance"], 3, labels=["best known", "middle", "least known"]), observed=True):
+            print(f"  {name:12} {len(part):4} matches  inside {part['closing'].between(part['low'], part['high']).mean():.1%}, "
+                  f"typical distance from the odds {(part['closing'] - part['ours']).abs().median():.3f}, typical range {(part['high'] - part['low']).median():.3f}")
     print(f"Share of the way from the baseline to closing odds: {(loss['baseline'] - loss['ours']) / (loss['baseline'] - loss['closing']):.0%}")
     for season, part in listed.groupby("season"):
         print(season, len(part), *(f"{name} {log_loss(part[name], part['home_win']).mean():.4f}" for name in ("ours", "closing")))

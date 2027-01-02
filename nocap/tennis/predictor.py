@@ -12,6 +12,7 @@ from nocap.tennis.models import TOURS, SETTINGS, model
 from nocap.tennis.ratings import SURFACES, Ratings
 
 DAY_ONE = date(2000, 1, 1)
+ZONE = timezone.utc  # match dates in our data are in universal time, so the day of a prediction is too. The live record uses this as well
 RUSTY = 90  # days without a match before we warn
 HINT = "We rate players who had a tour match in the past two years. Check the spelling, or give the full name."
 _saved = {}
@@ -30,6 +31,18 @@ def current_ratings(tour):
     return ratings
 
 
+def chance(gap, variance, weight, noise, wider):
+    """The chance of winning and its 80% range, from the gap between two players and the variance of our error about it.
+
+    If we knew the gap exactly, the log-odds would be weight * gap / sqrt(noise). So our error about
+    the gap, times weight / sqrt(noise), is the error in log-odds, and that sets the range. The chance
+    is an average over that error, which pulls it toward 50%: hence the variance under the root.
+    experiments/tennis_ranges.py checks both against invented matches with known chances.
+    """
+    p = expit(weight * gap / (noise + variance) ** 0.5)
+    return p, range80(p, variance * wider * weight**2 / noise)
+
+
 def matchup(a, b, day, surface, five, ratings):
     """Player a's chance of winning, its 80% range, and the points behind them, for two player ids."""
     tour = ratings["league"]
@@ -42,13 +55,11 @@ def matchup(a, b, day, surface, five, ratings):
         state.load(player, about["levels"], about["covariance"], (date.fromisoformat(about["last_match"]) - DAY_ONE).days)
     today = max((day - DAY_ONE).days, *(state.seen.get(player, 0) for player in (a, b)))
     gap, variance = state.compare(a, b, today, surface)
-    weight = weights["gap"] + weights["five"] * five
-    p = float(expit(weight * gap / (settings.noise + variance) ** 0.5))
-    doubt = variance * weights["wider"]
-    return p, range80(p, doubt * weight**2 / settings.noise), {
+    p, spread = chance(gap, variance, weights["gap"] + weights["five"] * five, settings.noise, weights["wider"])
+    return float(p), spread, {
         "rating_gap": round(gap, 1),
         "ratings": {player: round(state.on(player, today, surface), 1) for player in (a, b)},
-        "typical_rating_error": round(doubt**0.5, 1),
+        "typical_rating_error": round((variance * weights["wider"]) ** 0.5, 1),
     }
 
 
@@ -119,12 +130,13 @@ def predict_match(player_a, player_b, starts_at=None, surface=None, best_of=None
         best_of = 3
         if tour == "atp":
             warnings.append("This assumes best of three sets. Men's matches in the main draw of a Grand Slam are best of five: for those, set best_of to 5.")
+    day = start.astimezone(ZONE).date()
     for player in ratings["players"]:
         if player["id"] in (a, b) and player["last_match"] is None:
             warnings.append(f"{player['name']} has no completed tour match in the past two years, so we treat them as a newcomer. That is mostly a guess.")
-        elif player["id"] in (a, b) and (start.date() - date.fromisoformat(player["last_match"])).days > RUSTY:
+        elif player["id"] in (a, b) and (day - date.fromisoformat(player["last_match"])).days > RUSTY:
             warnings.append(f"{player['name']} has not completed a tour match since {player['last_match']}, so check for an injury or a long break.")
-    p, spread, details = matchup(a, b, start.astimezone(timezone.utc).date(), surface, best_of == 5, ratings)
+    p, spread, details = matchup(a, b, day, surface, best_of == 5, ratings)
     answer = winner_prediction(
         get_card(model(tour)), tour, start, now, (a, names[a]), (b, names[b]), p, spread,
         {"surface": surface, "best_of": best_of, "on_schedule": listed,
@@ -143,11 +155,16 @@ def locate(a, b, starts_at, now, ratings, both):
     listed = [(datetime.fromisoformat(m["starts_at"]), m) for m in ratings["upcoming"] if {m["a"], m["b"]} == {a, b}]
     ahead = [(at, m) for at, m in listed if at > now]  # one with no time yet is listed at the end of its day
     already = f"{both} have already started their match. These models only predict matches that have not started."
+    moved = "This match was listed for an earlier time and may already have begun. If it has, this ignores the score so far."
     unset = "The start time is not set yet, so starts_at is only the end of the day it is listed for. Check that the match has not started."
+
+    def notes(match):
+        return [unset] * (not match["time_set"]) + [moved] * match.get("may_have_begun", False)
+
     if starts_at is None:
         if ahead:
             at, match = ahead[0]
-            return match, at.astimezone(EASTERN), [] if match["time_set"] else [unset]
+            return match, at.astimezone(EASTERN), notes(match)
         if any(now - at < timedelta(hours=12) for at, _ in listed):
             raise NotCovered(already)
         return None, now.astimezone(EASTERN).replace(microsecond=0), [
@@ -157,7 +174,7 @@ def locate(a, b, starts_at, now, ratings, both):
     near = [(abs(at - start), i) for i, (at, _) in enumerate(ahead) if abs(at - start) < timedelta(hours=36)]  # rain moves matches by a day
     if near:
         at, match = ahead[min(near)[1]]
-        return match, start, [] if match["time_set"] else [unset]
+        return match, start, notes(match)
     if any(abs(at - start) < timedelta(hours=12) for at, _ in listed):
         raise NotCovered(already)
     return None, start, ["This match is not on our schedule, so check that it exists."]

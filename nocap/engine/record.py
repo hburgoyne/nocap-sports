@@ -12,7 +12,7 @@ import pandas as pd
 
 from nocap.engine import schedule as games
 from nocap.engine.predictor import estimate
-from nocap.catalog import MODELS_DIR, get_card, list_models, load, season_name, slug
+from nocap.catalog import EASTERN, MODELS_DIR, get_card, list_models, load, season_name, slug
 from nocap.scoring import calibration, compare, score
 from nocap.stats import expit
 
@@ -22,7 +22,7 @@ shared_estimate = estimate
 ENOUGH = 1000  # games before we call the record evidence, as in docs/model-status.md
 
 
-def predict_upcoming(schedule, ratings, baseline, now, contributed=(), estimate=estimate, plain=None, lead=LEAD):
+def predict_upcoming(schedule, ratings, baseline, now, contributed=(), estimate=estimate, plain=None, lead=LEAD, zone=EASTERN):
     """One row per model for every game that starts in the next two days.
 
     `ratings` holds each of our models' ratings files, by model id.
@@ -30,6 +30,7 @@ def predict_upcoming(schedule, ratings, baseline, now, contributed=(), estimate=
     model. The function turns these games into (p, low, high) for the home team.
     `estimate` replaces the shared prediction function, for baseball and the NBA.
     `plain` is the version that a league's model had before it used `estimate`. It runs too, for comparison.
+    `zone` decides which day a start falls on, for ratings that change from day to day.
     """
     starts = pd.to_datetime(schedule["startDate"], utc=True)
     soon = schedule[(schedule["status"] == "scheduled") & starts.between(now + lead, now + AHEAD)]
@@ -49,7 +50,7 @@ def predict_upcoming(schedule, ratings, baseline, now, contributed=(), estimate=
     rows = []
     for i, game in enumerate(soon.to_dict("records")):
         home, away, neutral = slug(game["homeTeam"]), slug(game["awayTeam"]), bool(game["neutralSite"])
-        day = pd.Timestamp(game["startDate"]).tz_convert("America/New_York").date()
+        day = pd.Timestamp(game["startDate"]).tz_convert(zone).date()
         guesses = {baseline: (0.5 if neutral else home_rate, None, None)}
         for model, rated in ratings.items():
             p, spread = estimate(home, away, day, neutral, rated)
@@ -78,6 +79,33 @@ def settle(saved, schedule, lead=LEAD):
 
     A source can give a game's id to another matchup, so a prediction counts only for the two teams it names.
     """
+    done = _finished(saved, schedule, lead)
+    saved = saved.assign(saved_at=pd.to_datetime(saved["saved_at"], utc=True))
+    counts = _for_the_same_teams(saved, done)
+    counts = counts[counts["saved_at"] + lead <= counts["started"]].sort_values("saved_at")
+    counts = counts.drop_duplicates(["game_id", "model", "version"], keep="last")
+    counts["date"] = counts["started"].dt.tz_convert("America/New_York").dt.date
+    return counts, len(done) - counts["game_id"].nunique()
+
+
+def reasons(saved, schedule, counts, lead=LEAD):
+    """Why finished games count as missed, and what became of the other games that we predicted."""
+    done, predicted = _finished(saved, schedule, lead), set(saved["game_id"])
+    missed = set(done["game_id"]) - set(counts["game_id"])
+    fits = set(_for_the_same_teams(saved, done)["game_id"])
+    status = schedule.drop_duplicates("id", keep="last").set_index("id")["status"].to_dict()
+    rest = [status.get(game) for game in predicted - set(done["game_id"])]
+    off = sum(s in games.CALLED_OFF for s in rest)
+    return {
+        "missed_because": {"not_predicted": len(missed - predicted), "predicted_too_late": len(missed & fits),
+                           "different_matchup": len((missed & predicted) - fits)},
+        "predicted_and_not_scored": {"called_off_or_not_countable": off, "no_longer_listed": rest.count(None),
+                                     "waiting": len(rest) - off - rest.count(None)},
+    }
+
+
+def _finished(saved, schedule, lead):
+    """The games that could count: over, with a known start, since the first prediction we saved."""
     done = games.decided(schedule)
     if "startTimeTbd" in done:
         done = done[~done["startTimeTbd"].astype(bool)]
@@ -88,17 +116,16 @@ def settle(saved, schedule, lead=LEAD):
         **{f"{side}_{what}": value for side in ("home", "away") for what, value in {
             "played": done[f"{side}Team"].map(slug), "played_id": done.get(f"{side}TeamId")}.items()},
     })
-    saved = saved.assign(saved_at=pd.to_datetime(saved["saved_at"], utc=True))
-    done = done[done["started"] >= saved["saved_at"].min() + lead]
+    return done[done["started"] >= pd.to_datetime(saved["saved_at"], utc=True).min() + lead]
+
+
+def _for_the_same_teams(saved, done):
+    """Each saved prediction beside the result, if the teams that it names are the ones that played."""
     counts = saved.merge(done, on="game_id")
     as_listed = _same(counts, "home", "home") & _same(counts, "away", "away")
     swapped = _same(counts, "home", "away") & _same(counts, "away", "home")  # the source sometimes does this at neutral sites
     counts["home_win"] = (counts["home_won"] == as_listed).astype(int)
-    counts = counts[as_listed | swapped]
-    counts = counts[counts["saved_at"] + lead <= counts["started"]].sort_values("saved_at")
-    counts = counts.drop_duplicates(["game_id", "model", "version"], keep="last")
-    counts["date"] = counts["started"].dt.tz_convert("America/New_York").dt.date
-    return counts, len(done) - counts["game_id"].nunique()
+    return counts[as_listed | swapped].copy()
 
 
 def _same(counts, ours, theirs):
@@ -134,6 +161,7 @@ def summarize(saved, schedule, baseline, now, lead=LEAD):
         "main_measure": "log_loss",
         "games_scored": int(counts["game_id"].nunique()),
         "games_missed": missed,
+        **reasons(saved, schedule, counts, lead),
         "models": models,
     }
 
@@ -169,6 +197,7 @@ def page(summaries):
         "- College basketball games count only between two Division I teams, and college football games only between two FBS teams.",
         "- NBA version 0.2.0 counts who is out, by our injury list that day. Version 0.1.0 does not, and runs beside it to show what that is worth.",
         "- Tennis counts only completed singles matches with a known start. Retirements and walkovers are left out.",
+        "- Tennis starts are the listed ones, because our source does not say when play began. Once a listed start has passed, we assume that play began, so a prediction saved after a suspension or a delay never counts.",
         "- Baseball predictions are saved without the starting pitchers, because we have no source that names them in time.", "",
         "Code: [nocap-sports](https://github.com/hburgoyne/nocap-sports). "
         + " ".join(dict.fromkeys(credit for *_, credit in summaries)),

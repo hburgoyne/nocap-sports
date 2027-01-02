@@ -27,11 +27,11 @@ def main(league, ratings_folder, folder):
                if (path := Path(ratings_folder) / f"{name}.json").exists()}
     if not ratings:
         return print("No ratings today, so nothing to predict.")
-    lead = record.LEAD
+    lead, zone = record.LEAD, record.EASTERN
     if league in TENNIS:
         import tennis
 
-        lead = tennis.LEAD
+        lead, zone = tennis.LEAD, tennis_predictor.ZONE
     season, folder = next(iter(ratings.values()))["season"], Path(folder)
     schedule = (daily if league == "mlb" else data).read_schedule(season)
     estimate = {"atp": tennis_predictor.estimate, "mlb": mlb.estimate, "nba": nba.estimate, "wta": tennis_predictor.estimate}.get(league, record.estimate)
@@ -39,7 +39,7 @@ def main(league, ratings_folder, folder):
     runs = folder / league / str(season)
     runs.mkdir(parents=True, exist_ok=True)
     contributed = contributed_models(Path("contributed.csv")) if league == "cbb" else []
-    upcoming = record.predict_upcoming(schedule, ratings, about.BASELINE, now, contributed, estimate, getattr(about, "PLAIN_VERSION", None), lead)
+    upcoming = record.predict_upcoming(schedule, ratings, about.BASELINE, now, contributed, estimate, getattr(about, "PLAIN_VERSION", None), lead, zone)
     if len(upcoming):
         upcoming.to_csv(runs / f"{now:%Y-%m-%dT%H%M%SZ}.csv", index=False, float_format="%.5f")
 

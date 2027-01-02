@@ -43,6 +43,7 @@ def refresh(tour, now):
 
     The answer replaces what we had for those days: a match that is no longer listed is gone,
     unless it is over. If our copy is older than the days we ask for, its season comes again first.
+    A match that may have begun before the time it is listed for now keeps a note of that (`earlier_start`).
     """
     first, last = (f"{now + timedelta(days=days):%Y-%m-%d}" for days in (-BACK, AHEAD))
     files = {path: json.loads(path.read_text()) for path in RAW.glob(f"{tour}-*-*.json")}
@@ -50,14 +51,48 @@ def refresh(tour, now):
     if not fresh and now.month not in (11, 12):
         raise ValueError("an empty schedule")
     ids = {match["match_id"] for match in fresh}
+    before = {key: match for matches in files.values() for match in matches for key in _keys(match)}
     for path, matches in files.items():
         files[path] = [m for m in matches if m["match_id"] not in ids and (m["status"] == "final" or not first <= m["match_date"] <= last)]
     for match in fresh:
         path = RAW / f"{tour}-{match['season']}-{match['match_date'][5:7]}.json"
-        files.setdefault(path, []).append({key: value for key, value in match.items() if key not in THEIRS})
+        seen = next((before[key] for key in _keys(match) if key in before), None)
+        begun = earlier_start(seen, match, f"{now:%Y-%m-%dT%H:%M:%S.000Z}")
+        files.setdefault(path, []).append(
+            {key: value for key, value in match.items() if key not in THEIRS} | ({"earlier_start": begun} if begun else {}))
     for path, matches in files.items():
         path.write_text(json.dumps(sorted(matches, key=lambda m: int(m["match_id"]))))
     names.cache_clear()
+
+
+def _keys(match):
+    """What makes a listed match the same one as before: its id, or its event and round, and always the same two players.
+
+    A suspended match can come back under a new id, and an id can go to other players.
+    """
+    players = frozenset((match["player1_id"], match["player2_id"]))
+    return [] if None in players else [(match["match_id"], players), (match["tournament_id"], match["round"], players)]
+
+
+def earlier_start(seen, match, now):
+    """The earliest time at which a match may have begun, if that is before the start it is listed for now.
+
+    The source never says when play began, and a suspended match can be listed again for
+    the next day. So once a listed start has passed, we assume that play began then. `seen`
+    is the same match in our last copy. Times are text in one format, so they sort in order.
+    """
+    if seen is None:
+        return None
+    starts = [seen.get("earlier_start")]
+    if seen["status"] != "final":
+        if seen["starts_at"]:
+            starts.append(seen["starts_at"])
+        elif match["match_date"] > seen["match_date"]:  # moved from a day for which we never had a time
+            starts.append(f"{seen['match_date']}T00:00:00.000Z")
+    if match["status"] not in ("scheduled", "final"):  # under way
+        starts.append(now)
+    starts = [start for start in starts if start and start <= now]
+    return min(starts) if starts and not (match["starts_at"] and match["starts_at"] <= min(starts)) else None
 
 
 def raw(tour, season):
@@ -78,7 +113,7 @@ def names(tour):
     return {player: f"{name} ({player})" if shared[player] else name for player, name in found.items()}
 
 
-COLUMNS = ["id", "season", "date", "starts_at", "listed", "event", "event_id", "round", "main", "status", "outcome", "surface", "five",
+COLUMNS = ["id", "season", "date", "starts_at", "earlier_start", "listed", "event", "event_id", "round", "main", "status", "outcome", "surface", "five",
            "a", "b", "a_sets", "b_sets", "a_games", "b_games", "winner"]
 
 
@@ -96,7 +131,7 @@ def read(tour, season):
         date = max(m["match_date"], *(reached.get((event, p), "") for p in players))
         reached |= {(event, p): date for p in players}
         rows.append([
-            int(m["match_id"]), season, date, m["starts_at"], m["match_date"], m["tournament"], event, m["round"], main, m["status"], m["outcome"],
+            int(m["match_id"]), season, date, m["starts_at"], m.get("earlier_start"), m["match_date"], m["tournament"], event, m["round"], main, m["status"], m["outcome"],
             SURFACE.get(m["surface"], m["surface"]), tour == "atp" and main and m["tournament"] in SLAMS,
             *players, m["sets1"], m["sets2"], m["games1"], m["games2"], None if m["winner_id"] is None else str(m["winner_id"]),
         ])
@@ -125,13 +160,18 @@ def read_schedule(tour, season):
     Scores are sets. A match that was not completed, or that ended with no known start,
     counts as called off, so that it is never scored. One with no time yet is listed at
     the end of its day. The live record asks again for the real start once it is over.
+    `startDate` is the earliest time at which play may have begun, so that a prediction
+    saved after a suspension never counts. `listedStart` is the time listed now.
     """
     table, known = read(tour, season), names(tour)
+    listed = table["starts_at"].fillna(table["listed"] + "T23:59:00.000Z")
+    earlier = table["earlier_start"].where(table["earlier_start"].notna(), None)
     done = table["status"] == "final"
     counts = done & (table["outcome"] == "completed") & table["starts_at"].notna()
     return pd.DataFrame({
         "id": table["id"],
-        "startDate": table["starts_at"].fillna(table["listed"] + "T23:59:00.000Z"),
+        "startDate": [min(start, first) if first else start for start, first in zip(listed, earlier)],
+        "listedStart": listed,
         "startTimeTbd": table["starts_at"].isna(),
         "status": table["status"].mask(done & ~counts, "canceled"),
         "neutralSite": True,

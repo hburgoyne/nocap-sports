@@ -2,6 +2,7 @@
 
     python experiments/tennis.py atp              # every idea, or wta
     python experiments/tennis.py atp surface win  # ideas whose names start with these words
+    python experiments/tennis.py atp starts       # what the source's start times look like, in every season
 
 Needs a data key (see nocap/acesapi.py) or our private archive. It never loads a later season.
 """
@@ -87,6 +88,9 @@ def ideas(s):
         "tired": ("Games played in the last three days", column("tired")),
         "head-to-head": ("Past meetings, beyond what the ratings learned", column("met", lambda v: np.sign(v) * np.log1p(v.abs()))),
         "hurt": ("Retired or withdrew in the last 30 days", column("hurt")),
+        "layoff-and-meetings": ("`layoff` and `head-to-head` together", lambda m, h: (s, np.column_stack([h["away"], np.sign(h["met"]) * np.log1p(h["met"].abs())]))),
+        "change-on-surfaces-slow": ("Surface differences change at the slower tour's pace", setting(surface_drift=0.003)),
+        "change-on-surfaces-fast": ("At the faster tour's", setting(surface_drift=0.1)),
         "favorites-curve": ("Let heavy favorites follow a different curve", "cube"),
         "fit-3-seasons": ("Fit the weights on 3 seasons, not 5", 3),
         "fit-10-seasons": ("On 10", 10),
@@ -124,7 +128,22 @@ def attempt(job):
     return backtest.walk_forward(m, x, models.PRACTICE_SEASONS, window)[0]
 
 
+def starts(tour):
+    """Totals that say how far to trust the source's start times, and whether it lists any match twice."""
+    for name, seasons in (("2011-2022", models.PRACTICE_SEASONS), ("2023-2026", models.UNSEEN_SEASONS)):
+        m = pd.concat([data.read(tour, s) for s in seasons], ignore_index=True)
+        done = m[(m["status"] == "final") & (m["outcome"] == "completed")]
+        at = pd.to_datetime(done["starts_at"].dropna(), utc=True)
+        twice = done.assign(pair=[frozenset(p) for p in zip(done["a"], done["b"])]).duplicated(["event_id", "round", "pair"]).sum()
+        days = (at.dt.tz_localize(None).dt.normalize() - pd.to_datetime(done.loc[at.index, "listed"])).dt.days
+        print(f"{tour} {name}: {len(done):,} completed, {done['starts_at'].isna().mean():.1%} with no start. Of the rest, {(at.dt.minute % 30 == 0).mean():.1%} "
+              f"start on the hour or half hour, {(at.dt.minute % 5 == 0).mean():.1%} on a multiple of five minutes, and {(at.dt.second != 0).mean():.1%} have seconds. "
+              f"{twice} listed twice. Statuses: {m['status'].value_counts().to_dict()}. Days from the match date: {days.value_counts().to_dict()}")
+
+
 def main(tour, *wanted):
+    if wanted == ("starts",):
+        return starts(tour)
     m, _ = prepare(tour)
     names = [n for n in ideas(models.SETTINGS[tour]) if not wanted or n.startswith(wanted)]
     with ProcessPoolExecutor() as pool:

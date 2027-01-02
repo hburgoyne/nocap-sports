@@ -7,7 +7,6 @@ from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
-from ranges import line
 
 from nocap.catalog import MODELS_DIR, current_season, slug
 from nocap.engine import schedule
@@ -30,7 +29,7 @@ def publish(tour, folder, now):
     matches = data.load(tour, range(data.FIRST_SEASON, season + 1))
     _, ratings = backtest.rate(matches, models.SETTINGS[tour])
     listed, known = data.read_schedule(tour, season), data.names(tour)
-    starts = pd.to_datetime(listed["startDate"], utc=True)
+    starts = pd.to_datetime(listed["listedStart"], utc=True)
     ahead = listed.assign(starts=starts)[(listed["status"] == "scheduled") & (starts > now - timedelta(days=1))].sort_values(["starts", "id"])
     # The source can take most of a day to add a result, so only older ones count as missing.
     checks = {"missing_results": schedule.missing_results(listed, now - timedelta(days=1)), "old_inputs": data.old_inputs(tour)}
@@ -47,7 +46,8 @@ def publish(tour, folder, now):
         "results_through": matches["date"].iloc[-1],
         **checks,
         "upcoming": [{
-            "a": slug(m["homeTeam"]), "b": slug(m["awayTeam"]), "starts_at": m["startDate"], "time_set": not m["startTimeTbd"],
+            "a": slug(m["homeTeam"]), "b": slug(m["awayTeam"]), "starts_at": m["listedStart"], "time_set": not m["startTimeTbd"],
+            "may_have_begun": m["startDate"] < m["listedStart"],
             "event": m["event"], "round": m["round"] if isinstance(m["round"], str) else None,
             "surface": m["surface"] if m["surface"] in SURFACES else None, "best_of": 5 if m["five"] else 3,
         } for m in ahead.to_dict("records")],
@@ -170,19 +170,3 @@ def card(tour, model, matches, tested, found):
         **({} if kind == "coin-flip" else {"experiments": "https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/tennis.md"}),
         "license": "MIT",
     }
-
-
-def ranges(tour):
-    """How wrong the ratings are about players, over what they claim. See scripts/ranges.py."""
-    settings = models.SETTINGS[tour]
-    matches = data.load(tour, range(data.FIRST_SEASON, max(models.TEST_SEASONS) + 1))
-    rated, _ = backtest.rate(matches, settings)
-    x = backtest.features(rated["gap"], rated["variance"], matches["five"], settings.noise)
-    _, weights = backtest.walk_forward(matches, x, models.TEST_SEASONS, models.FIT_SEASONS)
-    for name, seasons in (("Practice", models.PRACTICE_SEASONS), ("Later", models.UNSEEN_SEASONS)):
-        found = backtest.shared_error(matches, settings, weights, seasons)
-        found[["top", "win_top"]] /= models.WIDER[tour]
-        found["variance"] *= models.WIDER[tour]
-        line(f"{tour}, {name.lower()} seasons", found)
-        for group, part in found.groupby(pd.qcut(found["variance"], 3, labels=["Best known", "Middle", "Least known"]), observed=True):
-            line(f"  {group}", part)

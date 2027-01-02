@@ -300,6 +300,6 @@ def test_the_error_check_finds_the_right_answer():
             result = gap + rng.normal(0, 30)
             rows.append((day, str(a), str(b), ("hard", "clay", "grass")[k], result, int(result > 0), False, 2020))
     table = pd.DataFrame(rows, columns=["day", "a", "b", "surface", "share", "home_win", "five", "season"])
-    found = backtest.shared_error(table, settings, {2020: [1.7, 0]}, [2020])
+    _, found = backtest.pairs(table, settings, {2020: [1.7, 0]}, [2020])
     assert found["top"].sum() / found["bottom"].sum() == pytest.approx(1, abs=0.15)
     assert found["win_top"].sum() / found["win_bottom"].sum() == pytest.approx(1, abs=0.3)

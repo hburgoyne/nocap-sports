@@ -132,9 +132,9 @@ def postseason(table):
 
 def main(league):
     if league in TENNIS:
-        import tennis
+        import tennis_ranges
 
-        return tennis.ranges(league)
+        return tennis_ranges.main(league)
     data, about = parts(league)
     settings, ahead = about.SETTINGS[primary(league)], AHEAD.get(league, DEFAULT_AHEAD)
     history = games, _, _ = data.load(range(data.FIRST_SEASON, max(about.UNSEEN_SEASONS) + 1))
