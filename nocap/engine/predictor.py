@@ -11,7 +11,6 @@ from nocap.catalog import (
     EASTERN, MODELS_DIR, NotCovered, current_season, get_card, load, primary, season_name, slug, start_time,
     winner_prediction,
 )
-from nocap.stats import range80
 
 # A scheduled job replaces these files each morning. See .github/workflows/daily.yml.
 RATINGS = "https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings"
@@ -47,7 +46,8 @@ def matchup(home, away, day, neutral_site, ratings):
         variance += weights.get("bowls", 0)
     at_home = 0 if neutral_site else weights["home"] / weights["gap"]
     digits = weights.get("digits", 1)  # goals need more than points
-    return p, range80(p, variance * model.slope(coefficients, noise) ** 2), {
+    league = ratings["model"].split("-")[0]
+    return p, model.range_around(league, p, coefficients, 0 if neutral_site else 1, gap, variance, noise), {
         "expected_home_margin": round(gap + at_home, digits),
         "home_advantage_points": round(at_home + edge, digits),
         **({"tired_legs_points": round(legs, digits)} if "tired" in weights else {}),

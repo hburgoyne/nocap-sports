@@ -36,7 +36,6 @@ from nocap.stats import Z80, expit, range80  # noqa: E402
 LEAGUES = ("cbb", "cfb", "nba", "nfl", "nhl")
 WINDOW = {"cbb": 5, "cfb": 10, "nba": 5, "nfl": 10, "nhl": 4}  # seasons the weights are fitted on. As published, but college basketball's 10 would only take longer
 HISTORIES = {"cbb": 3}  # invented histories for each world. 12 in the other leagues, which have fewer games
-NORMAL = 1.68  # the weight fitted in invented leagues with normal luck, which turns log-odds into typical misses
 TEST = 4  # the last seasons of each history, which we count
 SHAPE = {  # teams, conferences, weeks or days of play, and for the daily leagues the games each day
     "cbb": dict(teams=360, conferences=32, weeks=17, outside=6), "cfb": dict(teams=130, conferences=10, weeks=13, outside=4),
@@ -58,7 +57,6 @@ WORLDS = {
 ONLY = {"conferences rarely meet": ("cbb", "cfb"), "no extra doubt in bowls": ("cfb",), "one home advantage for all": ("cbb", "nba"),
         "heavy tails": ("cbb", "cfb", "nba", "nfl"), "logistic luck": ("cbb", "cfb", "nba", "nfl")}  # NHL luck comes from goals
 TRIED = ("as claimed", "50% more real variance", "heavy tails", "logistic luck")  # worlds where other ways to set the range are compared
-normal = np.vectorize(lambda z: 0.5 * math.erfc(-z / 2**0.5))
 
 
 def heavy(z):
@@ -68,7 +66,7 @@ def heavy(z):
 
 
 LUCK = {  # a draw with a variance of 1, and the chance that it is below a number
-    "normal": (lambda rng, n: rng.standard_normal(n), normal),
+    "normal": (lambda rng, n: rng.standard_normal(n), model.bell),
     "logistic": (lambda rng, n: rng.logistic(size=n) * 3**0.5 / np.pi, lambda z: expit(z * np.pi / 3**0.5)),
     "heavy": (lambda rng, n: rng.standard_t(5, n) * 0.6**0.5, heavy),
 }
@@ -190,15 +188,17 @@ def ranges(league, history, claim=1.0):
     slope = results["season"].map(lambda season: model.slope(weights[season], s.noise))
     home = results["season"].map(lambda season: weights[season][0]) / s.noise**0.5 * results["at_home"]
     results["variance"] += doubt * results["postseason"]
-    results["low"], results["high"] = range80(results["p"], results["variance"] * slope**2)
+    fitted = [results["season"].map(lambda season, i=i: weights[season][i]) for i in (0, 1)]
+    results["low"], results["high"] = model.range_around(league, results["p"], fitted, results["at_home"], results["gap"], results["variance"], s.noise)  # as served
+    results["logistic_low"], results["logistic_high"] = range80(results["p"], results["variance"] * slope**2)
     reach, middle = Z80 * results["variance"] ** 0.5 * slope, slope * results["gap"] + home
     results["centered_low"], results["centered_high"] = expit(middle - reach), expit(middle + reach)
     # The slope that normal luck of this size implies, near 50%. It uses no fitted weight.
     results["steep_low"], results["steep_high"] = range80(results["p"], results["variance"] * 8 / np.pi / s.noise)
     # The same as "centered", but on the normal curve, which nears certainty sooner than the logistic one
-    results["curve_low"], results["curve_high"] = (normal((middle + side * reach) / NORMAL) for side in (-1, 1))
+    results["curve_low"], results["curve_high"] = (model.bell((middle + side * reach) / model.NORMAL) for side in (-1, 1))
     # A range of the wrong width, whose ratings are still right about points
-    results["thin_low"], results["thin_high"] = range80(results["p"], results["variance"] * slope**2 / 4)
+    results["thin_low"], results["thin_high"] = model.range_around(league, results["p"], fitted, results["at_home"], results["gap"], results["variance"] / 4, s.noise)
     results["weight"] = results["season"].map(lambda season: weights[season][1])
     return results, weights, s
 
@@ -218,7 +218,7 @@ def run(job):
     table, weights, s = ranges(league, history, claim)
     pairs = shared_error.products(history, s, seasons_of(league)[1], shared_error.AHEAD.get(league, shared_error.DEFAULT_AHEAD), weights)
     keep = ["p", "low", "high", "truth", "variance", "postseason", "neighbors", "at_home", "days_in", "weight", "real_gap", "gap"]
-    keep += [f"{kind}_{end}" for kind in ("centered", "steep", "curve", "thin") for end in ("low", "high")]
+    keep += [f"{kind}_{end}" for kind in ("logistic", "centered", "steep", "curve", "thin") for end in ("low", "high")]
     return table[keep], pairs[["top", "bottom", "win_top", "win_bottom"]].sum()
 
 
@@ -265,7 +265,7 @@ def main(*args):
                 print(f"| {league} | {name} | {share:.1%} | {row(tables, which)} |")
     print(f"\n| League | Invented world | Range | {head} | Above 80%: holds | worse | better | wide |\n" + "|---" * 11 + "|")
     for (league, world), parts in found.items():
-        for name, kind in (("now", ""), ("steep", "steep_"), ("centered", "centered_"), ("normal curve", "curve_")) if world in TRIED else ():
+        for name, kind in (("logistic", "logistic_"), ("steep", "steep_"), ("centered", "centered_"), ("normal curve", "curve_")) if world in TRIED else ():
             tables = [t for t, _ in parts]
             print(f"| {league} | {world} | {name} | {row(tables, kind=kind)} | {row(tables, GROUPS['favorite above 80%'], kind)} |")
 

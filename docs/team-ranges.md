@@ -2,9 +2,7 @@
 
 Measured on 2027-01-02, from the plan in PR 40. [How to read the uncertainty](uncertainty.md) explains ranges in general, and [the tennis study](tennis-ranges.md) asks the same about tennis.
 
-**In short:** most ranges do what they say, or close to it. On invented leagues, where we know every true chance, ranges hold it 73% to 82% of the time if our assumptions are right. **The exception is clear favorites in college sports.** When we give a team over 80%, the range holds the truth 69% of the time in college basketball and 62% in college football, and the favorite is usually *better* than the range says.
-
-**No published range or probability has changed.** One fix is ready to propose, for college basketball and college football.
+**In short:** ranges do what they say, or close to it. On invented leagues, where we know every true chance, ranges hold it 76% to 82% of the time if our assumptions are right. **College ranges were off for clear favorites, and we fixed them.** When we gave a team over 80%, the range held the truth 69% of the time in college basketball and 62% in college football, and the favorite was usually *better* than the range said. Now it holds it 79% and 80% of the time. No probability changed.
 
 ## Two questions, answered separately
 
@@ -17,8 +15,8 @@ We call a model right if its range holds the truth 75% to 85% of the time, and a
 
 | Model | Invented leagues: holds the truth | Favorites above 80% | Real games: real error over claimed, practice / later | Advice |
 |---|---|---|---|---|
-| `cbb-roster-ratings` | 76% | 69% | 1.09 / 1.18 | **Correct:** use the normal curve |
-| `cfb-team-ratings` | 73% | 62% | 1.07 / 0.98 | **Correct:** use the normal curve |
+| `cbb-roster-ratings` | 79%, was 76% | 79%, was 69% | 1.09 / 1.18 | **Corrected:** uses the normal curve |
+| `cfb-team-ratings` | 80%, was 73% | 80%, was 62% | 1.07 / 0.98 | **Corrected:** uses the normal curve |
 | `nba-team-ratings` | 76% | 69% | 1.17 / 1.86 | **Investigate:** too narrow since 2023 |
 | `nfl-injury-ratings` | 79% | 74% | 0.91 / 0.78 | Keep |
 | `nhl-team-ratings` | 82% | 72%, in 2% of games | 0.56 / 0.95 | Keep |
@@ -39,7 +37,7 @@ The reason: ratings here are already pulled toward average by the right amount, 
 
 ## The problem we did find: clear favorites
 
-**Our ranges assume the logistic curve, and college results follow the normal curve.** The two agree up to about 80%. Beyond that, the normal curve nears certainty sooner, so a strong favorite is safer than we say.
+**Our ranges assumed the logistic curve, and college results follow the normal curve.** The two agree up to about 80%. Beyond that, the normal curve nears certainty sooner, so a strong favorite is safer than we say.
 
 Real games show it. This compares the two curves, fitted on earlier seasons only. Gains are in thousandths of log loss, and above 0 the normal curve is better:
 
@@ -58,18 +56,18 @@ Real games show it. This compares the two curves, fitted on earlier seasons only
 | College football, 2010-2022 | 732 | 98.4% | 97.1% | 98.0% |
 | College football, 2023-2025 | 126 | 98.4% | 96.9% | 97.9% |
 
-**The proposed fix:** set the ends of the range on the normal curve, around the points we expect, and leave the probability alone. It has nothing to tune. On invented leagues:
+**The fix:** college ranges now have their ends on the normal curve, around the points we expect (`range_around` in `nocap/engine/model.py`). The probability stays as it was. There was nothing to tune. On invented leagues:
 
 | League | Range | Holds the truth | Favorites above 80% | Typical width |
 |---|---|---|---|---|
-| College basketball | now | 76% | 69% | 26 points |
-| | normal curve | 79% | 79% | 26 |
-| College football | now | 73% | 62% | 38 |
-| | normal curve | 80% | 80% | 36 |
+| College basketball | before | 76% | 69% | 26 points |
+| | now | 79% | 79% | 26 |
+| College football | before | 73% | 62% | 38 |
+| | now | 80% | 80% | 36 |
 
-It also held up when we broke the assumptions: with heavier tails or logistic luck it held 79% to 81% in both. In the other leagues it changed the total by 2 points or less, and real games there do not favor the normal curve, so we would leave them alone.
+It also held up when we broke the assumptions: with heavier tails or logistic luck it held 79% to 81% in both. In the other leagues it changed the total by 2 points or less, and real games there do not favor the normal curve, so we left them alone.
 
-**Before it ships:** in 0.2% of invented college football games, all with favorites above 98%, our probability fell just outside the new range, so the range must be stretched to include it. Using the normal curve for the probability too would be more consistent, and slightly more accurate. That needs a new model version and [a review](model-status.md).
+**What is left:** the probability is still on the logistic curve. In 0.2% of invented college football games, all with favorites above 98%, it fell just outside the new range, so the range stretches to hold it. Using the normal curve for the probability too would be more consistent, and slightly more accurate. That needs a new model version and [a review](model-status.md).
 
 ## Invented leagues
 
@@ -82,28 +80,28 @@ It also held up when we broke the assumptions: with heavier tails or logistic lu
 
 | League | Invented world | Range holds the true chance | Favorite truly worse | Truly better | Points wide | Shared error, margins / wins | Fitted weight |
 |---|---|---|---|---|---|---|---|
-| College basketball | as claimed | 76% (75% to 78%) | 9% | 15% | 26 | 0.96 / 0.96 | 1.66 |
-| College basketball | *wrong on purpose:* half as wide | 45% (44% to 47%) | 23% | 31% | 13 | 0.96 / 0.96 | |
-| College basketball | 50% more real variance | 72% (71% to 74%) | 10% | 18% | 26 | 1.25 / 1.12 | 1.71 |
-| College basketball | half the real variance | 81% (79% to 82%) | 8% | 11% | 26 | 0.68 / 0.80 | 1.56 |
-| College basketball | sudden changes | 64% (63% to 65%) | 13% | 22% | 26 | 1.45 / 1.34 | 1.73 |
-| College basketball | news we miss | 70% (70% to 70%) | 12% | 19% | 26 | 1.08 / 1.06 | 1.64 |
-| College basketball | heavy tails | 78% (78% to 79%) | 9% | 13% | 29 | 0.96 / 1.00 | 1.88 |
-| College basketball | logistic luck | 79% (78% to 79%) | 9% | 13% | 28 | 0.98 / 1.00 | 1.79 |
-| College basketball | one home advantage for all | 77% (76% to 78%) | 9% | 14% | 26 | 0.96 / 0.94 | 1.66 |
-| College basketball | conferences rarely meet | 75% (75% to 76%) | 9% | 16% | 26 | 0.99 / 1.03 | 1.62 |
-| College basketball | *wrong on purpose:* claims a quarter of the variance | 61% (60% to 61%) | 16% | 24% | 22 | 2.65 / 1.94 | 1.82 |
-| College football | as claimed | 73% (70% to 77%) | 7% | 20% | 38 | 1.01 / 0.98 | 1.68 |
-| College football | *wrong on purpose:* half as wide | 43% (41% to 46%) | 20% | 36% | 19 | 1.01 / 0.98 | |
-| College football | 50% more real variance | 67% (64% to 71%) | 8% | 25% | 36 | 1.36 / 1.17 | 1.71 |
-| College football | half the real variance | 80% (77% to 82%) | 6% | 14% | 38 | 0.67 / 0.80 | 1.59 |
-| College football | sudden changes | 62% (58% to 65%) | 10% | 28% | 36 | 1.29 / 1.18 | 1.70 |
-| College football | news we miss | 70% (68% to 73%) | 8% | 22% | 38 | 1.07 / 1.06 | 1.66 |
-| College football | heavy tails | 78% (73% to 82%) | 8% | 14% | 40 | 1.00 / 0.98 | 1.83 |
-| College football | logistic luck | 77% (75% to 80%) | 7% | 16% | 39 | 0.99 / 0.99 | 1.77 |
-| College football | conferences rarely meet | 75% (71% to 78%) | 7% | 18% | 39 | 1.03 / 0.99 | 1.68 |
-| College football | no extra doubt in bowls | 74% (71% to 77%) | 7% | 19% | 38 | 1.01 / 0.97 | 1.68 |
-| College football | *wrong on purpose:* claims a quarter of the variance | 56% (52% to 61%) | 14% | 30% | 30 | 3.15 / 1.85 | 1.83 |
+| College basketball | as claimed | 79% (78% to 79%) | 10% | 11% | 26 | 0.96 / 0.96 | 1.66 |
+| College basketball | *wrong on purpose:* half as wide | 47% (46% to 48%) | 26% | 27% | 13 | 0.96 / 0.96 | |
+| College basketball | 50% more real variance | 76% (75% to 76%) | 11% | 13% | 26 | 1.25 / 1.12 | 1.71 |
+| College basketball | half the real variance | 82% (81% to 83%) | 9% | 9% | 25 | 0.68 / 0.80 | 1.56 |
+| College basketball | sudden changes | 68% (67% to 69%) | 15% | 16% | 25 | 1.45 / 1.34 | 1.73 |
+| College basketball | news we miss | 72% (71% to 73%) | 13% | 15% | 25 | 1.08 / 1.06 | 1.64 |
+| College basketball | heavy tails | 79% (79% to 79%) | 11% | 10% | 28 | 0.96 / 1.00 | 1.88 |
+| College basketball | logistic luck | 80% (80% to 80%) | 11% | 9% | 27 | 0.98 / 1.00 | 1.79 |
+| College basketball | one home advantage for all | 80% (79% to 80%) | 10% | 10% | 26 | 0.96 / 0.94 | 1.66 |
+| College basketball | conferences rarely meet | 78% (77% to 78%) | 10% | 12% | 25 | 0.99 / 1.03 | 1.62 |
+| College basketball | *wrong on purpose:* claims a quarter of the variance | 62% (61% to 63%) | 17% | 21% | 21 | 2.65 / 1.94 | 1.82 |
+| College football | as claimed | 80% (76% to 83%) | 10% | 10% | 36 | 1.01 / 0.98 | 1.68 |
+| College football | *wrong on purpose:* half as wide | 49% (46% to 52%) | 25% | 26% | 19 | 1.01 / 0.98 | |
+| College football | 50% more real variance | 76% (72% to 80%) | 11% | 13% | 35 | 1.36 / 1.17 | 1.71 |
+| College football | half the real variance | 85% (82% to 87%) | 8% | 7% | 37 | 0.67 / 0.80 | 1.59 |
+| College football | sudden changes | 70% (67% to 74%) | 13% | 17% | 35 | 1.29 / 1.18 | 1.70 |
+| College football | news we miss | 77% (73% to 80%) | 11% | 12% | 36 | 1.07 / 1.06 | 1.66 |
+| College football | heavy tails | 81% (77% to 82%) | 11% | 8% | 38 | 1.00 / 0.98 | 1.83 |
+| College football | logistic luck | 82% (79% to 84%) | 10% | 8% | 38 | 0.99 / 0.99 | 1.77 |
+| College football | conferences rarely meet | 80% (76% to 83%) | 10% | 10% | 38 | 1.03 / 0.99 | 1.68 |
+| College football | no extra doubt in bowls | 81% (77% to 84%) | 9% | 10% | 37 | 1.01 / 0.97 | 1.68 |
+| College football | *wrong on purpose:* claims a quarter of the variance | 61% (57% to 65%) | 16% | 23% | 29 | 3.15 / 1.85 | 1.83 |
 | NBA | as claimed | 76% (71% to 78%) | 11% | 13% | 22 | 0.95 / 1.01 | 1.62 |
 | NBA | *wrong on purpose:* half as wide | 45% (41% to 48%) | 26% | 29% | 11 | 0.95 / 1.01 | |
 | NBA | 50% more real variance | 73% (68% to 77%) | 12% | 15% | 23 | 1.22 / 1.16 | 1.70 |
@@ -141,28 +139,28 @@ It also held up when we broke the assumptions: with heavier tails or logistic lu
 
 | League | Games, as claimed | Share of games | Range holds the true chance | Favorite truly worse | Truly better | Points wide |
 |---|---|---|---|---|---|---|
-| College basketball | first 4 weeks | 23.5% | 76% (75% to 77%) | 8% | 16% | 36 |
-| College basketball | later | 76.5% | 76% (75% to 78%) | 9% | 14% | 25 |
-| College basketball | surest third | 33.3% | 76% (75% to 78%) | 10% | 14% | 23 |
-| College basketball | least sure third | 33.3% | 76% (75% to 77%) | 8% | 17% | 34 |
-| College basketball | favorite at 50% to 60% | 25.0% | 80% (79% to 81%) | 10% | 10% | 31 |
-| College basketball | favorite at 60% to 80% | 47.0% | 79% (78% to 79%) | 9% | 12% | 27 |
-| College basketball | favorite above 80% | 28.0% | 69% (68% to 71%) | 7% | 24% | 16 |
-| College basketball | favorite above 90% | 8.9% | 59% (58% to 62%) | 6% | 35% | 9 |
-| College basketball | same conference | 61.4% | 77% (76% to 78%) | 9% | 14% | 25 |
-| College basketball | two conferences | 38.6% | 75% (75% to 77%) | 8% | 17% | 32 |
-| College basketball | neutral site, regular season | 7.2% | 75% (74% to 77%) | 9% | 16% | 34 |
-| College football | first 4 weeks | 29.4% | 67% (60% to 76%) | 6% | 27% | 41 |
-| College football | later | 70.6% | 75% (72% to 79%) | 7% | 17% | 37 |
-| College football | surest third | 33.3% | 76% (72% to 81%) | 8% | 16% | 35 |
-| College football | least sure third | 33.3% | 67% (61% to 76%) | 6% | 26% | 41 |
-| College football | favorite at 50% to 60% | 20.8% | 80% (76% to 84%) | 9% | 10% | 46 |
-| College football | favorite at 60% to 80% | 41.0% | 79% (76% to 83%) | 8% | 13% | 41 |
-| College football | favorite above 80% | 38.1% | 62% (58% to 71%) | 5% | 33% | 21 |
-| College football | favorite above 90% | 18.2% | 50% (42% to 58%) | 4% | 46% | 12 |
-| College football | same conference | 63.9% | 77% (74% to 81%) | 8% | 16% | 38 |
-| College football | two conferences | 31.6% | 66% (61% to 75%) | 6% | 28% | 37 |
-| College football | bowls | 4.5% | 69% (61% to 76%) | 7% | 24% | 39 |
+| College basketball | first 4 weeks | 23.5% | 79% (79% to 80%) | 10% | 11% | 35 |
+| College basketball | later | 76.5% | 78% (77% to 79%) | 10% | 11% | 25 |
+| College basketball | surest third | 33.3% | 78% (77% to 79%) | 11% | 11% | 23 |
+| College basketball | least sure third | 33.3% | 79% (79% to 80%) | 10% | 11% | 33 |
+| College basketball | favorite at 50% to 60% | 25.0% | 79% (77% to 79%) | 11% | 11% | 30 |
+| College basketball | favorite at 60% to 80% | 47.0% | 79% (77% to 79%) | 10% | 11% | 26 |
+| College basketball | favorite above 80% | 28.0% | 79% (78% to 80%) | 10% | 11% | 16 |
+| College basketball | favorite above 90% | 8.9% | 79% (78% to 80%) | 10% | 11% | 9 |
+| College basketball | same conference | 61.4% | 78% (77% to 79%) | 11% | 11% | 24 |
+| College basketball | two conferences | 38.6% | 79% (79% to 80%) | 10% | 11% | 31 |
+| College basketball | neutral site, regular season | 7.2% | 78% (78% to 79%) | 10% | 11% | 33 |
+| College football | first 4 weeks | 29.4% | 80% (76% to 83%) | 10% | 11% | 38 |
+| College football | later | 70.6% | 80% (77% to 83%) | 10% | 10% | 36 |
+| College football | surest third | 33.3% | 80% (77% to 85%) | 10% | 10% | 34 |
+| College football | least sure third | 33.3% | 80% (76% to 83%) | 10% | 11% | 38 |
+| College football | favorite at 50% to 60% | 20.8% | 79% (75% to 83%) | 10% | 11% | 45 |
+| College football | favorite at 60% to 80% | 41.0% | 80% (76% to 83%) | 10% | 10% | 39 |
+| College football | favorite above 80% | 38.1% | 80% (76% to 84%) | 9% | 10% | 19 |
+| College football | favorite above 90% | 18.2% | 81% (76% to 84%) | 9% | 10% | 9 |
+| College football | same conference | 63.9% | 80% (77% to 83%) | 10% | 10% | 37 |
+| College football | two conferences | 31.6% | 80% (75% to 84%) | 10% | 11% | 33 |
+| College football | bowls | 4.5% | 81% (74% to 88%) | 9% | 10% | 38 |
 | NBA | first 4 weeks | 17.0% | 76% (71% to 82%) | 10% | 13% | 27 |
 | NBA | later | 83.0% | 75% (71% to 78%) | 11% | 13% | 22 |
 | NBA | surest third | 33.3% | 75% (72% to 79%) | 11% | 14% | 21 |
@@ -186,83 +184,83 @@ It also held up when we broke the assumptions: with heavier tails or logistic lu
 | NHL | favorite at 60% to 80% | 47.6% | 81% (77% to 85%) | 9% | 10% | 12 |
 | NHL | favorite above 80% | 1.9% | 72% (53% to 90%) | 8% | 19% | 8 |
 
-College football's first four weeks and games between conferences look worst because they have the most lopsided games. The normal curve fixes most of that.
+College football's first four weeks and games between conferences have the most lopsided games. Before the fix they held the truth 67% and 66% of the time.
 
 ### Other ways to set the range
 
-"Steep" is the tennis fix. "Centered" puts the range around the points we expect, still on the logistic curve. The last four columns are for favorites above 80%.
+"Logistic" is what the NBA, NFL, and NHL use, and what college sports used before. "Normal curve" is what college sports use now. "Steep" is the tennis fix. "Centered" puts the range around the points we expect, still on the logistic curve. The last four columns are for favorites above 80%.
 
 | League | Invented world | Range | Range holds the true chance | Favorite truly worse | Truly better | Points wide | Above 80%: holds | worse | better | wide |
 |---|---|---|---|---|---|---|---|---|---|---|
-| College basketball | as claimed | now | 76% (75% to 78%) | 9% | 15% | 26 | 69% (68% to 71%) | 7% | 24% | 16 |
+| College basketball | as claimed | logistic | 76% (75% to 78%) | 9% | 15% | 26 | 69% (68% to 71%) | 7% | 24% | 16 |
 | College basketball | as claimed | steep | 75% (73% to 77%) | 10% | 16% | 25 | 67% (65% to 70%) | 8% | 25% | 15 |
 | College basketball | as claimed | centered | 77% (76% to 78%) | 10% | 13% | 26 | 70% (70% to 72%) | 10% | 19% | 14 |
 | College basketball | as claimed | normal curve | 79% (78% to 79%) | 10% | 11% | 26 | 79% (78% to 80%) | 10% | 11% | 16 |
-| College basketball | 50% more real variance | now | 72% (71% to 74%) | 10% | 18% | 26 | 64% (63% to 67%) | 8% | 28% | 15 |
+| College basketball | 50% more real variance | logistic | 72% (71% to 74%) | 10% | 18% | 26 | 64% (63% to 67%) | 8% | 28% | 15 |
 | College basketball | 50% more real variance | steep | 69% (68% to 72%) | 11% | 20% | 25 | 61% (60% to 64%) | 9% | 30% | 14 |
 | College basketball | 50% more real variance | centered | 73% (72% to 74%) | 11% | 16% | 26 | 66% (65% to 68%) | 11% | 24% | 14 |
 | College basketball | 50% more real variance | normal curve | 76% (75% to 76%) | 11% | 13% | 26 | 76% (75% to 77%) | 11% | 13% | 15 |
-| College basketball | heavy tails | now | 78% (78% to 79%) | 9% | 13% | 29 | 80% (79% to 81%) | 7% | 13% | 17 |
+| College basketball | heavy tails | logistic | 78% (78% to 79%) | 9% | 13% | 29 | 80% (79% to 81%) | 7% | 13% | 17 |
 | College basketball | heavy tails | steep | 70% (70% to 71%) | 12% | 17% | 24 | 72% (71% to 73%) | 10% | 18% | 14 |
 | College basketball | heavy tails | centered | 79% (78% to 79%) | 11% | 11% | 28 | 81% (80% to 81%) | 10% | 9% | 15 |
 | College basketball | heavy tails | normal curve | 79% (79% to 79%) | 11% | 10% | 28 | 84% (83% to 85%) | 12% | 5% | 17 |
-| College basketball | logistic luck | now | 79% (78% to 79%) | 9% | 13% | 28 | 78% (77% to 78%) | 8% | 14% | 16 |
+| College basketball | logistic luck | logistic | 79% (78% to 79%) | 9% | 13% | 28 | 78% (77% to 78%) | 8% | 14% | 16 |
 | College basketball | logistic luck | steep | 73% (73% to 74%) | 11% | 16% | 25 | 73% (72% to 74%) | 10% | 18% | 14 |
 | College basketball | logistic luck | centered | 79% (79% to 79%) | 10% | 11% | 27 | 79% (79% to 80%) | 10% | 11% | 15 |
 | College basketball | logistic luck | normal curve | 80% (80% to 80%) | 11% | 9% | 27 | 84% (83% to 84%) | 11% | 5% | 16 |
-| College football | as claimed | now | 73% (70% to 77%) | 7% | 20% | 38 | 62% (58% to 71%) | 5% | 33% | 21 |
+| College football | as claimed | logistic | 73% (70% to 77%) | 7% | 20% | 38 | 62% (58% to 71%) | 5% | 33% | 21 |
 | College football | as claimed | steep | 71% (68% to 74%) | 8% | 21% | 36 | 60% (56% to 68%) | 6% | 34% | 20 |
 | College football | as claimed | centered | 74% (72% to 77%) | 9% | 16% | 36 | 65% (60% to 73%) | 9% | 26% | 18 |
 | College football | as claimed | normal curve | 80% (76% to 83%) | 10% | 10% | 36 | 80% (76% to 84%) | 10% | 10% | 19 |
-| College football | 50% more real variance | now | 67% (64% to 71%) | 8% | 25% | 36 | 57% (53% to 64%) | 6% | 38% | 20 |
+| College football | 50% more real variance | logistic | 67% (64% to 71%) | 8% | 25% | 36 | 57% (53% to 64%) | 6% | 38% | 20 |
 | College football | 50% more real variance | steep | 64% (60% to 67%) | 9% | 27% | 34 | 54% (50% to 61%) | 7% | 39% | 18 |
 | College football | 50% more real variance | centered | 68% (66% to 71%) | 11% | 21% | 34 | 59% (56% to 65%) | 10% | 31% | 16 |
 | College football | 50% more real variance | normal curve | 75% (72% to 79%) | 11% | 13% | 35 | 75% (72% to 79%) | 11% | 14% | 18 |
-| College football | heavy tails | now | 78% (73% to 82%) | 8% | 14% | 40 | 79% (73% to 84%) | 5% | 16% | 22 |
+| College football | heavy tails | logistic | 78% (73% to 82%) | 8% | 14% | 40 | 79% (73% to 84%) | 5% | 16% | 22 |
 | College football | heavy tails | steep | 71% (67% to 74%) | 10% | 19% | 35 | 72% (67% to 76%) | 7% | 20% | 19 |
 | College football | heavy tails | centered | 79% (75% to 81%) | 10% | 11% | 38 | 81% (76% to 84%) | 10% | 9% | 18 |
 | College football | heavy tails | normal curve | 80% (77% to 81%) | 12% | 8% | 38 | 82% (75% to 87%) | 15% | 3% | 20 |
-| College football | logistic luck | now | 77% (75% to 80%) | 7% | 16% | 39 | 74% (70% to 77%) | 5% | 20% | 22 |
+| College football | logistic luck | logistic | 77% (75% to 80%) | 7% | 16% | 39 | 74% (70% to 77%) | 5% | 20% | 22 |
 | College football | logistic luck | steep | 72% (70% to 75%) | 9% | 19% | 35 | 70% (66% to 73%) | 7% | 24% | 19 |
 | College football | logistic luck | centered | 79% (76% to 81%) | 10% | 11% | 37 | 79% (75% to 81%) | 9% | 12% | 18 |
 | College football | logistic luck | normal curve | 81% (78% to 83%) | 11% | 8% | 38 | 83% (78% to 87%) | 13% | 4% | 19 |
-| NBA | as claimed | now | 76% (71% to 78%) | 11% | 13% | 22 | 69% (65% to 74%) | 11% | 20% | 13 |
+| NBA | as claimed | logistic | 76% (71% to 78%) | 11% | 13% | 22 | 69% (65% to 74%) | 11% | 20% | 13 |
 | NBA | as claimed | steep | 75% (72% to 78%) | 11% | 14% | 22 | 68% (64% to 76%) | 12% | 20% | 13 |
 | NBA | as claimed | centered | 76% (71% to 78%) | 12% | 12% | 22 | 69% (65% to 74%) | 13% | 17% | 13 |
 | NBA | as claimed | normal curve | 75% (70% to 78%) | 12% | 13% | 21 | 74% (71% to 78%) | 12% | 13% | 14 |
-| NBA | 50% more real variance | now | 73% (68% to 77%) | 12% | 15% | 23 | 67% (60% to 71%) | 11% | 22% | 13 |
+| NBA | 50% more real variance | logistic | 73% (68% to 77%) | 12% | 15% | 23 | 67% (60% to 71%) | 11% | 22% | 13 |
 | NBA | 50% more real variance | steep | 70% (67% to 74%) | 13% | 17% | 21 | 63% (59% to 68%) | 13% | 24% | 12 |
 | NBA | 50% more real variance | centered | 73% (69% to 77%) | 13% | 14% | 22 | 67% (62% to 71%) | 13% | 20% | 13 |
 | NBA | 50% more real variance | normal curve | 73% (69% to 76%) | 13% | 14% | 22 | 73% (68% to 76%) | 13% | 15% | 14 |
-| NBA | heavy tails | now | 75% (68% to 77%) | 11% | 14% | 25 | 76% (63% to 82%) | 10% | 15% | 15 |
+| NBA | heavy tails | logistic | 75% (68% to 77%) | 11% | 14% | 25 | 76% (63% to 82%) | 10% | 15% | 15 |
 | NBA | heavy tails | steep | 67% (64% to 71%) | 15% | 18% | 22 | 68% (59% to 75%) | 13% | 19% | 13 |
 | NBA | heavy tails | centered | 75% (68% to 77%) | 12% | 13% | 25 | 76% (64% to 82%) | 12% | 12% | 14 |
 | NBA | heavy tails | normal curve | 74% (68% to 77%) | 12% | 14% | 24 | 80% (70% to 85%) | 11% | 9% | 15 |
-| NBA | logistic luck | now | 75% (71% to 77%) | 11% | 15% | 24 | 74% (66% to 79%) | 9% | 17% | 14 |
+| NBA | logistic luck | logistic | 75% (71% to 77%) | 11% | 15% | 24 | 74% (66% to 79%) | 9% | 17% | 14 |
 | NBA | logistic luck | steep | 70% (65% to 75%) | 13% | 17% | 22 | 70% (63% to 75%) | 11% | 20% | 13 |
 | NBA | logistic luck | centered | 75% (71% to 77%) | 11% | 14% | 23 | 75% (68% to 79%) | 11% | 15% | 14 |
 | NBA | logistic luck | normal curve | 74% (70% to 76%) | 11% | 15% | 23 | 79% (73% to 85%) | 10% | 11% | 15 |
-| NFL | as claimed | now | 79% (74% to 84%) | 9% | 13% | 32 | 74% (62% to 86%) | 7% | 19% | 20 |
+| NFL | as claimed | logistic | 79% (74% to 84%) | 9% | 13% | 32 | 74% (62% to 86%) | 7% | 19% | 20 |
 | NFL | as claimed | steep | 78% (74% to 83%) | 9% | 13% | 32 | 73% (62% to 85%) | 7% | 20% | 20 |
 | NFL | as claimed | centered | 79% (74% to 84%) | 10% | 12% | 32 | 75% (62% to 89%) | 10% | 15% | 19 |
 | NFL | as claimed | normal curve | 78% (73% to 83%) | 10% | 12% | 31 | 79% (62% to 92%) | 9% | 12% | 21 |
-| NFL | 50% more real variance | now | 75% (70% to 80%) | 10% | 15% | 34 | 71% (63% to 82%) | 8% | 22% | 21 |
+| NFL | 50% more real variance | logistic | 75% (70% to 80%) | 10% | 15% | 34 | 71% (63% to 82%) | 8% | 22% | 21 |
 | NFL | 50% more real variance | steep | 71% (67% to 76%) | 12% | 17% | 32 | 65% (57% to 73%) | 10% | 26% | 19 |
 | NFL | 50% more real variance | centered | 75% (69% to 80%) | 11% | 14% | 34 | 72% (59% to 83%) | 10% | 18% | 20 |
 | NFL | 50% more real variance | normal curve | 75% (69% to 80%) | 11% | 14% | 33 | 76% (63% to 85%) | 10% | 15% | 22 |
-| NFL | heavy tails | now | 77% (73% to 81%) | 10% | 13% | 37 | 78% (72% to 83%) | 9% | 13% | 23 |
+| NFL | heavy tails | logistic | 77% (73% to 81%) | 10% | 13% | 37 | 78% (72% to 83%) | 9% | 13% | 23 |
 | NFL | heavy tails | steep | 69% (65% to 73%) | 13% | 18% | 32 | 70% (62% to 78%) | 12% | 18% | 19 |
 | NFL | heavy tails | centered | 78% (74% to 81%) | 10% | 12% | 36 | 79% (72% to 86%) | 11% | 10% | 22 |
 | NFL | heavy tails | normal curve | 77% (72% to 81%) | 11% | 12% | 35 | 83% (76% to 91%) | 11% | 6% | 23 |
-| NFL | logistic luck | now | 76% (69% to 82%) | 10% | 14% | 34 | 75% (67% to 91%) | 9% | 16% | 22 |
+| NFL | logistic luck | logistic | 76% (69% to 82%) | 10% | 14% | 34 | 75% (67% to 91%) | 9% | 16% | 22 |
 | NFL | logistic luck | steep | 72% (66% to 76%) | 12% | 16% | 32 | 70% (56% to 91%) | 11% | 19% | 20 |
 | NFL | logistic luck | centered | 77% (69% to 83%) | 11% | 12% | 34 | 77% (70% to 86%) | 12% | 12% | 20 |
 | NFL | logistic luck | normal curve | 76% (69% to 83%) | 12% | 13% | 33 | 81% (73% to 86%) | 11% | 8% | 22 |
-| NHL | as claimed | now | 82% (78% to 85%) | 9% | 9% | 13 | 72% (53% to 90%) | 8% | 19% | 8 |
+| NHL | as claimed | logistic | 82% (78% to 85%) | 9% | 9% | 13 | 72% (53% to 90%) | 8% | 19% | 8 |
 | NHL | as claimed | steep | 92% (90% to 95%) | 4% | 4% | 17 | 83% (71% to 100%) | 4% | 12% | 11 |
 | NHL | as claimed | centered | 82% (78% to 85%) | 9% | 9% | 13 | 73% (58% to 90%) | 10% | 17% | 8 |
 | NHL | as claimed | normal curve | 80% (77% to 83%) | 9% | 11% | 13 | 76% (61% to 90%) | 8% | 16% | 9 |
-| NHL | 50% more real variance | now | 77% (74% to 81%) | 11% | 12% | 13 | 68% (47% to 79%) | 13% | 19% | 8 |
+| NHL | 50% more real variance | logistic | 77% (74% to 81%) | 11% | 12% | 13 | 68% (47% to 79%) | 13% | 19% | 8 |
 | NHL | 50% more real variance | steep | 87% (85% to 89%) | 6% | 7% | 17 | 77% (61% to 89%) | 9% | 14% | 10 |
 | NHL | 50% more real variance | centered | 77% (74% to 81%) | 12% | 11% | 13 | 67% (46% to 77%) | 16% | 17% | 8 |
 | NHL | 50% more real variance | normal curve | 76% (72% to 80%) | 11% | 13% | 13 | 72% (49% to 81%) | 13% | 15% | 9 |

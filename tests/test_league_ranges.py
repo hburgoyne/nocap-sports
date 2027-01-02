@@ -11,7 +11,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments"))
 import league_ranges  # noqa: E402
 import mlb_ranges  # noqa: E402
 
-from nocap.engine import backtest, predictor  # noqa: E402
+from nocap.engine import backtest, model, predictor  # noqa: E402
+from nocap.stats import range80  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -65,7 +66,7 @@ def test_the_ranges_we_check_are_the_ones_we_serve(league, monkeypatch):
     monkeypatch.setattr(predictor, "load", lambda path: {"home": weights[season][0], "gap": weights[season][1], "noise": s.noise, "drift": s.drift, "tired": s.tired, "bowls": doubt})
     day = date(2026, 12, 20) if bowl else date(2026, 11, 20)
     saved = {
-        "model": "invented", "results_through": day.isoformat(),
+        "model": f"{league}-invented", "results_through": day.isoformat(),
         "teams": [{"id": t, "rating": round(ratings.rating[i], 2), "home_edge": round(ratings.home_edge(t), 2),
                    "last_played": (day - timedelta(days=int(today - ratings.last_played[t]))).isoformat() if t in ratings.last_played else None} for t, i in ratings.index.items()],
         "covariance": [[round(v, 2) for v in row[: i + 1]] for i, row in enumerate(ratings.spread)],
@@ -84,3 +85,33 @@ def test_baseball_ranges_hold_the_truth_with_any_number_of_named_starters():
     for _, part in ours.groupby("case"):
         assert league_ranges.measure(part)["inside"] == pytest.approx(0.8, abs=0.1)
     assert (found["starter_unnamed"] >= found["starter"]).all()
+
+
+WEIGHTS, NOISE = (5.0, model.NORMAL), 200.0
+
+
+@pytest.mark.parametrize("league", ["cbb", "cfb"])
+@pytest.mark.parametrize("gap", [0, 10, 25, -25])
+def test_college_ranges_hold_the_truth_when_luck_is_normal(league, gap):
+    """Draw true gaps around the one we expect: eight in ten true chances must fall inside, with one in ten on each side."""
+    variance = 60.0
+    p = model.probability(WEIGHTS, 1, gap, variance, NOISE)[0]
+    low, high = model.range_around(league, p, WEIGHTS, 1, gap, variance, NOISE)
+    real = gap + WEIGHTS[0] / WEIGHTS[1] + np.random.default_rng(0).normal(0, variance**0.5, 20000)
+    truth = model.bell(real / NOISE**0.5)
+    assert (truth < low).mean() == pytest.approx(0.1, abs=0.01)
+    assert (truth > high).mean() == pytest.approx(0.1, abs=0.01)
+
+
+@pytest.mark.parametrize("league", ["cbb", "cfb", "nba"])
+def test_a_range_holds_its_probability_and_swaps_with_the_teams(league):
+    for gap in (-90, -30, 0, 5, 60, 90):
+        p, q = (model.probability(WEIGHTS, 0, g, 60.0, NOISE)[0] for g in (gap, -gap))
+        (low, high), (other_low, other_high) = (model.range_around(league, x, WEIGHTS, 0, g, 60.0, NOISE) for x, g in ((p, gap), (q, -gap)))
+        assert 0 <= low <= p <= high <= 1
+        assert (low, high) == pytest.approx((1 - other_high, 1 - other_low))
+
+
+def test_other_leagues_keep_their_ranges():
+    p = model.probability(WEIGHTS, 1, 12, 60.0, NOISE)[0]
+    assert model.range_around("nba", p, WEIGHTS, 1, 12, 60.0, NOISE) == range80(p, 60.0 * model.slope(WEIGHTS, NOISE) ** 2)

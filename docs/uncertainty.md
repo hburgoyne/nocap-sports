@@ -8,7 +8,7 @@ Every outcome comes with a probability and a `range_80`:
 
 Read it as: "Our best estimate is 65%. Given how unsure we are about these teams, it is likely between 56% and 73%."
 
-**How far to trust "80%".** We build each range to hold the true probability about 80% of the time. Nobody ever sees the true probability of one game, but [two checks over many games](#how-we-check-the-ranges) say the basketball and football ranges are about right on average. On invented leagues, where we know the truth, team sports' ranges hold it 73% to 82% of the time. **For college favorites above 80%, they hold it only 62% to 69%,** and the favorite is usually better than the range says ([details](team-ranges.md)). Tennis ranges are about right too, or a little narrow ([details](tennis-ranges.md)). The NHL's may be somewhat too wide. Treat every range as a guide.
+**How far to trust "80%".** We build each range to hold the true probability about 80% of the time. Nobody ever sees the true probability of one game, but [two checks over many games](#how-we-check-the-ranges) say the basketball and football ranges are about right on average. On invented leagues, where we know the truth, team sports' ranges hold it 76% to 82% of the time ([details](team-ranges.md)). Tennis ranges are about right too, or a little narrow ([details](tennis-ranges.md)). The NHL's may be somewhat too wide. Treat every range as a guide.
 
 ## Two kinds of uncertainty
 
@@ -31,7 +31,7 @@ A coin flip has a probability of 50% and almost no range. A game between two tea
 
 ## College basketball: ranges fit the matchup
 
-Every team has a rating in points, and the model tracks how much it could be wrong about each pair of teams. A 50% estimate reaches about 14 points each way when two teams are easy to compare, and about 23 when they are not.
+Every team has a rating in points, and the model tracks how much it could be wrong about each pair of teams. A 50% estimate reaches about 13 points each way when two teams are easy to compare, and about 22 when they are not.
 
 | Wider | Narrower |
 |---|---|
@@ -104,9 +104,13 @@ These cover 544 win totals.
 
 **The range does not include doubt about the players:** how good a new quarterback is, or whether a listed player will play.
 
+## College sports: clear favorites
+
+College ranges follow the normal curve, because results do. So the range around a clear favorite leans toward a higher chance: 82% comes with about 54% to 97%. For everyone else, this changes little. [Why](team-ranges.md#the-problem-we-did-find-clear-favorites).
+
 ## College football: few games, and a big change each summer
 
-Teams change a lot between seasons and play about 12 games, so these are our widest ranges. Near 50%, they reach about 23 points each way for the best-known matchups and 32 for the least known: wider in September and between conferences.
+Teams change a lot between seasons and play about 12 games, so these are our widest ranges. Near 50%, they reach about 22 points each way for the best-known matchups and 32 for the least known: wider in September and between conferences.
 
 | How we counted | Set on opening day | Set 10 weeks in |
 |---|---|---|

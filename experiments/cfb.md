@@ -134,4 +134,4 @@ Scaling four variances together (luck, daily drift, summer change, and new teams
 
 ## Ranges for clear favorites
 
-On invented leagues, ranges for favorites above 80% hold the true chance 62% of the time, not 80%. The cause is the curve: results follow the normal one, and we use the logistic one. On practice seasons the normal curve gained 0.43 (0.07 to 0.78) thousandths of log loss. Setting only the range by it held 80%. **Not adopted yet.** [All the checks](../docs/team-ranges.md).
+On invented leagues, ranges for favorites above 80% held the true chance 62% of the time, not 80%. The cause was the curve: results follow the normal one, and we used the logistic one. On practice seasons the normal curve gained 0.43 (0.07 to 0.78) thousandths of log loss. Setting only the range by it held 80%. **Adopted for the range.** The probability is unchanged. [All the checks](../docs/team-ranges.md).
