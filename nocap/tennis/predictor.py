@@ -37,6 +37,8 @@ def matchup(a, b, day, surface, five, ratings):
     players = {player["id"]: player for player in ratings["players"] if player["id"] in (a, b)}
     state = Ratings(settings)
     for player, about in players.items():
+        if about["last_match"] is None:
+            continue  # a newcomer
         state.load(player, about["levels"], about["covariance"], (date.fromisoformat(about["last_match"]) - DAY_ONE).days)
     today = max((day - DAY_ONE).days, *(state.seen.get(player, 0) for player in (a, b)))
     gap, variance = state.compare(a, b, today, surface)
@@ -118,7 +120,9 @@ def predict_match(player_a, player_b, starts_at=None, surface=None, best_of=None
         if tour == "atp":
             warnings.append("This assumes best of three sets. Men's matches in the main draw of a Grand Slam are best of five: for those, set best_of to 5.")
     for player in ratings["players"]:
-        if player["id"] in (a, b) and (start.date() - date.fromisoformat(player["last_match"])).days > RUSTY:
+        if player["id"] in (a, b) and player["last_match"] is None:
+            warnings.append(f"{player['name']} has no completed tour match in the past two years, so we treat them as a newcomer. That is mostly a guess.")
+        elif player["id"] in (a, b) and (start.date() - date.fromisoformat(player["last_match"])).days > RUSTY:
             warnings.append(f"{player['name']} has not completed a tour match since {player['last_match']}, so check for an injury or a long break.")
     p, spread, details = matchup(a, b, start.astimezone(timezone.utc).date(), surface, best_of == 5, ratings)
     answer = winner_prediction(

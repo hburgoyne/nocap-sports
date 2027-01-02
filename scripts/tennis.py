@@ -35,6 +35,7 @@ def publish(tour, folder, now):
     # The source can take most of a day to add a result, so only older ones count as missing.
     checks = {"missing_results": schedule.missing_results(listed, now - timedelta(days=1)), "old_inputs": data.old_inputs(tour)}
     schedule.report(checks)
+    playing = pd.unique(ahead[["homeTeamId", "awayTeamId"]].to_numpy().ravel())
     since = (now.date() - DAY_ONE).days - models.ACTIVE
     folder.mkdir(exist_ok=True)
     (folder / f"{models.model(tour)}.json").write_text(json.dumps({
@@ -55,7 +56,10 @@ def publish(tour, folder, now):
             "id": slug(known[player]), "name": known[player], "levels": [round(v, 2) for v in level],
             "covariance": [[round(v, 2) for v in row[: i + 1]] for i, row in enumerate(ratings.spread[player])],
             "last_match": (DAY_ONE + timedelta(days=int(ratings.seen[player]))).isoformat(),
-        } for player, level in ratings.level.items() if ratings.seen[player] >= since],
+        } for player, level in ratings.level.items() if ratings.seen[player] >= since] + [
+            # Someone with a match ahead and none behind, whom the predictor treats as a newcomer
+            {"id": slug(known[player]), "name": known[player], "last_match": None}
+            for player in playing if ratings.seen.get(player, since - 1) < since],
     }, separators=(",", ":"), allow_nan=False))
     print(f"{tour}: {sum(day >= since for day in ratings.seen.values())} players through {matches['date'].iloc[-1]}, and {len(ahead)} matches ahead.")
 

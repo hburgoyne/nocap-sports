@@ -58,3 +58,12 @@ def matches(tour, season, draw):
 def schedule(tour, first, last):
     """Every match from one UTC date to another, at most 30 days later, played or not."""
     return ask("get_schedule", {"league": LEAGUES[tour], "from": first, "to": last})["matches"]
+
+
+def odds(tour, tournament_id):
+    """Opening and closing prices, by bookmaker, for every match of one event that has them. Five credits for each 50 matches."""
+    found, offset = [], 0
+    while offset is not None:
+        page = ask("get_odds", {"league": LEAGUES[tour], "tournament_id": tournament_id, "limit": 50, "offset": offset})
+        found, offset = found + page["matches"], page["next_offset"]
+    return found

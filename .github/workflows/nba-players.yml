@@ -48,6 +48,12 @@ jobs:
           git add -N nocap/models && git diff --binary nocap/models | gzip -9 | base64 -w 200 | sed 's/^/FILES /'
       - if: inputs.what == 'odds'
         run: python scripts/odds.py "$LEAGUE"
+        env:
+          SPORTSDATAHQ_API_KEY: ${{ (inputs.league == 'atp' || inputs.league == 'wta') && secrets.SPORTSDATAHQ_API_KEY || '' }}
+      - if: ${{ !cancelled() && inputs.what == 'odds' && (inputs.league == 'atp' || inputs.league == 'wta') }} # keep what we paid for
+        run: python scripts/archive.py save "$LEAGUE"
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       - if: inputs.what == 'ranges'
         run: python scripts/ranges.py "$LEAGUE"
       - if: inputs.league == 'nhl' && (inputs.what == 'ratings' || startsWith(inputs.what, 'no-'))

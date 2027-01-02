@@ -22,6 +22,7 @@ SLAMS = ("Australian Open", "Roland Garros", "French Open", "Wimbledon", "US Ope
 SURFACE = {"carpet": "hard"}  # indoor carpet plays most like a hard court, and no tour event uses it now
 THEIRS = ("win_prob", "sets_and_games", "sets")  # the source's own predictions, which we do not use, and detail we do not need
 BACK, AHEAD = 20, 9  # days that a daily update covers. The source allows 30 in one call
+NOBODY = ("tbd", "qualifier", "bye", "lucky loser")  # how names start where a draw still waits for a player
 COPIES = "copies-{}.json"  # when our own copy was saved, if it stands in for the source today
 
 
@@ -77,7 +78,7 @@ def names(tour):
     return {player: f"{name} ({player})" if shared[player] else name for player, name in found.items()}
 
 
-COLUMNS = ["id", "season", "date", "starts_at", "listed", "event", "round", "main", "status", "outcome", "surface", "five",
+COLUMNS = ["id", "season", "date", "starts_at", "listed", "event", "event_id", "round", "main", "status", "outcome", "surface", "five",
            "a", "b", "a_sets", "b_sets", "a_games", "b_games", "winner"]
 
 
@@ -89,13 +90,13 @@ def read(tour, season):
     """
     rows, reached = [], {}
     for m in sorted(raw(tour, season), key=lambda m: (m["round_order"] or 0, m["match_date"])):
-        if m["player1_id"] is None or m["player2_id"] is None:
+        if any(m[f"player{i}_id"] is None or (m[f"player{i}"] or "tbd").lower().startswith(NOBODY) for i in (1, 2)):
             continue
         players, event, main = (str(m["player1_id"]), str(m["player2_id"])), m["tournament_id"], m["draw"] == "main"
         date = max(m["match_date"], *(reached.get((event, p), "") for p in players))
         reached |= {(event, p): date for p in players}
         rows.append([
-            int(m["match_id"]), season, date, m["starts_at"], m["match_date"], m["tournament"], m["round"], main, m["status"], m["outcome"],
+            int(m["match_id"]), season, date, m["starts_at"], m["match_date"], m["tournament"], event, m["round"], main, m["status"], m["outcome"],
             SURFACE.get(m["surface"], m["surface"]), tour == "atp" and main and m["tournament"] in SLAMS,
             *players, m["sets1"], m["sets2"], m["games1"], m["games2"], None if m["winner_id"] is None else str(m["winner_id"]),
         ])
