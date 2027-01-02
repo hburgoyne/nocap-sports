@@ -1,5 +1,6 @@
 """College football: reading the source's games, the turn of the year, and the live record."""
 
+import contextlib
 import io
 import json
 import sys
@@ -38,6 +39,7 @@ BOWL = game(5, "2027-01-02T21:00:00.000Z", 1, 4, neutral=True, part="postseason"
 @pytest.fixture
 def season(monkeypatch, tmp_path):
     monkeypatch.setattr(data, "RAW", tmp_path / "raw" / "cfb")
+    monkeypatch.setattr(data, "LAST", tmp_path / "raw" / "cfb-last.json")
     monkeypatch.setattr(data, "FIRST_SEASON", 2026)
     data.RAW.mkdir(parents=True)
     return lambda games, year=2026: (data.RAW / f"{year}.json").write_text(json.dumps(games))
@@ -140,6 +142,39 @@ def test_a_game_with_no_time_yet_counts_from_its_real_start(season):
     assert len(record.settle(pd.DataFrame([row()]), data.read_schedule(2026))[0]) == 0
 
 
+def test_a_final_waits_for_its_real_start(season):
+    final = BOWL | {"startTimeTBD": True, "completed": True, "homePoints": 21, "awayPoints": 14}
+    season([*PLAYED, final])
+    counts, missed = record.settle(pd.DataFrame([row()]), data.read_schedule(2026))
+    assert (len(counts), missed) == (0, 0)
+    assert len(data.load([2026])[0]) == 5  # the ratings still learn from it
+    season([*PLAYED, final | {"startTimeTBD": False}])
+    assert len(record.settle(pd.DataFrame([row()]), data.read_schedule(2026))[0]) == 1
+
+
+@pytest.mark.parametrize("name", [None, "", "  "])
+def test_a_game_without_a_team_name_does_not_stop_the_rest(season, capsys, name):
+    season([*PLAYED, BOWL, BOWL | {"id": 6, "awayTeam": name}])
+    assert [g["away"] for g in schedule.upcoming(data.read_schedule(2026), NOW)] == ["notre-dame"]
+    assert "::warning::1 games" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("parts, last, today, whole", [
+    ({"regular": 800, "postseason": 47}, {"regular": 800, "postseason": 44}, date(2027, 1, 2), True),
+    ({"regular": 800}, {}, date(2027, 1, 2), False),
+    ({"regular": 800}, {"regular": 800}, date(2026, 11, 20), True),  # no bowls announced yet
+    ({"regular": 800}, {"regular": 800, "postseason": 44}, date(2026, 12, 20), False),
+    ({"postseason": 47}, {}, date(2026, 12, 20), False),
+    ({"regular": 300, "postseason": 47}, {"regular": 800, "postseason": 44}, date(2026, 12, 20), False),
+    ({"regular": 798}, {"regular": 800}, date(2026, 10, 1), True),  # a few games were called off
+    ({}, {}, date(2026, 8, 1), False),
+])
+def test_half_a_season_is_refused(parts, last, today, whole):
+    listed = [[{"season": 2026, "seasonType": part} for part, n in counts.items() for _ in range(n)] for counts in (parts, last)]
+    with contextlib.nullcontext() if whole else pytest.raises(ValueError, match="2026 are missing"):
+        data.check_complete(2026, *listed, today)
+
+
 def test_opening_day_uses_last_seasons_ratings(publish, season):
     season([game(9, "2027-08-28T16:00:00.000Z", 3, 1)], 2027)
     ratings = publish(PLAYED, datetime(2027, 8, 27, 12, tzinfo=timezone.utc))
@@ -160,7 +195,7 @@ def test_the_archive_never_brings_back_the_current_season(season, monkeypatch):
         archive.fill_cfb(day)
         return sorted(path.stem for path in data.RAW.glob("*"))
 
-    assert brought(now) == ["2024", "2025"]
+    assert brought(now) == ["2024", "2025"] and data.LAST.exists()  # this season's copy is kept apart
     assert brought(datetime(2027, 8, 20, tzinfo=timezone.utc)) == ["2024", "2025"]  # last season is downloaded once more
     assert brought(datetime(2027, 9, 1, tzinfo=timezone.utc)) == ["2024", "2025", "2026"]
     assert brought(datetime(2027, 3, 1, tzinfo=timezone.utc)) == []
@@ -173,7 +208,7 @@ def test_downloads_both_parts_of_a_season_and_waits_when_refused(season, monkeyp
         asked.append(request.full_url)
         if len(asked) == 1:
             raise urllib.error.HTTPError(request.full_url, 429, "Too Many Requests", {}, None)
-        return io.BytesIO(json.dumps([{"id": len(asked)}]).encode())
+        return io.BytesIO(json.dumps([{"id": len(asked), "season": 2026, "seasonType": request.full_url.split("=")[-1]}]).encode())
 
     monkeypatch.setenv("CBBD_API_KEY", "key")
     monkeypatch.setattr(data.urllib.request, "urlopen", answer)
