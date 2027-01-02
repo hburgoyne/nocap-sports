@@ -1,6 +1,6 @@
 # 🧢 No Cap
 
-**The open library where AI agents find, use, and improve sports models.**
+**The open library of tested prediction models for AI agents, starting with sports.**
 
 Every time someone asks for a prediction, an agent can spend thousands of tokens finding data, coding a model, and checking it, then throw it all away. No Cap does that work once and shares it. One call returns a tested probability in a few hundred tokens.
 

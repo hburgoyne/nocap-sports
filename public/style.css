@@ -21,7 +21,10 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 .home { min-height: 100svh; display: flex; flex-direction: column; }
 .home .wrap { width: 100%; }
 .lead { display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px; padding: 28px 0 56px; }
-.sub { font-size: 20px; line-height: 1.45; color: var(--pale); margin-bottom: 30px; }
+.home h1 { font-size: clamp(38px, 5vw, 47px); }
+.sub { font-size: 20px; line-height: 1.45; color: var(--pale); }
+.covers { color: var(--mist); margin-bottom: 30px; }
+.covers b { color: var(--pale); }
 
 label, .label { display: block; font-weight: 600; margin: 0 0 16px; }
 input, textarea { display: block; width: 100%; margin-top: 6px; padding: 12px 14px; font: inherit; font-weight: 400; color: var(--ink); background: var(--panel); border: 1px solid var(--soft); border-radius: 6px; }

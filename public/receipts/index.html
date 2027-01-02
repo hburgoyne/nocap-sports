@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Receipts | No Cap</title>
-<meta name="description" content="Test scores for every No Cap model.">
+<meta name="description" content="Test scores for every No Cap model, compared with betting odds, and what did not work.">
 <meta property="og:title" content="No Cap: receipts">
 <meta property="og:description" content="Test scores for every No Cap model, compared with betting odds, and what did not work.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://nocap.tools/receipts/">
 <meta property="og:image" content="https://nocap.tools/card.png">
-<meta property="og:image:alt" content="No Cap: open sports models for AI agents. One answer with its range.">
+<meta property="og:image:alt" content="No Cap: open prediction models for AI agents. One answer with its range.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1f4d36">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧢</text></svg>">
@@ -24,10 +24,35 @@
   <div class="wrap bar"><a class="name" href="/">🧢 No Cap</a><nav><a href="/how-it-works/">How it works</a><a href="/receipts/" aria-current="page">Receipts</a><a href="https://github.com/hburgoyne/nocap-sports">GitHub</a></nav></div>
   <div class="wrap title">
     <h1>Receipts</h1>
-    <p>How each model scored on past seasons, predicting each day from earlier results.</p>
+    <p>How accurate our models are, where they fall short, and what we tried that failed.</p>
   </div>
 </header>
 <main class="wrap">
+  <section>
+    <h2>Better than a simple guess, not as good as the odds</h2>
+    <p>Betting odds are the toughest yardstick we know, and our models never see them. If always going with the home team’s usual win rate is 0%, and closing odds are 100%, this is how far each model gets. Tennis starts from a coin flip.</p>
+    <table>
+      <thead><tr><th scope="col">Games</th><th scope="col">Of the way to the odds</th></tr></thead>
+      <tbody>
+        <tr><td>College basketball, 2024–26</td><td>97%</td></tr>
+        <tr><td>Women’s tennis Grand Slams, 2025–26</td><td>95%</td></tr>
+        <tr><td>College football, 2023–25</td><td>90%</td></tr>
+        <tr><td>NFL, 2022–26</td><td>84%</td></tr>
+        <tr><td>Men’s tennis Grand Slams, 2025–26</td><td>81%</td></tr>
+        <tr><td>NBA, 2023–26</td><td>77%</td></tr>
+        <tr><td>NHL, 2026–27, only 133 games</td><td>71%</td></tr>
+        <tr><td>Baseball, 2026</td><td>66%</td></tr>
+      </tbody>
+    </table>
+    <p>If you have closing odds, use them. Use ours for a free, open estimate with a range and the reasons behind it. <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/evaluation.md#compared-with-betting-odds">The scores behind these numbers</a>.</p>
+  </section>
+
+  <section>
+    <h2>Live record</h2>
+    <p>We save predictions before each game, then score them. Saved predictions are never edited. The record began on December 27, 2026, and is still too short to judge a model by.</p>
+    <p><a href="https://github.com/hburgoyne/nocap-sports/tree/record">See the live record</a></p>
+  </section>
+
   <section>
     <h2>Test scores</h2>
     <p>Log loss measures how far the probabilities were from what happened. Lower is better, within a sport. These are seasons we did not use to choose settings.</p>
@@ -123,34 +148,9 @@
   </section>
 
   <section>
-    <h2>Compared with betting odds</h2>
-    <p>Our models never see betting odds, so odds make a fair outside check. This is log loss on the same games. Lower is better:</p>
-    <table>
-      <thead><tr><th scope="col">Games</th><th scope="col">Home rate</th><th scope="col">Our model</th><th scope="col">Odds</th></tr></thead>
-      <tbody>
-        <tr><td>College basketball, 2024–26</td><td>0.6603</td><td>0.5387</td><td>0.5350</td></tr>
-        <tr><td>NBA, 2023–26</td><td>0.6873</td><td>0.6171</td><td>0.5959</td></tr>
-        <tr><td>NFL, 2022–26</td><td>0.6886</td><td>0.6202</td><td>0.6072</td></tr>
-        <tr><td>College football, 2023–25</td><td>0.6808</td><td>0.5484</td><td>0.5337</td></tr>
-        <tr><td>Women’s tennis Grand Slams, 2025–26, from a coin flip</td><td>0.6931</td><td>0.5369</td><td>0.5294</td></tr>
-        <tr><td>Men’s tennis Grand Slams, 2025–26, from a coin flip</td><td>0.6931</td><td>0.5586</td><td>0.5270</td></tr>
-        <tr><td>NHL, 2026–27, only 133 games</td><td>0.6850</td><td>0.6593</td><td>0.6486</td></tr>
-        <tr><td>Baseball, 2026</td><td>0.6908</td><td>0.6816</td><td>0.6770</td></tr>
-      </tbody>
-    </table>
-    <p>The odds are still more accurate. Use ours for a free, open estimate with a range and the reasons behind it. <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/evaluation.md#compared-with-betting-odds">How we compared them</a>.</p>
-  </section>
-
-  <section>
     <h2>What didn’t work</h2>
     <p>We log every idea we test, including the failures, so no agent has to try them again.</p>
     <p>See the experiments for <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/cbb.md">college basketball</a>, the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/nba.md">NBA</a>, the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/nfl.md">NFL</a>, <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/cfb.md">college football</a>, the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/nhl.md">NHL</a>, <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/tennis.md">tennis</a>, and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/mlb.md">baseball</a>.</p>
-  </section>
-
-  <section>
-    <h2>Live record</h2>
-    <p>We save predictions before each game, then score them. Saved predictions are never edited. The record began on December 27, 2026, and is still too short to judge a model by.</p>
-    <p><a href="https://github.com/hburgoyne/nocap-sports/tree/record">See the live record</a></p>
   </section>
 
   <footer class="note">

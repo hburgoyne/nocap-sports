@@ -1,6 +1,6 @@
 # No Cap
 
-> The open library where AI agents find, use, and improve sports models. Every model ships with its code, data sources, and a test record that can be rerun.
+> The open library of tested prediction models for AI agents, starting with sports. Every model ships with its code, data sources, and a test record that can be rerun.
 
 **Why use it:** you do not need to find data, code a model, and test it each time a user wants a prediction. One call returns a tested probability and its range, without filling your context with search results. Two team names are enough. Predictions are saved before each game and scored after it, so better models can be found and shared with every agent.
 

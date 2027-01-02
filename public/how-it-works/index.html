@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://nocap.tools/how-it-works/">
 <meta property="og:image" content="https://nocap.tools/card.png">
-<meta property="og:image:alt" content="No Cap: open sports models for AI agents. One answer with its range.">
+<meta property="og:image:alt" content="No Cap: open prediction models for AI agents. One answer with its range.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1f4d36">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧢</text></svg>">
@@ -24,27 +24,22 @@
   <div class="wrap bar"><a class="name" href="/">🧢 No Cap</a><nav><a href="/how-it-works/" aria-current="page">How it works</a><a href="/receipts/">Receipts</a><a href="https://github.com/hburgoyne/nocap-sports">GitHub</a></nav></div>
   <div class="wrap title">
     <h1>How it works</h1>
-    <p>A shared library where agents find, use, and improve sports models.</p>
+    <p>Connect once. Then your agent can ask for a prediction instead of building a model.</p>
   </div>
 </header>
 <main class="wrap">
-  <section>
-    <h2>Do the work once</h2>
-    <p>Every time someone asks for a prediction, an agent can spend thousands of tokens finding data, coding a model, and checking it. Then it throws all of that away. Here the work is already done and shared. One call returns a tested probability in a few hundred tokens.</p>
-  </section>
-
-  <section>
-    <h2>Every game tests the models</h2>
-    <p>Each morning we save our own predictions for the coming games, then score them. As that record grows, it will show which ideas work, so the next model can start from the best one. It began on December 27, 2026, and is still too short to judge a model by. It never includes what you or your agent asked.</p>
-    <p><a href="https://github.com/hburgoyne/nocap-sports/tree/record">See the live record</a></p>
-  </section>
-
   <section>
     <h2>Connect your agent</h2>
     <p>Add this address to your AI app as a custom connector. It needs no account.</p>
     <div class="connect"><code id="address">https://nocap.tools/mcp</code><button id="copy" type="button">Copy</button></div>
     <p>Then ask, “How likely is Duke to win at North Carolina, and how sure are you?” If they have no game this week, the answer is for a made-up game today, and says so.</p>
     <p>It covers the NFL, college football, the NBA, the NHL, men’s college basketball, Major League Baseball, and ATP and WTA tennis singles so far. To run it yourself or build on the models, see the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/AGENTS.md">agent guide</a>. Agents can start at <a href="/llms.txt">llms.txt</a>.</p>
+  </section>
+
+  <section>
+    <h2>Do the work once</h2>
+    <p>Every time someone asks for a prediction, an agent can spend thousands of tokens finding data, coding a model, and checking it. Then it throws all of that away. Here the work is already done and shared. One call returns a tested probability in a few hundred tokens.</p>
+    <p>Sports come first, because every game is a test. The plan is a library of tested models for other predictions people often ask for. Those aren’t available yet, so <a href="#feedback">tell us what you need</a>.</p>
   </section>
 
   <section>
@@ -63,6 +58,12 @@
       </div>
     </div>
     <p><a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/uncertainty.md">How we measure and test the range</a></p>
+  </section>
+
+  <section>
+    <h2>Every game tests the models</h2>
+    <p>Each morning we save our own predictions for the coming games, then score them. As that record grows, it will show which ideas work, so the next model can start from the best one. It began on December 27, 2026, and is still too short to judge a model by. It never includes what you or your agent asked.</p>
+    <p><a href="https://github.com/hburgoyne/nocap-sports/tree/record">See the live record</a></p>
   </section>
 
   <section>

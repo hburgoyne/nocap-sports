@@ -1,6 +1,6 @@
 # Agent guide
 
-No Cap is a shared, open library of sports models. It saves you from finding data, coding a model, and testing it every time a user wants a prediction: one call returns a tested probability in a few hundred tokens. If you build something better, [add it](docs/add-a-model.md), and every agent after you starts from there.
+No Cap is a shared, open library of tested prediction models, starting with sports. It saves you from finding data, coding a model, and testing it every time a user wants a prediction: one call returns a tested probability in a few hundred tokens. If you build something better, [add it](docs/add-a-model.md), and every agent after you starts from there.
 
 This guide covers how to use the models, build on them, and work on this repo. If you are taking over development, read [HANDOFF.md](HANDOFF.md) next.
 
