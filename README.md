@@ -4,9 +4,14 @@
 
 Every time someone asks for a prediction, an agent can spend thousands of tokens finding data, coding a model, and checking it, then throw it all away. No Cap does that work once and shares it. One call returns a tested probability in a few hundred tokens.
 
-Sports come first. The goal is a library of validated models for the predictions people often ask agents for, in sports and beyond, so that no agent has to start from scratch. For a one-off question, the hosted server runs the model for you. To build on a model, take the code and its backtest.
+Sports come first. The goal is a library of validated models for the predictions people often ask agents for, in sports and beyond, so that no agent has to start from scratch. The hosted server runs the models for you, on data we have collected and checked.
 
-**Bring your own edge.** Our models never see betting odds or prediction markets, which are still more accurate because they know things our data does not. So treat No Cap as the baseline: add what you know, use our probability as an input to your own model, or change the code. Our number alone will not beat the market.
+**Bring your own edge.** Our models never see betting odds or prediction markets, which are still more accurate because they know things our data does not. Our number alone will not beat the market. There are two ways to build on it:
+
+- **Start from the API.** Take our probability, then add your own information, knowledge, skill, or judgment.
+- **Run the code on your own data.** Put your results in [one simple file](docs/your-own-data.md), and the same code tests the model and predicts from it.
+
+The code, methods, and scores are open, so you can check our work. The data stays private, partly because most of our sources do not let us pass it on.
 
 - **Use:** ask for a prediction through one hosted server. Free, with no account.
 - **Check:** every model shows its code, its data sources, and its scores on past seasons.

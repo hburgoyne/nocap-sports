@@ -47,6 +47,7 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 | `.github/workflows/keep-database.yml` | Calls the database twice a week, because free Supabase projects pause when quiet |
 | `api/index.py`, `vercel.json` | Serve those tools at `/mcp` |
 | `server.json` | The listing in the public MCP registry |
+| `scripts/own_data.py` | Runs our models on someone else's CSV file of games |
 | `scripts/archive.py` | Keeps a private copy of every file the models have read, and brings any day's copy back |
 | `.github/workflows/archive.yml` | Run by hand: archives what the daily job does not download, then restores everything as a check |
 | `.github/workflows/backup.yml`, `scripts/backup.py` | Four times a day, copies the archive, the database, the code, the record, and the ratings to AWS. [Backups](docs/backups.md) |
@@ -74,7 +75,7 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 - **`public/card.png` is the preview shown when someone shares a link.** Redo it if the headline or the leagues change.
 - **The page's look:** forest green (`#1f4d36`), one typeface (Archivo, hosted in `public/fonts`), mowed-grass stripes, and the probability range as the only graphic. The homepage chart shows real upcoming games. Each morning the college job picks them (`nocap/cbb/chart.py`) and saves `homepage.json` on the `ratings` branch, which the page loads. The page keeps a backup copy, refreshed with `scripts/homepage_chart.py --embed`. Soonest games get first pick of the curve, bold lines are the games the live record scores next, and hypothetical matchups only fill gaps. Hayden asked for green, minimal, and agent-focused.
 - **The headline says prediction models, and the next line says sports first.** That matches the registry listing and leaves room for other kinds of predictions. Say "tested", not "validated", while the odds still beat every model.
-- **The pitch is "bring your own edge".** Hayden's framing, 2027-01-02: No Cap is the independent baseline, and the user adds the data or idea that might beat the market. Never say or hint that our number alone has an edge, or that we match the odds.
+- **The pitch is "bring your own edge".** Hayden's framing, 2027-01-02: No Cap is the independent baseline, and the user adds the data or idea that might beat the market. There are two ways to build: start from the API, or run the open code on your own data ([guide](docs/your-own-data.md)). Our data, checking, and testing are the product, so never link to data files or offer them for download. Never say or hint that our number alone has an edge, or that we match the odds.
 - **Receipts leads with how close we get to betting odds,** in percent, because few visitors know log loss. Those percentages come from the table in `docs/evaluation.md`.
 - **The homepage answers only "what is this?"** Explanations go on `/how-it-works/`, scores and data credits on `/receipts/`, and everything longer in this repo. Keep it to one screen on a desktop.
 - **The public address is `nocap.tools`,** and `www` redirects to it. Keep `nocap-sports.vercel.app` working, because agents connected before the change still use it.

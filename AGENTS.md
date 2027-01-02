@@ -118,6 +118,8 @@ When you answer a user:
 
 ## Build on a model
 
+**To use your user's own data,** put it in one CSV file and run `scripts/own_data.py`. [docs/your-own-data.md](docs/your-own-data.md) has the columns and every step.
+
 **First, read what has been tried:** [college basketball](experiments/cbb.md), [NBA](experiments/nba.md), [NFL](experiments/nfl.md), [college football](experiments/cfb.md), [NHL](experiments/nhl.md), [tennis](experiments/tennis.md), and [baseball](experiments/mlb.md). Each log has the method, every idea, and its result, including the ones that failed. **Add yours when you finish, above all if it did not help.** That saves every agent after you the same work.
 
 - **Try one idea on a basketball or football model:** add a line to `ideas` in `experiments/run.py` and run it. It prints a finished row for the log.
