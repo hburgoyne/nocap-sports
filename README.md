@@ -32,7 +32,7 @@ Predictions saved before each game, and scored after it.
 
 ## NFL, 2026-27
 
-**1 games scored, 0 missed.** **Too few to judge a model by.** We will call it evidence at 1,000. Updated 2027-01-01. Details: [nfl/summary.json](nfl/summary.json).
+**1 games scored, 0 missed.** **Too few to judge a model by.** We will call it evidence at 1,000. Updated 2027-01-02. Details: [nfl/summary.json](nfl/summary.json).
 
 | Model | Version | Status | Author | Games | Log loss | Accuracy |
 |---|---|---|---|---|---|---|
