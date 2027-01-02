@@ -1,0 +1,19 @@
+name: Try the AWS checks
+on: { push: { branches: [claude/watch-try] } }
+permissions: { contents: read }
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: |
+          python3 - <<'END'
+          import textwrap
+          from pathlib import Path
+          space = {"__name__": "watch"}
+          exec(textwrap.dedent(Path("infra/watch.yml").read_text().split("ZipFile: |\n")[1].split("\n  MayStart:")[0]), space)
+          for check in space["CHECKS"]:
+              space["handler"]({"check": check}, None, wait=5)
+          END

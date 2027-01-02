@@ -1,0 +1,262 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: No Cap - checks the live server, Supabase, and the daily data from AWS, so that a silent GitHub cannot hide an outage. Needs the nocap-access and nocap-alerts stacks. See docs/monitoring.md.
+
+Resources:
+  Role:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: nocap-watch
+      PermissionsBoundary: !Sub "arn:aws:iam::${AWS::AccountId}:policy/nocap-boundary"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { Service: lambda.amazonaws.com }, Action: sts:AssumeRole }
+      Policies:
+        - PolicyName: write-logs
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - { Effect: Allow, Action: [logs:CreateLogStream, logs:PutLogEvents], Resource: !Sub "${Logs.Arn}" }
+
+  Logs:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties: { LogGroupName: /aws/lambda/nocap-watch, RetentionInDays: 90 }
+
+  # It holds no password or key. Everything it reads is public. tests/test_watch.py runs this code.
+  Function:
+    Type: AWS::Lambda::Function
+    DependsOn: Logs
+    Properties:
+      FunctionName: nocap-watch
+      Runtime: python3.13
+      Architectures: [arm64]
+      Handler: index.handler
+      Timeout: 300
+      MemorySize: 256
+      Role: !GetAtt Role.Arn
+      Code:
+        ZipFile: |
+          import csv
+          import io
+          import json
+          import tarfile
+          import time
+          import urllib.error
+          import urllib.request
+          from datetime import datetime, timedelta, timezone
+
+          SERVER = "https://nocap.tools/mcp"
+          SUPABASE = "https://gtcbcknepnygahribffn.supabase.co"
+          KEY = "sb_publishable_tsUaiS9kmfvZsscS8T8o4w_ZTUMPMnm"  # public, as in nocap/feedback.py
+          BRANCH = "https://codeload.github.com/hburgoyne/nocap-sports/tar.gz/refs/heads/"
+          HEALTH = "https://api.github.com/repos/hburgoyne/nocap-sports/actions/workflows/health.yml/runs?branch=main&status=success&per_page=1"
+          # These match scripts/health.py, scripts/pregame.py, and nocap/engine.
+          PLAYING = {"atp": {*range(1, 11)}, "wta": {*range(1, 11)}, "cbb": {11, 12, 1, 2, 3}, "cfb": {9, 10, 11, 12}, "mlb": {5, 6, 7, 8, 9},
+                     "nba": {11, 12, 1, 2, 3, 4, 5}, "nfl": {10, 11, 12, 1}, "nhl": {11, 12, 1, 2, 3, 4, 5}}
+          LEAD, LAST, STALE = timedelta(minutes=15), timedelta(minutes=33), timedelta(hours=40)
+
+
+          def ask(url, body=None, **headers):
+              """(status, content). An error status is an answer too."""
+              request = urllib.request.Request(url, data=None if body is None else json.dumps(body).encode(),
+                                               headers={"User-Agent": "nocap-watch", "Content-Type": "application/json", **headers})
+              try:
+                  with urllib.request.urlopen(request, timeout=30) as response:
+                      return response.status, response.read()
+              except urllib.error.HTTPError as error:
+                  return error.code, error.read()
+
+
+          def branch(name):
+              """{path: content} of every file on a branch of our repository."""
+              status, content = ask(BRANCH + name)
+              if status != 200:
+                  raise OSError(f"GitHub answered {status} for the branch {name}")
+              with tarfile.open(fileobj=io.BytesIO(content)) as files:
+                  return {file.name.split("/", 1)[1]: files.extractfile(file).read().decode() for file in files if file.isfile()}
+
+
+          def when(text):
+              return datetime.fromisoformat(text)
+
+
+          def server(now):
+              """The live server lists its tools. This does not count as use."""
+              status, content = ask(SERVER, {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}, Accept="application/json, text/event-stream")
+              return [] if status == 200 and json.loads(content)["result"]["tools"] else [f"the server answered {status}"]
+
+
+          def supabase(now):
+              """The database and the file storage answer. Both requests are refused, and neither saves anything."""
+              found = []
+              status, content = ask(SUPABASE + "/rest/v1/rpc/count_use", {"tool": "", "outcome": "ok"}, apikey=KEY)
+              if status != 204 and b'"23514"' not in content:  # the table's own rule against an empty name
+                  found.append(f"the database answered {status}")
+              status, content = ask(SUPABASE + "/storage/v1/object/inputs/none", apikey=KEY)
+              if b"not found" not in content.lower():
+                  found.append(f"the storage answered {status}")
+              return found
+
+
+          def pregame(now):
+              """NBA games that began in the last three hours were predicted again just before. Half or more missed is a fault."""
+              if now.month not in PLAYING["nba"]:
+                  return []
+              began, again = set(), set()
+              for game in json.loads(branch("ratings")["nba-ratings.json"])["upcoming"]:
+                  if game["time_set"] and timedelta(0) <= now - when(game["starts_at"]) < timedelta(hours=3):
+                      began.add((game["home"], game["away"]))
+              for path, content in branch("record").items():
+                  if path.startswith("nba/") and path.endswith(".csv"):
+                      for row in csv.DictReader(io.StringIO(content)):
+                          start, game = when(row["starts_at"]), (row["home"], row["away"])
+                          if timedelta(0) <= now - start < timedelta(hours=3):
+                              began.add(game)
+                              if LEAD <= start - when(row["saved_at"]) <= LAST:
+                                  again.add(game)
+              return [f"{len(began - again)} of {len(began)} NBA games were not predicted again"] if began and 2 * len(again) <= len(began) else []
+
+
+          def data(now):
+              """Each league in season has fresh ratings and a live record made from them, and the daily health check, which reads the archive, passed."""
+              ratings, record, found = branch("ratings"), branch("record"), []
+              for league, months in PLAYING.items():
+                  if now.month not in months:
+                      continue
+                  latest = json.loads(ratings.get(f"{league}-ratings.json", "{}"))
+                  if not latest or now - when(latest["updated_at"]) > STALE:
+                      found.append(f"{league}: no ratings from the last 40 hours")
+                      continue
+                  made = when(latest["updated_at"])
+                  if now - made < timedelta(hours=1):
+                      continue  # the rest may still be on its way
+                  summary = json.loads(record.get(f"{league}/summary.json", "{}"))
+                  if not summary or when(summary["updated_at"]) < made:
+                      found.append(f"{league}: the live record is older than the ratings")
+                  soon = [game for game in latest["upcoming"] if game.get("time_set", True) and timedelta(hours=3) < when(game["starts_at"]) - made < timedelta(hours=48)]
+                  saved = [path.split("/")[-1] for path in record if path.startswith(f"{league}/") and path.endswith(".csv")]
+                  if soon and max(saved, default="") < f"{made:%Y-%m-%dT%H%M%SZ}.csv":
+                      found.append(f"{league}: no new prediction, and {len(soon)} games are near")
+              status, content = ask(HEALTH)
+              runs = json.loads(content)["workflow_runs"] if status == 200 else []
+              if not runs or now - when(runs[0]["created_at"]) > timedelta(hours=36):
+                  found.append(f"no daily health check passed in 36 hours (GitHub answered {status})")
+              return found
+
+
+          CHECKS = {check.__name__: check for check in (server, supabase, pregame, data)}
+
+
+          def problems(check, now):
+              try:
+                  return CHECKS[check](now)
+              except Exception as error:
+                  return [f"{type(error).__name__}: {error}"]
+
+
+          def handler(event, context, wait=30):
+              check, now = event["check"], datetime.now(timezone.utc)
+              found = problems(check, now)
+              if found:
+                  time.sleep(wait)  # one bad moment is not an outage
+                  found = problems(check, now)
+              print(f"{check}: {'; '.join(found) or 'passed'}")
+              # CloudWatch turns a line in this form into a number. The alarms below count them.
+              print(json.dumps({"_aws": {"Timestamp": int(now.timestamp() * 1000), "CloudWatchMetrics": [
+                  {"Namespace": "NoCap", "Dimensions": [["Check"]], "Metrics": [{"Name": "Passed"}]}]}, "Check": check, "Passed": int(not found)}))
+              return found
+
+  MayStart:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Function
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+      SourceArn: !Sub "arn:aws:events:${AWS::Region}:${AWS::AccountId}:rule/nocap-watch-*"
+
+  Hourly:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: nocap-watch-hourly
+      ScheduleExpression: cron(11 * * * ? *)
+      Targets:
+        - { Id: server, Arn: !GetAtt Function.Arn, Input: '{"check":"server"}' }
+        - { Id: supabase, Arn: !GetAtt Function.Arn, Input: '{"check":"supabase"}' }
+        - { Id: data, Arn: !GetAtt Function.Arn, Input: '{"check":"data"}' }
+  HalfHourly: # so that a missed early game can still save the late ones
+    Type: AWS::Events::Rule
+    Properties:
+      Name: nocap-watch-half-hourly
+      ScheduleExpression: cron(13/30 * * * ? *)
+      Targets:
+        - { Id: pregame, Arn: !GetAtt Function.Arn, Input: '{"check":"pregame"}' }
+
+  # Each goes off when no check passed for two or three runs in a row, so it also notices
+  # when this function stops. One message when it starts, and one when it ends.
+  ServerDown:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: nocap-watch-server
+      AlarmDescription: nocap.tools has not answered for two hours. Look at its logs on Vercel, then at docs/monitoring.md.
+      AlarmActions: [!Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-critical"]
+      OKActions: [!Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-critical"]
+      Namespace: NoCap
+      MetricName: Passed
+      Dimensions: [{ Name: Check, Value: server }]
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 2
+      ComparisonOperator: LessThanThreshold
+      Threshold: 1
+      TreatMissingData: breaching
+  SupabaseDown:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: nocap-watch-supabase
+      AlarmDescription: Supabase has not answered for two hours. Signups, feedback, and the archive of inputs are lost meanwhile. Is the project paused? See docs/monitoring.md.
+      AlarmActions: [!Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-critical"]
+      OKActions: [!Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-critical"]
+      Namespace: NoCap
+      MetricName: Passed
+      Dimensions: [{ Name: Check, Value: supabase }]
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 2
+      ComparisonOperator: LessThanThreshold
+      Threshold: 1
+      TreatMissingData: breaching
+  PregameMissed:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: nocap-watch-pregame
+      AlarmDescription: Half or more of the NBA games that just began were not predicted again. Later games tonight can still be saved. Follow "If the timers stop" in docs/pregame.md.
+      AlarmActions: [!Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-critical"]
+      OKActions: [!Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-critical"]
+      Namespace: NoCap
+      MetricName: Passed
+      Dimensions: [{ Name: Check, Value: pregame }]
+      Statistic: Sum
+      Period: 1800
+      EvaluationPeriods: 2
+      ComparisonOperator: LessThanThreshold
+      Threshold: 1
+      TreatMissingData: breaching
+  DataOld:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: nocap-watch-data
+      AlarmDescription: Ratings, live predictions, or the daily health check are overdue. The log /aws/lambda/nocap-watch says which. See docs/monitoring.md.
+      AlarmActions: [!Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-warning"]
+      OKActions: [!Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-warning"]
+      Namespace: NoCap
+      MetricName: Passed
+      Dimensions: [{ Name: Check, Value: data }]
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 3
+      ComparisonOperator: LessThanThreshold
+      Threshold: 1
+      TreatMissingData: breaching
