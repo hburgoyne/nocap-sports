@@ -31,7 +31,7 @@ def publish(tour, folder, now):
     _, ratings = backtest.rate(matches, models.SETTINGS[tour])
     listed, known = data.read_schedule(tour, season), data.names(tour)
     starts = pd.to_datetime(listed["startDate"], utc=True)
-    ahead = listed[(listed["status"] == "scheduled") & (starts > now - timedelta(days=1))].assign(starts=starts).sort_values(["starts", "id"])
+    ahead = listed.assign(starts=starts)[(listed["status"] == "scheduled") & (starts > now - timedelta(days=1))].sort_values(["starts", "id"])
     # The source can take most of a day to add a result, so only older ones count as missing.
     checks = {"missing_results": schedule.missing_results(listed, now - timedelta(days=1)), "old_inputs": data.old_inputs(tour)}
     schedule.report(checks)

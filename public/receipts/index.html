@@ -86,6 +86,26 @@
         </table>
       </div>
       <div>
+        <h3>Men’s tennis, 2023–26</h3>
+        <table>
+          <thead><tr><th scope="col">Model</th><th scope="col">Log loss</th></tr></thead>
+          <tbody>
+            <tr class="best"><td>Player ratings by surface</td><td>0.6090</td></tr>
+            <tr><td>Coin flip (baseline)</td><td>0.6931</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
+        <h3>Women’s tennis, 2023–26</h3>
+        <table>
+          <thead><tr><th scope="col">Model</th><th scope="col">Log loss</th></tr></thead>
+          <tbody>
+            <tr class="best"><td>Player ratings by surface</td><td>0.6066</td></tr>
+            <tr><td>Coin flip (baseline)</td><td>0.6931</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div>
         <h3>Major League Baseball, 2015–26</h3>
         <table>
           <thead><tr><th scope="col">Model</th><th scope="col">Log loss</th></tr></thead>
@@ -98,7 +118,7 @@
         </table>
       </div>
     </div>
-    <p>See every season for <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/cbb-results.json">college basketball</a>, the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/nba-results.json">NBA</a>, the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/nfl-results.json">NFL</a>, <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/cfb-results.json">college football</a>, the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/nhl-results.json">NHL</a>, and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/mlb-results.json">baseball</a>, and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/evaluation.md">how we test</a>.</p>
+    <p>See every season for <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/cbb-results.json">college basketball</a>, the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/nba-results.json">NBA</a>, the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/nfl-results.json">NFL</a>, <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/cfb-results.json">college football</a>, the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/nhl-results.json">NHL</a>, <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/atp-results.json">men’s</a> and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/wta-results.json">women’s</a> tennis, and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/nocap/models/mlb-results.json">baseball</a>, and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/evaluation.md">how we test</a>.</p>
     <p><strong>Two kinds of hindsight could flatter these scores.</strong> The NFL and baseball tests used the quarterbacks and pitchers who actually started, and announced starters sometimes change. Past college basketball rosters partly reveal who stayed healthy and eligible.</p>
   </section>
 
@@ -112,6 +132,8 @@
         <tr><td>NBA, 2023–26</td><td>0.6873</td><td>0.6171</td><td>0.5959</td></tr>
         <tr><td>NFL, 2022–26</td><td>0.6886</td><td>0.6202</td><td>0.6072</td></tr>
         <tr><td>College football, 2023–25</td><td>0.6808</td><td>0.5484</td><td>0.5337</td></tr>
+        <tr><td>Women’s tennis Grand Slams, 2025–26, from a coin flip</td><td>0.6931</td><td>0.5369</td><td>0.5294</td></tr>
+        <tr><td>Men’s tennis Grand Slams, 2025–26, from a coin flip</td><td>0.6931</td><td>0.5586</td><td>0.5270</td></tr>
         <tr><td>NHL, 2026–27, only 133 games</td><td>0.6850</td><td>0.6593</td><td>0.6486</td></tr>
         <tr><td>Baseball, 2026</td><td>0.6908</td><td>0.6816</td><td>0.6770</td></tr>
       </tbody>
@@ -122,7 +144,7 @@
   <section>
     <h2>What didn’t work</h2>
     <p>We log every idea we test, including the failures, so no agent has to try them again.</p>
-    <p>See the experiments for <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/cbb.md">college basketball</a>, the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/nba.md">NBA</a>, the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/nfl.md">NFL</a>, <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/cfb.md">college football</a>, the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/nhl.md">NHL</a>, and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/mlb.md">baseball</a>.</p>
+    <p>See the experiments for <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/cbb.md">college basketball</a>, the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/nba.md">NBA</a>, the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/nfl.md">NFL</a>, <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/cfb.md">college football</a>, the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/nhl.md">NHL</a>, <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/tennis.md">tennis</a>, and <a href="https://github.com/hburgoyne/nocap-sports/blob/main/experiments/mlb.md">baseball</a>.</p>
   </section>
 
   <section>
@@ -132,7 +154,7 @@
   </section>
 
   <footer class="note">
-    <p>College basketball data provided by <a href="https://collegebasketballdata.com">CollegeBasketballData.com</a>. College football data provided by <a href="https://collegefootballdata.com">CollegeFootballData.com</a>. NBA, NHL, and in-season baseball results from <a href="https://www.balldontlie.io">BALLDONTLIE</a>. NFL data from <a href="https://github.com/nflverse/nflverse-data">nflverse</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. NBA and baseball odds from <a href="https://doi.org/10.17632/5mygfmbjsj.1">Edward Glush, Bet Better</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+    <p>College basketball data provided by <a href="https://collegebasketballdata.com">CollegeBasketballData.com</a>. College football data provided by <a href="https://collegefootballdata.com">CollegeFootballData.com</a>. NBA, NHL, and in-season baseball results from <a href="https://www.balldontlie.io">BALLDONTLIE</a>. NFL data from <a href="https://github.com/nflverse/nflverse-data">nflverse</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Tennis data from <a href="https://acesapi.com">AcesAPI</a>. NBA and baseball odds from <a href="https://doi.org/10.17632/5mygfmbjsj.1">Edward Glush, Bet Better</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
     <p>Baseball: The information used here was obtained free of charge from and is copyrighted by Retrosheet. Interested parties may contact Retrosheet at <a href="https://www.retrosheet.org">www.retrosheet.org</a>.</p>
     <p>Predictions are estimates for research and information, with no guarantee of accuracy.</p>
   </footer>

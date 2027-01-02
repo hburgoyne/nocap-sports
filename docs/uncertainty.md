@@ -8,7 +8,7 @@ Every outcome comes with a probability and a `range_80`:
 
 Read it as: "Our best estimate is 65%. Given how unsure we are about these teams, it is likely between 56% and 73%."
 
-**How far to trust "80%".** We build each range to hold the true probability about 80% of the time. Nobody ever sees the true probability of one game, but [two checks over many games](#how-we-check-the-ranges) say the basketball and football ranges are about right. The NHL's may be somewhat too wide. Treat every range as a guide.
+**How far to trust "80%".** We build each range to hold the true probability about 80% of the time. Nobody ever sees the true probability of one game, but [two checks over many games](#how-we-check-the-ranges) say the basketball, football, and tennis ranges are about right. The NHL's may be somewhat too wide. Treat every range as a guide.
 
 ## Two kinds of uncertainty
 
@@ -64,7 +64,7 @@ Win totals are a second check. We set a range for each team's remaining regular-
 
 ## How we check the ranges
 
-**One game cannot show how wrong we were,** because most of any miss is luck. But if we have a team wrong, its later games miss in the same direction. So we take a game's miss, multiply it by the misses in both teams' games over the next two weeks (four in football), and average over thousands of pairs. Every miss is judged by what we knew before the first game. Luck averages out, and what is left is our real error about teams. We compare that with the error the range claims:
+**One game cannot show how wrong we were,** because most of any miss is luck. But if we have a team wrong, its later games miss in the same direction. So we take a game's miss, multiply it by the misses in both teams' games over the next two weeks (four in football and tennis), and average over thousands of pairs. Every miss is judged by what we knew before the first game. Luck averages out, and what is left is our real error about teams. We compare that with the error the range claims:
 
 | League | Real error over claimed, practice seasons | Later seasons | Verdict |
 |---|---|---|---|
@@ -72,6 +72,8 @@ Win totals are a second check. We set a range for each team's remaining regular-
 | NBA | 1.17 (1.02 to 1.32) | 1.86 (1.38 to 2.34) | About right, perhaps too narrow lately |
 | NFL | 0.91 (0.72 to 1.09) | 0.78 (0.45 to 1.07) | About right |
 | College football | 1.07 (0.97 to 1.17) | 0.98 (0.81 to 1.27) | About right, after we widened it |
+| Men's tennis | 1.07 (0.96 to 1.17) | 1.06 (0.97 to 1.14) | About right |
+| Women's tennis | 1.04 (0.97 to 1.10) | 0.98 (0.81 to 1.12) | About right, after we widened it |
 | NHL | 0.56 (0.44 to 0.69) | 0.95 (0.68 to 1.18) | Too wide in older seasons, right in recent ones |
 
 These compare variances, so 1 is right, and 2 means the range should be about 1.4 times as wide. Brackets are 95% intervals. The same test on who won, not by how much, agrees within its wider margins. The seasons are in each league's `models.py`. `python scripts/ranges.py nfl` repeats it, and `tests/test_ranges.py` shows that it finds the right answer in an invented league.
@@ -127,6 +129,14 @@ Ratings are in goals. Near 50%, ranges reach about 8 points each way.
 These cover 404 win totals.
 
 **The range may be too wide.** In 2014-2022, the real error was about half of what it claims, in variance. In 2023-2026, it was about what it claims. Narrowing it would have made recent ranges too narrow, so we left it. It does not include doubt about goalies or injuries.
+
+## Tennis: ranges fit the players
+
+Each player has their own doubt, which grows with every day they do not play. So a range is narrow for two regulars who met on hard courts last month, and wide for a newcomer, someone back from a long break, or a surface a player has hardly seen. Near 50%, ranges reach about 16 points each way for the best-known men's matches and 21 for the least known. For the women it is 18 and 27.
+
+Tennis has no season totals to check, so its ranges rest on the test above. It does not include doubt about injuries, or about a surface you did not name.
+
+**Closing odds** fell inside our range in 95% of the men's Grand Slam matches we checked, and 98% of the women's.
 
 ## Baseball: ranges depend on the date
 

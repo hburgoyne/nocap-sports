@@ -6,7 +6,7 @@ Where the project stands and why, for whoever picks it up next. [AGENTS.md](AGEN
 
 ## Where things stand
 
-**Works today:** win probability for the NFL, college football, the NBA, the NHL, college basketball, and MLB, a tested range around every probability, ratings that update each morning in season, reproducible tests, an MCP server that runs hosted or locally, and a static website in `public/`.
+**Works today:** win probability for the NFL, college football, the NBA, the NHL, college basketball, MLB, and tennis singles, a tested range around every probability, ratings that update each morning in season, reproducible tests, an MCP server that runs hosted or locally, and a static website in `public/`.
 
 **Not built:** accounts.
 
@@ -29,6 +29,7 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 | `nocap/balldontlie.py` | Downloads NBA, NHL, and MLB scores |
 | `nocap/engine/` | What every league with daily ratings shares: ratings with their uncertainty, predictions, testing, and the live record |
 | `nocap/cbb/`, `nocap/cfb/`, `nocap/nba/`, `nocap/nfl/`, `nocap/nhl/` | One league each: `data.py` gets its games, `models.py` holds its settings and card text, `predictor.py` its team names |
+| `nocap/tennis/`, `scripts/tennis.py` | Tennis: its own player ratings, testing, and predictions. It shares the live record, archive, and daily job |
 | `nocap/stats.py`, `scoring.py`, `catalog.py` | Shared by every sport: probability math, test scores, and model files |
 | `.github/workflows/daily.yml` | Each morning in season, for each league: rebuilds the ratings, updates the `ratings` branch, and adds to the `record` branch |
 | `scripts/record.py` | Saves predictions before games and scores them after |
@@ -137,6 +138,19 @@ Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in
 - **Past seasons come from our archive, not a cache** (`fill_cfb` in `scripts/archive.py`). The source refuses long bursts of calls. The current season always comes fresh, and so does last season each August, in case our copy was saved before the final.
 - **There is no backup source.** If it fails, the job fails, and predictions warn after 40 hours.
 - **The daily job runs from August to January.** In 2026-27 the final is on January 25.
+
+### Tennis
+
+- **Two leagues, `atp` and `wta`, one package.** They share code in `nocap/tennis/` and a folder in the archive, and nothing else: separate ratings, settings, files, and record.
+- **It does not use the shared team engine.** Hundreds of players come and go, and each needs a level on every surface, so each player has a small block of uncertainty of their own. The published file holds those blocks, and the server does the math without pandas.
+- **Nobody is at home.** Code shared with other leagues still says `home` for the first player listed. Swapping players must swap the answer, so the model has no constant.
+- **The probability is for a completed match.** Retirements and walkovers are left out everywhere, and every reply says so.
+- **Each day's update asks for 20 days back and 9 ahead** (`refresh` in `nocap/tennis/data.py`), one call for each tour, and replaces what we had for those days. Files hold one month, so that the archive stays small. Past seasons come from the archive.
+- **SportsDataHQ and AcesAPI are one source with two doors.** If neither answers, our copy stands in, predictions say so, and the daily job fails at its end.
+- **The live record misses matches by design.** A next round is known only the evening before, and the job runs once a day, so some matches start before we can predict them. They count as missed.
+- **Draws list placeholders such as "TBD".** `read` drops them.
+- **The tour season opens in the last days of December,** under the next year's number (`current_season` in `nocap/catalog.py`).
+- **Most useful next:** Challenger and ITF results, which need another source. Then `layoff` and `head-to-head` in [the log](experiments/tennis.md).
 
 ### NBA
 

@@ -69,6 +69,16 @@ The method is the same as for college basketball, with these differences:
 - **These scores are without players or goalies,** so there is no hindsight about them.
 - **Neutral sites** are guessed from arenas that host three games or fewer in a season, using the whole schedule.
 
+## Tennis win probability
+
+The method is the same as for college basketball, with these differences:
+
+- **Each tour has its own model.** Settings were chosen on 2011-2022. The clean test is 2023-2026, scored once.
+- **The baseline is a coin flip,** because nobody is at home. Elo from wins is the more serious comparison, and the models beat it on the practice seasons ([log](../experiments/tennis.md#every-idea-against-the-current-model)).
+- **Only completed main-draw matches are scored.** Retirements, defaults, and walkovers, about 4% of matches, neither teach the ratings nor count in the test. So a probability means "if the match is completed".
+- **Results are held until the next day,** in universal time. A few matches are misdated, and we move those to the latest date that fits the draw.
+- **The live record wants a prediction an hour before the start,** not 15 minutes, because tennis starts move. A match with no known start never counts.
+
 ## Compared with betting odds
 
 No model uses odds. They are an outside yardstick, and a hard one: they reflect everything the public knows by the start of the game. Lower log loss is better, and each row uses the same games throughout.
@@ -79,6 +89,8 @@ No model uses odds. They are an outside yardstick, and a hard one: they reflect 
 | NFL, 2022-2026 (1,373) | 0.6886 | 0.6202 | 0.6072 | 0.013 (0.005 to 0.021) | 84% |
 | College football, 2023-2025 (2,342) | 0.6808 | 0.5484 | 0.5337 | 0.015 (0.007 to 0.023) | 90% |
 | NBA, 2023-2026 (4,670) | 0.6873 | 0.6171 | 0.5959 | 0.021 (0.015 to 0.027) | 77% |
+| Women's tennis, Grand Slams 2025-2026 (965) | 0.6931 | 0.5369 | 0.5294 | 0.007 (-0.001 to 0.015) | 95% |
+| Men's tennis, Grand Slams 2025-2026 (953) | 0.6931 | 0.5586 | 0.5270 | 0.032 (0.020 to 0.043) | 81% |
 | NHL, 2026-27 to date (133) | 0.6850 | 0.6593 | 0.6486 | 0.011 (-0.002 to 0.022) | 71% |
 | MLB, 2026 (1,884) | 0.6908 | 0.6816 | 0.6770 | 0.005 (0.001 to 0.009) | 66% |
 
@@ -86,14 +98,15 @@ No model uses odds. They are an outside yardstick, and a hard one: they reflect 
 - **Averaging with the odds did not help.** A plain average was worse than the odds in the NBA (by 0.006), and gave no clear gain anywhere. When the weights were fitted on earlier seasons, the blend beat raw odds in college by 0.0015. Correcting the odds alone, without our model, gave about half of that. What our model added, 0.0008 (0.0000 to 0.0018), is too close to zero to claim.
 - **Box scores would help baseball most.** With pitchers and teams updated from them every day, the same model scores 0.6790 on these games, which is 85% of the way. We have no free source of them that we may use. Daily final scores, which we do use, gained almost nothing in 2026, though they helped clearly over 2015-2026.
 - **The NHL row is a first look.** 133 games are too few to say how far behind the odds we are, and its interval includes no difference. They are a fifth of the season so far: the ones our only openly licensed source covers.
+- **Tennis is measured from a coin flip,** not a home rate, so its share is not comparable with the others. It covers only the last eight Grand Slams, where odds are sharpest and men play best of five.
 - **Seasons** are the ones we never used to choose settings. Baseball has only 2026, because that is what the source covers.
 - **College odds may be softer than the best market.** On 937 games from 2024-25 that a second source also covers, its odds scored 0.5215, against 0.5262 for these and 0.5250 for our model. The differences could be chance. About 10% of games, mostly mismatches, have no listed odds.
 
-Rerun it with `python scripts/odds.py nfl`, or `cbb`, `cfb`, `nba`, `nhl`, or `mlb`. It prints totals only. The bookmaker's margin is removed by scaling both prices to add up to 100%.
+Rerun it with `python scripts/odds.py nfl`, or `atp`, `cbb`, `cfb`, `nba`, `nhl`, `mlb`, or `wta`. It prints totals only. The bookmaker's margin is removed by scaling both prices to add up to 100%.
 
 ## Experiments
 
-Every idea goes in a log, whether or not it helped: [college basketball](../experiments/cbb.md), [NBA](../experiments/nba.md), [NFL](../experiments/nfl.md), [college football](../experiments/cfb.md), [NHL](../experiments/nhl.md), and [baseball](../experiments/mlb.md). A failed idea that nobody wrote down gets tried again.
+Every idea goes in a log, whether or not it helped: [college basketball](../experiments/cbb.md), [NBA](../experiments/nba.md), [NFL](../experiments/nfl.md), [college football](../experiments/cfb.md), [NHL](../experiments/nhl.md), [tennis](../experiments/tennis.md), and [baseball](../experiments/mlb.md). A failed idea that nobody wrote down gets tried again.
 
 ## Live record
 

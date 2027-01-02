@@ -50,6 +50,16 @@ We keep a private copy of every file our models have read ([why](../HANDOFF.md#t
 - **Limits:** the free plan has 500 credits a month, and a daily run costs seven: five for the games and two for injuries. Box scores are free. It refreshes each day around 10:00 UTC
 - **Derived files:** `nhl-ratings.json` on the `ratings` branch
 
+### AcesAPI and SportsDataHQ
+
+- **Contents:** ATP and WTA singles matches: schedules, set scores, and results, with the surface, round, and start time. Main draws since 2007, and qualifying since 2022. From the makers of Puck API and DunkAPI. SportsDataHQ is their one key for every sport, and serves the same tennis data. It also has opening and closing odds for Grand Slams since 2020, which only `scripts/odds.py` reads
+- **Terms:** commercial use, storage, model training, and publishing predictions are allowed. Passing the data on as a dataset, feed, or API is not. Data we stored may be used only internally once the account is closed, so keep an account open while the models are live ([terms](https://acesapi.com/terms), [usage rights](https://acesapi.com/docs/usage-rights), read 2027-01-02). SportsDataHQ's home page says the same about storing, training, and not reselling. Its full terms would not load for us, so read them before relying on it for more. Both are run by OWSH Unlimited LLC, which says it combines public websites, open datasets, and licensed providers, and is not a tour partner
+- **Used for:** the tennis models, seasons 2007-2027
+- **Where we get it:** SportsDataHQ first, with `SPORTSDATAHQ_API_KEY`, and AcesAPI with `ACES_API_KEY` if that does not answer. **They are one source,** so the second covers an outage of a site, not an error in the data
+- **Limits:** SportsDataHQ gives 1,000 free credits a month, and AcesAPI 500. A full history cost 536, and a daily update costs four, about 120 a month. Each Grand Slam's odds cost about 17 for each tour. It says results arrive each day around 10:00 UTC
+- **What it lacks:** Challenger and ITF events (it does have the WTA 125 ones), doubles, serve statistics, and a start time for most matches until the day before. Whether a listed time is exact or "not before" is not said. A few rounds, about 0.5%, are dated before the ones that led to them, which `nocap/tennis/data.py` corrects
+- **Derived files:** `nocap/models/atp-*` and `wta-*`, and `atp-ratings.json` and `wta-ratings.json` on the `ratings` branch, which also list the coming matches
+
 ### The Odds API
 
 - **Contents:** final scores from the last three days. It sells betting odds too, which we do not read
