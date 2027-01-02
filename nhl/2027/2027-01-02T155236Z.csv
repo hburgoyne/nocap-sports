@@ -1,0 +1,39 @@
+saved_at,game_id,starts_at,home,away,neutral_site,home_id,away_id,model,version,home_win_probability,low_80,high_80,results_through
+2027-01-02T15:52:36+00:00,3328703,2027-01-02T18:00:00.000Z,florida-panthers,montreal-canadiens,False,Florida Panthers,Montréal Canadiens,nhl-home-rate,0.1.0,0.53500,,,2027-01-01
+2027-01-02T15:52:36+00:00,3328703,2027-01-02T18:00:00.000Z,florida-panthers,montreal-canadiens,False,Florida Panthers,Montréal Canadiens,nhl-team-ratings,0.1.0,0.50389,0.42408,0.58350,2027-01-01
+2027-01-02T15:52:36+00:00,3328704,2027-01-02T20:30:00.000Z,detroit-red-wings,edmonton-oilers,False,Detroit Red Wings,Edmonton Oilers,nhl-home-rate,0.1.0,0.53500,,,2027-01-01
+2027-01-02T15:52:36+00:00,3328704,2027-01-02T20:30:00.000Z,detroit-red-wings,edmonton-oilers,False,Detroit Red Wings,Edmonton Oilers,nhl-team-ratings,0.1.0,0.44100,0.36276,0.52228,2027-01-01
+2027-01-02T15:52:36+00:00,3328705,2027-01-03T00:00:00.000Z,tampa-bay-lightning,buffalo-sabres,False,Tampa Bay Lightning,Buffalo Sabres,nhl-home-rate,0.1.0,0.53500,,,2027-01-01
+2027-01-02T15:52:36+00:00,3328705,2027-01-03T00:00:00.000Z,tampa-bay-lightning,buffalo-sabres,False,Tampa Bay Lightning,Buffalo Sabres,nhl-team-ratings,0.1.0,0.52952,0.44954,0.60802,2027-01-01
+2027-01-02T15:52:36+00:00,3328706,2027-01-03T00:00:00.000Z,washington-capitals,ottawa-senators,False,Washington Capitals,Ottawa Senators,nhl-home-rate,0.1.0,0.53500,,,2027-01-01
+2027-01-02T15:52:36+00:00,3328706,2027-01-03T00:00:00.000Z,washington-capitals,ottawa-senators,False,Washington Capitals,Ottawa Senators,nhl-team-ratings,0.1.0,0.53612,0.45402,0.61632,2027-01-01
+2027-01-02T15:52:36+00:00,3328707,2027-01-03T00:00:00.000Z,carolina-hurricanes,nashville-predators,False,Carolina Hurricanes,Nashville Predators,nhl-home-rate,0.1.0,0.53500,,,2027-01-01
+2027-01-02T15:52:36+00:00,3328707,2027-01-03T00:00:00.000Z,carolina-hurricanes,nashville-predators,False,Carolina Hurricanes,Nashville Predators,nhl-team-ratings,0.1.0,0.78020,0.71970,0.83071,2027-01-01
+2027-01-02T15:52:36+00:00,3328708,2027-01-03T00:00:00.000Z,columbus-blue-jackets,boston-bruins,False,Columbus Blue Jackets,Boston Bruins,nhl-home-rate,0.1.0,0.53500,,,2027-01-01
+2027-01-02T15:52:36+00:00,3328708,2027-01-03T00:00:00.000Z,columbus-blue-jackets,boston-bruins,False,Columbus Blue Jackets,Boston Bruins,nhl-team-ratings,0.1.0,0.56824,0.48718,0.64580,2027-01-01
+2027-01-02T15:52:36+00:00,3328709,2027-01-03T00:00:00.000Z,minnesota-wild,st-louis-blues,False,Minnesota Wild,St. Louis Blues,nhl-home-rate,0.1.0,0.53500,,,2027-01-01
+2027-01-02T15:52:36+00:00,3328709,2027-01-03T00:00:00.000Z,minnesota-wild,st-louis-blues,False,Minnesota Wild,St. Louis Blues,nhl-team-ratings,0.1.0,0.53834,0.45755,0.61716,2027-01-01
+2027-01-02T15:52:36+00:00,3328710,2027-01-03T00:00:00.000Z,winnipeg-jets,calgary-flames,False,Winnipeg Jets,Calgary Flames,nhl-home-rate,0.1.0,0.53500,,,2027-01-01
+2027-01-02T15:52:36+00:00,3328710,2027-01-03T00:00:00.000Z,winnipeg-jets,calgary-flames,False,Winnipeg Jets,Calgary Flames,nhl-team-ratings,0.1.0,0.59668,0.51645,0.67204,2027-01-01
+2027-01-02T15:52:36+00:00,3328711,2027-01-03T00:00:00.000Z,san-jose-sharks,toronto-maple-leafs,False,San Jose Sharks,Toronto Maple Leafs,nhl-home-rate,0.1.0,0.53500,,,2027-01-01
+2027-01-02T15:52:36+00:00,3328711,2027-01-03T00:00:00.000Z,san-jose-sharks,toronto-maple-leafs,False,San Jose Sharks,Toronto Maple Leafs,nhl-team-ratings,0.1.0,0.44873,0.37048,0.52960,2027-01-01
+2027-01-02T15:52:36+00:00,3328712,2027-01-03T01:00:00.000Z,dallas-stars,chicago-blackhawks,False,Dallas Stars,Chicago Blackhawks,nhl-home-rate,0.1.0,0.53500,,,2027-01-01
+2027-01-02T15:52:36+00:00,3328712,2027-01-03T01:00:00.000Z,dallas-stars,chicago-blackhawks,False,Dallas Stars,Chicago Blackhawks,nhl-team-ratings,0.1.0,0.75162,0.68505,0.80805,2027-01-01
+2027-01-02T15:52:36+00:00,3328713,2027-01-03T02:00:00.000Z,los-angeles-kings,new-jersey-devils,False,Los Angeles Kings,New Jersey Devils,nhl-home-rate,0.1.0,0.53500,,,2027-01-01
+2027-01-02T15:52:36+00:00,3328713,2027-01-03T02:00:00.000Z,los-angeles-kings,new-jersey-devils,False,Los Angeles Kings,New Jersey Devils,nhl-team-ratings,0.1.0,0.51304,0.43162,0.59377,2027-01-01
+2027-01-02T15:52:36+00:00,3328714,2027-01-03T03:00:00.000Z,utah-mammoth,vancouver-canucks,False,Utah Mammoth,Vancouver Canucks,nhl-home-rate,0.1.0,0.53500,,,2027-01-01
+2027-01-02T15:52:36+00:00,3328714,2027-01-03T03:00:00.000Z,utah-mammoth,vancouver-canucks,False,Utah Mammoth,Vancouver Canucks,nhl-team-ratings,0.1.0,0.71243,0.64206,0.77384,2027-01-01
+2027-01-02T15:52:36+00:00,3328715,2027-01-03T03:00:00.000Z,vegas-golden-knights,colorado-avalanche,False,Vegas Golden Knights,Colorado Avalanche,nhl-home-rate,0.1.0,0.53500,,,2027-01-01
+2027-01-02T15:52:36+00:00,3328715,2027-01-03T03:00:00.000Z,vegas-golden-knights,colorado-avalanche,False,Vegas Golden Knights,Colorado Avalanche,nhl-team-ratings,0.1.0,0.44824,0.37097,0.52809,2027-01-01
+2027-01-02T15:52:36+00:00,3328716,2027-01-03T03:00:00.000Z,seattle-kraken,new-york-islanders,False,Seattle Kraken,New York Islanders,nhl-home-rate,0.1.0,0.53500,,,2027-01-01
+2027-01-02T15:52:36+00:00,3328716,2027-01-03T03:00:00.000Z,seattle-kraken,new-york-islanders,False,Seattle Kraken,New York Islanders,nhl-team-ratings,0.1.0,0.47339,0.39196,0.55626,2027-01-01
+2027-01-02T15:52:36+00:00,3328717,2027-01-03T20:00:00.000Z,pittsburgh-penguins,edmonton-oilers,False,Pittsburgh Penguins,Edmonton Oilers,nhl-home-rate,0.1.0,0.53500,,,2027-01-01
+2027-01-02T15:52:36+00:00,3328717,2027-01-03T20:00:00.000Z,pittsburgh-penguins,edmonton-oilers,False,Pittsburgh Penguins,Edmonton Oilers,nhl-team-ratings,0.1.0,0.49164,0.41087,0.57285,2027-01-01
+2027-01-02T15:52:36+00:00,3328718,2027-01-03T23:00:00.000Z,new-york-rangers,columbus-blue-jackets,False,New York Rangers,Columbus Blue Jackets,nhl-home-rate,0.1.0,0.53500,,,2027-01-01
+2027-01-02T15:52:36+00:00,3328718,2027-01-03T23:00:00.000Z,new-york-rangers,columbus-blue-jackets,False,New York Rangers,Columbus Blue Jackets,nhl-team-ratings,0.1.0,0.58355,0.50285,0.66001,2027-01-01
+2027-01-02T15:52:36+00:00,3328719,2027-01-04T00:00:00.000Z,st-louis-blues,calgary-flames,False,St. Louis Blues,Calgary Flames,nhl-home-rate,0.1.0,0.53500,,,2027-01-01
+2027-01-02T15:52:36+00:00,3328719,2027-01-04T00:00:00.000Z,st-louis-blues,calgary-flames,False,St. Louis Blues,Calgary Flames,nhl-team-ratings,0.1.0,0.62171,0.54196,0.69537,2027-01-01
+2027-01-02T15:52:36+00:00,3328720,2027-01-04T01:00:00.000Z,anaheim-ducks,philadelphia-flyers,False,Anaheim Ducks,Philadelphia Flyers,nhl-home-rate,0.1.0,0.53500,,,2027-01-01
+2027-01-02T15:52:36+00:00,3328720,2027-01-04T01:00:00.000Z,anaheim-ducks,philadelphia-flyers,False,Anaheim Ducks,Philadelphia Flyers,nhl-team-ratings,0.1.0,0.53977,0.45906,0.61844,2027-01-01
+2027-01-02T15:52:36+00:00,3328721,2027-01-04T01:00:00.000Z,seattle-kraken,vancouver-canucks,False,Seattle Kraken,Vancouver Canucks,nhl-home-rate,0.1.0,0.53500,,,2027-01-01
+2027-01-02T15:52:36+00:00,3328721,2027-01-04T01:00:00.000Z,seattle-kraken,vancouver-canucks,False,Seattle Kraken,Vancouver Canucks,nhl-team-ratings,0.1.0,0.63306,0.55435,0.70526,2027-01-01
