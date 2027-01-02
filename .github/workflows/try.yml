@@ -1,12 +1,13 @@
-name: Are the backup secrets set
+name: What GitHub's signed note says
 on: { push: { branches: [claude/backup-try] } }
-permissions: {}
+permissions: { id-token: write }
 jobs:
   look:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for n in ROLE BUCKET; do eval v=\$$n; [ -n "$v" ] && echo "$n set" || echo "$n missing"; done
-          case "$ROLE" in arn:aws:iam::*:role/nocap-backup) echo "ROLE looks right";; *) echo "ROLE looks wrong";; esac
-          case "$BUCKET" in nocap-backups-*) echo "BUCKET looks right";; *) echo "BUCKET looks wrong";; esac
-        env: { ROLE: "${{ secrets.AWS_BACKUP_ROLE }}", BUCKET: "${{ secrets.AWS_BACKUP_BUCKET }}" }
+          curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | python3 -c "
+          import base64, json, sys
+          body = json.load(sys.stdin)['value'].split('.')[1]
+          claims = json.loads(base64.urlsafe_b64decode(body + '=' * (-len(body) % 4)))
+          print('CLAIM', claims['sub'], claims['aud'], claims['iss'])"
