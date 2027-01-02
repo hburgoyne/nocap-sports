@@ -2,10 +2,10 @@
   "league": "Men's college basketball",
   "season": 2027,
   "credit": "Data provided by CollegeBasketballData.com.",
-  "updated_at": "2027-01-02T00:10:24+00:00",
+  "updated_at": "2027-01-02T00:26:04+00:00",
   "first_saved_at": "2026-12-27T00:45:07+00:00",
   "main_measure": "log_loss",
-  "games_scored": 160,
+  "games_scored": 161,
   "games_missed": 0,
   "models": [
     {
@@ -13,24 +13,24 @@
       "version": "0.1.0",
       "status": "baseline",
       "author": "No Cap",
-      "games": 160,
-      "log_loss": 0.63245,
-      "brier": 0.22022,
-      "accuracy": 0.675
+      "games": 161,
+      "log_loss": 0.63497,
+      "brier": 0.22144,
+      "accuracy": 0.6708
     },
     {
       "model": "cbb-roster-ratings",
       "version": "0.1.0",
       "status": "primary",
       "author": "No Cap",
-      "games": 160,
-      "log_loss": 0.43768,
-      "brier": 0.14792,
-      "accuracy": 0.7812,
-      "baseline_log_loss": 0.63245,
+      "games": 161,
+      "log_loss": 0.44164,
+      "brier": 0.1497,
+      "accuracy": 0.7764,
+      "baseline_log_loss": 0.63497,
       "comparison": {
         "versus": "cbb-home-rate",
-        "log_loss_gain": 0.19477,
+        "log_loss_gain": 0.19333,
         "interval_95": null
       },
       "calibration": [
@@ -58,9 +58,9 @@
         {
           "from": 0.6,
           "to": 0.8,
-          "games": 43,
-          "predicted": 0.7122,
-          "actual": 0.6744
+          "games": 44,
+          "predicted": 0.7109,
+          "actual": 0.6591
         },
         {
           "from": 0.8,
@@ -76,14 +76,14 @@
       "version": "0.1.0",
       "status": "deprecated",
       "author": "No Cap",
-      "games": 160,
-      "log_loss": 0.44194,
-      "brier": 0.14875,
-      "accuracy": 0.7812,
-      "baseline_log_loss": 0.63245,
+      "games": 161,
+      "log_loss": 0.44561,
+      "brier": 0.1504,
+      "accuracy": 0.7764,
+      "baseline_log_loss": 0.63497,
       "comparison": {
         "versus": "cbb-home-rate",
-        "log_loss_gain": 0.19051,
+        "log_loss_gain": 0.18936,
         "interval_95": null
       },
       "calibration": [
@@ -111,9 +111,9 @@
         {
           "from": 0.6,
           "to": 0.8,
-          "games": 48,
-          "predicted": 0.7083,
-          "actual": 0.6875
+          "games": 49,
+          "predicted": 0.707,
+          "actual": 0.6735
         },
         {
           "from": 0.8,
