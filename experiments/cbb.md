@@ -135,7 +135,7 @@ These shaped the first model. They were judged by how well they predicted margin
 
 ## Ranges for clear favorites
 
-On invented leagues, ranges for favorites above 80% hold the true chance 69% of the time, not 80%. The cause is the curve: results follow the normal one, and we use the logistic one. On practice seasons the normal curve gained 0.31 (0.14 to 0.49) thousandths of log loss. Setting only the range by it held 79%. **Not adopted yet.** [All the checks](../docs/team-ranges.md).
+On invented leagues, ranges for favorites above 80% held the true chance 69% of the time, not 80%. The cause was the curve: results follow the normal one, and we used the logistic one. On practice seasons the normal curve gained 0.31 (0.14 to 0.49) thousandths of log loss. Setting only the range by it held 79%. **Adopted for the range.** The probability is unchanged. [All the checks](../docs/team-ranges.md).
 
 ## Not tried yet
 

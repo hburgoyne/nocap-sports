@@ -17,7 +17,6 @@ they are from ours, and how wrong they are about teams themselves. Prints totals
 """
 
 import argparse
-import math
 
 import numpy as np
 import pandas as pd
@@ -151,7 +150,7 @@ def curve(games, rated, seasons, noise, window):
     for season in seasons:
         past, now = (games["season"].between(season - window, season - 1)).to_numpy(), (games["season"] == season).to_numpy()
         y = games["home_win"].to_numpy()
-        p, q = expit(x[now] @ fit_logistic(x[past], y[past])), bell(x[now] @ fit_normal(x[past], y[past]))
+        p, q = expit(x[now] @ fit_logistic(x[past], y[past])), model.bell(x[now] @ fit_normal(x[past], y[past]))
         won = y[now] == 1
         rows.append(pd.DataFrame({"season": season, "p": np.maximum(p, 1 - p), "q": np.where(p > 0.5, q, 1 - q), "won": np.where(p > 0.5, won, ~won),
                                   "better": np.log(np.where(won, q, 1 - q)) - np.log(np.where(won, p, 1 - p))}))
@@ -167,15 +166,12 @@ def curve(games, rated, seasons, noise, window):
             print(f"    Favorite at {start:.0%} to {end:.0%}: {len(part):6,} games, won {part['won'].mean():.1%} (give or take {error:.1%}), logistic {part['p'].mean():.1%}, normal {part['q'].mean():.1%}")
 
 
-bell = np.vectorize(lambda z: 0.5 * math.erfc(-z / 2**0.5))
-
-
 def fit_normal(x, y):
     """Like fit_logistic, for the normal curve."""
-    weights = fit_logistic(x, y) / 1.68
+    weights = fit_logistic(x, y) / model.NORMAL
     for _ in range(8):  # Fisher scoring
         z = np.clip(x @ weights, -6, 6)
-        p, rise = bell(z), np.exp(-(z**2) / 2) / (2 * np.pi) ** 0.5
+        p, rise = model.bell(z), np.exp(-(z**2) / 2) / (2 * np.pi) ** 0.5
         weights = weights + np.linalg.solve((x.T * rise**2 / (p * (1 - p))) @ x, x.T @ (rise * (y - p) / (p * (1 - p))))
     return weights
 

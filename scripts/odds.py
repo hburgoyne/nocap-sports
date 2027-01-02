@@ -19,7 +19,7 @@ from league import parts
 from nocap.catalog import TENNIS, primary, slug
 from nocap.engine import backtest, model, schedule
 from nocap.scoring import compare, log_loss, score
-from nocap.stats import expit, fit_logistic, range80
+from nocap.stats import expit, fit_logistic
 
 
 def implied(price):
@@ -130,7 +130,8 @@ def by_ratings(league):
     slopes = results["season"].map({s: model.slope(w, settings.noise) for s, w in weights.items()})
     table["slope"] = slopes
     table["variance"] += getattr(about, "BOWL_DOUBT", 0) * table["postseason"]
-    table["low"], table["high"] = range80(results["p"], table["variance"] * slopes**2)
+    fitted = [results["season"].map({s: w[i] for s, w in weights.items()}) for i in (0, 1)]
+    table["low"], table["high"] = model.range_around(league, results["p"], fitted, results["at_home"], results["gap"], table["variance"], settings.noise)
     if league in STUDY_FILES:
         names = {t: x["name"] for s in everything for t, x in schedule.teams(data.read_schedule(s)).items()}
         table["closing"] = study(league, table.assign(
