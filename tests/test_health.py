@@ -12,6 +12,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
 import check_server  # noqa: E402
+import check_timer  # noqa: E402
 import health  # noqa: E402
 
 NOW = datetime(2027, 1, 10, 21, tzinfo=timezone.utc)
@@ -179,3 +180,15 @@ def test_a_nearly_full_archive(monkeypatch):
     assert health.archive_size()
     monkeypatch.setattr(health.archive, "saved", lambda folder: {})
     assert not health.archive_size()
+
+
+@pytest.mark.parametrize("found, bad", [
+    ([(70, "Server check", "success")], False),
+    ([(140, "Server check", "success")], True),
+    ([(5, "NBA pregame", "success"), (140, "Server check", "success")], True),  # the other timer does not count
+    ([(5, "Server check", "failure"), (65, "Server check", None), (140, "Server check", "success")], True),
+    ([], True),
+])
+def test_a_timer_that_stopped(found, bad):
+    runs = [{"created_at": f"{NOW - timedelta(minutes=ago):%Y-%m-%dT%H:%M:%SZ}", "display_title": title, "conclusion": end} for ago, title, end in found]
+    assert bool(check_timer.problem(runs, NOW)) == bad

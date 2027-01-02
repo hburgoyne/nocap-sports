@@ -1,5 +1,5 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: No Cap - starts the "NBA pregame" GitHub workflow every 15 minutes in the hours when games are played. Needs the nocap-access stack first. See docs/pregame.md.
+Description: No Cap - starts the "NBA pregame" GitHub workflow every 15 minutes in the hours when games are played, and each hour to check the live server. Needs the nocap-access stack first. See docs/pregame.md.
 
 Parameters:
   DestinationArn:
@@ -36,4 +36,18 @@ Resources:
           Arn: !Ref DestinationArn
           RoleArn: !GetAtt Role.Arn
           Input: '{"ref":"main"}'
+          RetryPolicy: { MaximumRetryAttempts: 3, MaximumEventAgeInSeconds: 300 }
+
+  # Each hour, a minute after the hour, clear of the runs above.
+  ServerCheck:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: nocap-server
+      ScheduleExpression: cron(1 * * * ? *)
+      State: ENABLED
+      Targets:
+        - Id: github
+          Arn: !Ref DestinationArn
+          RoleArn: !GetAtt Role.Arn
+          Input: '{"ref":"main","inputs":{"server_only":"true"}}'
           RetryPolicy: { MaximumRetryAttempts: 3, MaximumEventAgeInSeconds: 300 }

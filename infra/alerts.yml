@@ -1,0 +1,102 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: No Cap - tells us when AWS cannot start the GitHub workflows. Needs the nocap-pregame stack. See "If the timers stop" in docs/pregame.md.
+
+# Who is told is set on the topics by hand, because this file is public.
+Resources:
+  Critical: # a prediction we cannot make later is at stake
+    Type: AWS::SNS::Topic
+    Properties: { TopicName: nocap-critical, DisplayName: No Cap }
+  Warning:
+    Type: AWS::SNS::Topic
+    Properties: { TopicName: nocap-warning, DisplayName: No Cap }
+  CriticalPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref Critical]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: cloudwatch.amazonaws.com }
+            Action: sns:Publish
+            Resource: !Ref Critical
+            Condition:
+              StringEquals: { "aws:SourceAccount": !Ref AWS::AccountId }
+              ArnLike: { "aws:SourceArn": !Sub "arn:aws:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:nocap-*" }
+  WarningPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics: [!Ref Warning]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: cloudwatch.amazonaws.com }
+            Action: sns:Publish
+            Resource: !Ref Warning
+            Condition:
+              StringEquals: { "aws:SourceAccount": !Ref AWS::AccountId }
+              ArnLike: { "aws:SourceArn": !Sub "arn:aws:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:nocap-*" }
+
+  # AWS reports failures only when there are some, and nothing at all between runs. So these
+  # look only at minutes with a run, and keep their state in between: the hours with no games
+  # neither set one off nor end it. Each change of state sends one message.
+  PregameFailed:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: nocap-pregame-failed
+      AlarmDescription: GitHub refused to start the NBA pregame run. The morning predictions still count. Follow "If the timers stop" in docs/pregame.md.
+      AlarmActions: [!Ref Critical]
+      OKActions: [!Ref Critical]
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 1
+      EvaluationPeriods: 1
+      TreatMissingData: ignore
+      Metrics:
+        - { Id: failures, Expression: "IF(runs > 0, FILL(failed, 0))", Label: Failed starts }
+        - Id: runs
+          ReturnData: false
+          MetricStat: { Period: 300, Stat: Sum, Metric: { Namespace: AWS/Events, MetricName: Invocations, Dimensions: [{ Name: RuleName, Value: nocap-pregame }] } }
+        - Id: failed
+          ReturnData: false
+          MetricStat: { Period: 300, Stat: Sum, Metric: { Namespace: AWS/Events, MetricName: FailedInvocations, Dimensions: [{ Name: RuleName, Value: nocap-pregame }] } }
+
+  # Only a warning, because both timers use one token. If it expires at night, this one
+  # emails, and the one above follows when games are near.
+  ServerFailed:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: nocap-server-failed
+      AlarmDescription: GitHub refused to start the hourly server check. Follow "If the timers stop" in docs/pregame.md.
+      AlarmActions: [!Ref Warning]
+      OKActions: [!Ref Warning]
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      Threshold: 1
+      EvaluationPeriods: 1
+      TreatMissingData: ignore
+      Metrics:
+        - { Id: failures, Expression: "IF(runs > 0, FILL(failed, 0))", Label: Failed starts }
+        - Id: runs
+          ReturnData: false
+          MetricStat: { Period: 300, Stat: Sum, Metric: { Namespace: AWS/Events, MetricName: Invocations, Dimensions: [{ Name: RuleName, Value: nocap-server }] } }
+        - Id: failed
+          ReturnData: false
+          MetricStat: { Period: 300, Stat: Sum, Metric: { Namespace: AWS/Events, MetricName: FailedInvocations, Dimensions: [{ Name: RuleName, Value: nocap-server }] } }
+
+  # The timer runs every hour of the year, so here silence is a fault. Two hours, so that one late number is not.
+  ServerMissing:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: nocap-server-missing
+      AlarmDescription: AWS has not tried to start the hourly server check for two hours. Is the rule nocap-server still there and enabled?
+      AlarmActions: [!Ref Warning]
+      OKActions: [!Ref Warning]
+      Namespace: AWS/Events
+      MetricName: Invocations
+      Dimensions: [{ Name: RuleName, Value: nocap-server }]
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 2
+      ComparisonOperator: LessThanThreshold
+      Threshold: 1
+      TreatMissingData: breaching
