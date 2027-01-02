@@ -2,7 +2,7 @@
   "league": "NBA",
   "season": 2027,
   "credit": "NBA results from BALLDONTLIE.",
-  "updated_at": "2027-01-02T15:51:28+00:00",
+  "updated_at": "2027-01-02T20:12:26+00:00",
   "first_saved_at": "2026-12-28T16:21:59+00:00",
   "main_measure": "log_loss",
   "games_scored": 34,
