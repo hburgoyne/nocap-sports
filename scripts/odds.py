@@ -142,7 +142,7 @@ def by_ratings(league):
     return table, seasons
 
 
-ODDS_EVENTS = 4  # how many of the latest Grand Slams we compare on, for each tour. One costs about 15 credits
+ODDS_EVENTS = 8  # how many of the latest Grand Slams we compare on, for each tour. One costs about 15 credits
 
 
 def tennis(tour):
