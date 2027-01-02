@@ -1,6 +1,7 @@
 name: Health check
 
-# The other jobs report their own failures. This notices one that never ran.
+# The other jobs report their own failures. This notices one that never ran, or that
+# finished and left something out of the live record or the archive.
 on:
   schedule:
     - cron: "19 21 * * *"
@@ -27,3 +28,4 @@ jobs:
           python scripts/health.py ratings/ record/
         env:
           REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
