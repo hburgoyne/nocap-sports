@@ -1,0 +1,4 @@
+saved_at,game_id,starts_at,home,away,neutral_site,home_id,away_id,model,version,home_win_probability,low_80,high_80,results_through
+2027-01-02T01:09:05+00:00,21718411,2027-01-02T01:30:00.000Z,houston-rockets,dallas-mavericks,False,11,7,nba-home-rate,0.2.0,0.55544,,,2027-01-01
+2027-01-02T01:09:05+00:00,21718411,2027-01-02T01:30:00.000Z,houston-rockets,dallas-mavericks,False,11,7,nba-team-ratings,0.2.0,0.81891,0.72886,0.88382,2027-01-01
+2027-01-02T01:09:05+00:00,21718411,2027-01-02T01:30:00.000Z,houston-rockets,dallas-mavericks,False,11,7,nba-team-ratings,0.1.0,0.70542,0.58736,0.80113,2027-01-01
