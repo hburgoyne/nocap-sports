@@ -26,7 +26,6 @@ def download(tour, seasons):
             path.write_text(json.dumps(found))
 
 
-ROUNDS = {"Final": "the final"}
 SLAMS = ("Australian Open", "Roland Garros", "French Open", "Wimbledon", "US Open")
 SURFACE = {"carpet": "hard"}  # indoor carpet plays most like a hard court, and no tour event uses it now
 
@@ -50,7 +49,21 @@ def read(tour, season):
             "event": m["tournament"], "event_id": event, "round": m["round"], "main": m["draw"] == "main", "status": m["status"], "outcome": m["outcome"],
             "surface": SURFACE.get(m["surface"], m["surface"]), "a": players[0], "b": players[1], "a_name": m["player1"], "b_name": m["player2"],
             "a_sets": m["sets1"], "b_sets": m["sets2"], "a_games": m["games1"], "b_games": m["games2"],
+            "winner": None if m["winner_id"] is None else str(m["winner_id"]),
         })
     table = pd.DataFrame(rows)
     table["five"] = tour == "atp" and table["main"] & table["event"].isin(SLAMS)
     return table
+
+
+def load(tour, seasons):
+    """Completed matches in date order, with what the ratings learn from. Retirements, walkovers, and defaults are left out."""
+    import pandas as pd
+
+    table = pd.concat([read(tour, season) for season in seasons], ignore_index=True)
+    table = table[(table["status"] == "final") & (table["outcome"] == "completed") & (table["a_games"] + table["b_games"] > 0)].copy()
+    table["day"] = (pd.to_datetime(table["date"]) - pd.Timestamp("2000-01-01")).dt.days
+    table["share"] = 100 * (table["a_games"] - table["b_games"]) / (table["a_games"] + table["b_games"])
+    table["home_win"] = (table["a_sets"] > table["b_sets"]).astype(int)  # the name that the shared scoring code uses. Nobody is at home
+    table["surface"] = table["surface"].where(table["surface"].notna(), None)
+    return table.sort_values(["day", "id"], kind="stable").reset_index(drop=True)
