@@ -128,6 +128,14 @@ When you answer a user:
 - **Combine:** `combine([p1, p2])` in `nocap/mlb/models.py` averages probabilities on the log-odds scale.
 - **Judge fairly:** develop baseball on 2005-2014. The 2015-2026 scores are already public, so picking ideas by them is not a fair test.
 
+## What is public and what is private
+
+This holds for every sport and every kind of prediction we add:
+
+- **Public:** code, model settings, ratings, predictions, scores, and data from open sources, such as the NFL's.
+- **Private by default:** every live or paid input we gather, such as injury lists and lineups, and our history of them. They go to the private archive, or to the live server through [a private table](HANDOFF.md#the-nba-injury-list). Never put them on a public branch, in a job's log, or on the website. Ask Hayden before making an exception.
+- **Always shown:** the key inputs behind each prediction, such as who is out of its two teams, so that anyone can check it.
+
 ## Change this repo
 
 - Set up with `pip install -e ".[dev]"`.

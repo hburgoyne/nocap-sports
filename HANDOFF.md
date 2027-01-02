@@ -93,7 +93,7 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 
 ### The NBA injury list
 
-- **What we work out is public, and the live inputs we gather are not.** Hayden's rule, 2027-01-02. So ratings, predictions, and the live record stay open, and the injury list, which shared the public ratings file until then, does not.
+- **It is private because it is a live input.** [The rule for every kind of data](AGENTS.md#what-is-public-and-what-is-private) is Hayden's, from 2027-01-02. Until then this list shared the public ratings file. The coming week's schedules are still in it, by Hayden's choice.
 - **It is one row of `live_inputs` in Supabase.** `scripts/injury_list.py` saves it with the secret key. Each job works on a file, `injuries-current.json`, which the archive keeps too.
 - **The live server reads it with a key of its own,** `NOCAP_LIVE_KEY` on Vercel. That key can read this table one row at a time and do nothing else. The database keeps only its hash, in `private.live_key`. To change it, add the new hash, change Vercel, redeploy, and delete the old hash.
 - **Without the key or the list, predictions still work.** They say that they do not know who is out, and agents can pass `home_out` and `away_out`. So does anyone's own copy of this code.
