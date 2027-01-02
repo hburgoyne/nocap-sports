@@ -67,7 +67,7 @@ We searched one setting at a time on the practice seasons, about 90 values for t
 | `newcomer-average` | Newcomers start at 0 | -0.00 (-0.00 to +0.00) | +0.00 (-0.00 to +0.00) | Null |
 | `five-same` | Treat best of five like best of three | -1.69 (-2.32 to -1.07) | | **Kept the difference** |
 | `layoff` | No match for over 60 days | +0.46 (+0.09 to +0.83) | +0.22 (-0.09 to +0.55) | Small gain. Left out for now |
-| `layoff-and-meetings` | `layoff` and `head-to-head` together | +1.03 (+0.50 to +1.56) | +0.61 (+0.02 to +1.20) | **Best lead.** Not added yet |
+| `layoff-and-meetings` | `layoff` and `head-to-head` together | +1.03 (+0.50 to +1.56) | +0.61 (+0.02 to +1.20) | **Best lead.** [Being compared on live matches](../docs/tennis-challenger.md) |
 | `change-on-surfaces-slow` | Surface differences change as slowly as the men's | | -0.04 (-0.11 to +0.03) | Null |
 | `change-on-surfaces-fast` | As fast as the women's | -0.19 (-0.46 to +0.08) | | Null |
 | `tired` | Games played in the last three days | -0.01 (-0.19 to +0.16) | -0.03 (-0.13 to +0.06) | Null |
@@ -77,7 +77,7 @@ We searched one setting at a time on the practice seasons, about 90 values for t
 | `fit-3-seasons` | Fit the weights on 3 seasons, not 5 | +0.04 (-0.12 to +0.19) | +0.01 (-0.08 to +0.10) | Null |
 | `fit-10-seasons` | On 10 | -0.00 (-0.16 to +0.16) | -0.04 (-0.14 to +0.05) | Null |
 
-**Two ideas helped a little.** A long break and past meetings each gained about half a thousandth for the men, clearly above zero. Together they gain about as much as both apart, 1.03 and 0.61, in 10 of 12 seasons on each tour. With about 20 ideas tried on each tour, some would look good by luck, and 2023-2026 is used up, so we have not added them. The live record could compare them fairly.
+**Two ideas helped a little.** A long break and past meetings each gained about half a thousandth for the men, clearly above zero. Together they gain about as much as both apart, 1.03 and 0.61, in 10 of 12 seasons on each tour. With about 20 ideas tried on each tour, some would look good by luck, and 2023-2026 is used up, so we have not added them. A [private live comparison](../docs/tennis-challenger.md) now tests both together.
 
 **How fast surface differences change hardly matters.** The women's setting is about 30 times the men's, but each tour scores the same with the other's. The data cannot tell them apart, so do not read anything into the difference.
 
@@ -87,6 +87,20 @@ We searched one setting at a time on the practice seasons, about 90 values for t
 
 See [docs/tennis-ranges.md](../docs/tennis-ranges.md). In short, real error about players was 1.06 times what the ratings claim for the men on the practice seasons, and about 1.5 times for the women, in luck as well, so the women's are scaled by 1.5. A later check on invented tours showed that ranges were too narrow for another reason, a slope pulled down by our own errors, and fixed it. No probability changed.
 
+## The follow-up, and a live comparison
+
+On 2027-01-02 we looked closer at three weak spots of the ranges, and began a live test of the best lead. Nothing published changed.
+
+| Question | Found | Result |
+|---|---|---|
+| `breaks`: are we more wrong after a long break? | Players do a little worse than their rating in their first match back (men by 2.3 points, then 3.2 since 2023; women by 0.8, then 1.5). The extra doubt is small and unclear | A wider range is saved privately, not adopted |
+| Put the range around the gap itself, not around the probability | On the invented tours it held the truth 81% of the time for the men and 72% for the women, against 82% and 79% | **Worse.** Dropped, and not kept in the code |
+| `grass`: are ranges too wide on grass? | On margins yes (0.83 and 0.77 in practice), on wins not clearly | Left alone |
+| `tails`: are big surprises more common than we assume? | No. Real tails are thinner than in every invented tour | Left alone |
+| `power`: can live results confirm `layoff-and-meetings`? | Three seasons would show it about 45% of the time for the men and 25% for the women, if the gain is real | Saved privately each day, with [rules set beforehand](../docs/tennis-challenger.md) |
+
+Details: [docs/tennis-ranges.md](../docs/tennis-ranges.md). `python experiments/tennis.py atp breaks` reruns one, and so on.
+
 ## Against betting odds
 
 On the last eight Grand Slams, 2025 and 2026, closing odds scored 0.5270 for the men and we scored 0.5586 (953 matches). For the women it was 0.5294 and 0.5369 (965). From a coin flip to the odds, that is 81% and 95% of the way. Other events may differ: our source has odds for few of them.
@@ -94,6 +108,6 @@ On the last eight Grand Slams, 2025 and 2026, closing odds scored 0.5270 for the
 ## Ideas nobody has tried yet
 
 - Challenger and ITF results, which would help most in qualifying and early rounds. AcesAPI does not have them.
-- Wider ranges after a long break, and for men with 10 to 49 matches ([why](../docs/tennis-ranges.md)).
+- Wider ranges for men with 10 to 49 matches ([why](../docs/tennis-ranges.md)).
 - Serve and return statistics, or the speed of each court.
 - Learning from matches that ended in a retirement.

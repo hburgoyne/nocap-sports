@@ -68,6 +68,7 @@ def pairs(matches, settings, weights, seasons, ahead=AHEAD, later_seasons=None):
     Returns one row for each match, and one for each pair: the product of the two misses
     (top) and the square of what the ratings claim for it (bottom), both times the claim,
     on margins and on who won. A rematch is one pair, with both players' shares added.
+    `player` is the one they share, or None in a rematch.
     """
     seasons, later_seasons = set(seasons), set(later_seasons or seasons)
     ratings, firsts, found = Ratings(settings), [], []
@@ -97,7 +98,7 @@ def pairs(matches, settings, weights, seasons, ahead=AHEAD, later_seasons=None):
             if season not in seasons:
                 continue
             points, wins, push, gap, variance = miss(every[i], day)
-            claims, following = {}, set()
+            claims, shared, following = {}, {}, set()
             for player in (a, b):
                 _, spread = ratings.at(player, day)
                 pull = [row[0] + (row[k] if (k := _place(surface)) else 0) for row in spread]
@@ -112,6 +113,7 @@ def pairs(matches, settings, weights, seasons, ahead=AHEAD, later_seasons=None):
                         continue
                     k = _place(later[3])
                     sign = 1 if (a == player) == (later[1] == player) else -1
+                    shared[j] = None if j in claims else player
                     claims[j] = claims.get(j, 0) + sign * (pull[0] + (pull[k] if k else 0))
                     if is_next:
                         following.add(j)
@@ -120,14 +122,14 @@ def pairs(matches, settings, weights, seasons, ahead=AHEAD, later_seasons=None):
                 later_points, later_wins, later_push, _, _ = miss(every[j], day)
                 in_wins = claimed * push * later_push
                 found.append((i, j, season, every[j][6], every[j][0] - day, j in following,
-                              points * later_points * claimed, claimed**2, wins * later_wins * in_wins, in_wins**2))
+                              points * later_points * claimed, claimed**2, wins * later_wins * in_wins, in_wins**2, shared[j]))
             firsts.append((i, season, gap, variance, points**2))
         for _, a, b, surface, points, five, *_ in every[start:end]:
             ratings.update(a, b, day, surface, points, five)
         start = end
     return (
         pd.DataFrame(firsts, columns=["match", "season", "gap", "variance", "miss2"]).set_index("match"),
-        pd.DataFrame(found, columns=["match", "later", "season", "later_season", "days", "next", "top", "bottom", "win_top", "win_bottom"]),
+        pd.DataFrame(found, columns=["match", "later", "season", "later_season", "days", "next", "top", "bottom", "win_top", "win_bottom", "player"]),
     )
 
 
