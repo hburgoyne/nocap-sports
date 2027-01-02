@@ -51,10 +51,9 @@ def steepness(five, settings, variance=0.0):
     return STEEP / (settings.noise * (1 - five * (1 - settings.five)) + variance) ** 0.5
 
 
-def matchup(a, b, day, surface, five, ratings):
-    """Player a's chance of winning, its 80% range, and the points behind them, for two player ids."""
-    tour = ratings["league"]
-    settings, weights = SETTINGS[tour], load(MODELS_DIR / model(tour) / "weights.json")
+def rating_gap(a, b, day, surface, ratings):
+    """How many points better player a is than b, the variance of our error about that, and each player's level, for two player ids."""
+    settings = SETTINGS[ratings["league"]]
     players = {player["id"]: player for player in ratings["players"] if player["id"] in (a, b)}
     state = Ratings(settings)
     for player, about in players.items():
@@ -62,11 +61,18 @@ def matchup(a, b, day, surface, five, ratings):
             continue  # a newcomer
         state.load(player, about["levels"], about["covariance"], (date.fromisoformat(about["last_match"]) - DAY_ONE).days)
     today = max((day - DAY_ONE).days, *(state.seen.get(player, 0) for player in (a, b)))
-    gap, variance = state.compare(a, b, today, surface)
-    p, spread = chance(gap, variance, five, settings, weights)
+    return *state.compare(a, b, today, surface), {player: state.on(player, today, surface) for player in (a, b)}
+
+
+def matchup(a, b, day, surface, five, ratings):
+    """Player a's chance of winning, its 80% range, and the points behind them, for two player ids."""
+    tour = ratings["league"]
+    weights = load(MODELS_DIR / model(tour) / "weights.json")
+    gap, variance, levels = rating_gap(a, b, day, surface, ratings)
+    p, spread = chance(gap, variance, five, SETTINGS[tour], weights)
     return float(p), spread, {
         "rating_gap": round(gap, 1),
-        "ratings": {player: round(state.on(player, today, surface), 1) for player in (a, b)},
+        "ratings": {player: round(level, 1) for player, level in levels.items()},
         "typical_rating_error": round((variance * weights["wider"]) ** 0.5, 1),
     }
 

@@ -3,8 +3,9 @@
     python experiments/tennis.py atp              # every idea, or wta
     python experiments/tennis.py atp surface win  # ideas whose names start with these words
     python experiments/tennis.py atp starts       # what the source's start times look like, in every season
+    python experiments/tennis.py atp breaks       # or grass, tails, power, freeze: see tennis_followup.py
 
-Needs a data key (see nocap/acesapi.py) or our private archive. It never loads a later season.
+Needs a data key (see nocap/acesapi.py) or our private archive. Ideas never load a later season.
 """
 
 import sys
@@ -15,8 +16,11 @@ from dataclasses import replace
 import numpy as np
 import pandas as pd
 
+import tennis_followup
+
 from nocap.scoring import compare, log_loss
 from nocap.tennis import backtest, data, models
+from nocap.tennis.challenger import Memory
 
 LATE = range(2020, 2023)
 
@@ -40,7 +44,7 @@ def elo(m, surface_share=0.0):
 
 def history(m, every):
     """For each match and player: days since the last match, games played in the last three days, past meetings, and a recent retirement."""
-    last, games, met, hurt = {}, defaultdict(list), defaultdict(float), {}
+    memory, games, hurt = Memory(), defaultdict(list), {}
     stops = defaultdict(list)
     for day, a, b, outcome, won in every:
         stops[day].append((a if won == b else b) if outcome in ("retired", "walkover") else None)
@@ -51,17 +55,16 @@ def history(m, every):
             hurt |= {p: stop_days[at] for p in stops[stop_days[at]] if p}
             at += 1
         for a, b in zip(today["a"], today["b"]):
+            away, met = memory.features(a, b, day)
             rows.append({
-                "away": sum(s * (day - last.get(p, day) > 60) for p, s in ((a, 1), (b, -1))),
+                "away": away, "met": met,
                 "tired": sum(s * sum(g for d, g in games[p][-4:] if day - d <= 3) for p, s in ((a, 1), (b, -1))) / 30,
-                "met": met[a, b], "hurt": sum(s * (day - hurt.get(p, -999) <= 30) for p, s in ((a, 1), (b, -1))),
+                "hurt": sum(s * (day - hurt.get(p, -999) <= 30) for p, s in ((a, 1), (b, -1))),
             })
         for a, b, g, won in zip(today["a"], today["b"], today["a_games"] + today["b_games"], today["home_win"]):
             for p in (a, b):
-                last[p] = day
                 games[p].append((day, g))
-            met[a, b] += 2 * won - 1
-            met[b, a] -= 2 * won - 1
+            memory.learn(a, b, day, bool(won))
     return pd.DataFrame(rows, index=m.index)
 
 
@@ -69,8 +72,8 @@ def ideas(s):
     def setting(**change):
         return lambda m, h: (replace(s, **change), None)
 
-    def column(name, f=lambda v: v):
-        return lambda m, h: (s, f(h[name]).to_numpy()[:, None])
+    def column(name):
+        return lambda m, h: (s, h[name].to_numpy()[:, None])
 
     return {
         "elo-overall": ("Plain Elo from wins, no surfaces", lambda m, h: elo(m)),
@@ -86,9 +89,9 @@ def ideas(s):
         "five-same": ("Treat best-of-five like best-of-three", "no five"),
         "layoff": ("No match for over 60 days", column("away")),
         "tired": ("Games played in the last three days", column("tired")),
-        "head-to-head": ("Past meetings, beyond what the ratings learned", column("met", lambda v: np.sign(v) * np.log1p(v.abs()))),
+        "head-to-head": ("Past meetings, beyond what the ratings learned", column("met")),
         "hurt": ("Retired or withdrew in the last 30 days", column("hurt")),
-        "layoff-and-meetings": ("`layoff` and `head-to-head` together", lambda m, h: (s, np.column_stack([h["away"], np.sign(h["met"]) * np.log1p(h["met"].abs())]))),
+        "layoff-and-meetings": ("`layoff` and `head-to-head` together", lambda m, h: (s, h[["away", "met"]].to_numpy())),
         "change-on-surfaces-slow": ("Surface differences change at the slower tour's pace", setting(surface_drift=0.003)),
         "change-on-surfaces-fast": ("At the faster tour's", setting(surface_drift=0.1)),
         "favorites-curve": ("Let heavy favorites follow a different curve", "cube"),
@@ -144,6 +147,8 @@ def starts(tour):
 def main(tour, *wanted):
     if wanted == ("starts",):
         return starts(tour)
+    if len(wanted) == 1 and wanted[0] in tennis_followup.CHECKS:
+        return tennis_followup.CHECKS[wanted[0]](tour)
     m, _ = prepare(tour)
     names = [n for n in ideas(models.SETTINGS[tour]) if not wanted or n.startswith(wanted)]
     with ProcessPoolExecutor() as pool:

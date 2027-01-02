@@ -177,7 +177,7 @@ def read_schedule(tour, season):
         "neutralSite": True,
         "homeTeam": table["a"].map(known), "homeTeamId": table["a"], "homePoints": table["a_sets"],
         "awayTeam": table["b"].map(known), "awayTeamId": table["b"], "awayPoints": table["b_sets"],
-        **{column: table[column] for column in ("event", "round", "main", "surface", "five")},
+        **{column: table[column] for column in ("event", "event_id", "round", "main", "surface", "five")},
     })
 
 
