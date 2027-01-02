@@ -88,9 +88,9 @@ def save(folder, now):
     print(f"{folder}: saved {len(sizes)} of {len(paths)} files, {sum(sizes) / 1e6:.1f} MB. The archive holds {total / 1e6:.0f} MB.")
 
 
-def restore(folder, to, as_of):
-    """Bring back the last copy of each file saved by `as_of`, and check it against its hash."""
-    chosen = {name: found[-1] for name, copies in saved(folder).items() if (found := [c for c in copies if c[0] <= as_of])}
+def restore(folder, to, as_of, wanted=lambda name: True):
+    """Bring back the last copy of each wanted file saved by `as_of`, and check it against its hash."""
+    chosen = {name: found[-1] for name, copies in saved(folder).items() if wanted(name) and (found := [c for c in copies if c[0] <= as_of])}
 
     def one(item):
         name, (_, digest, _, full) = item

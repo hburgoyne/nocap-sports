@@ -56,8 +56,8 @@ jobs:
         env:
           REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
       # Whichever source answered. A run with no game about to start has none of these.
+      # Everything public is already out, so a failure here only tells us that a list was lost.
       - if: hashFiles('data/raw/nba/injuries-*.json', 'data/raw/nba/lineups-today.json') != ''
         run: python scripts/archive.py save nba
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-        continue-on-error: true
