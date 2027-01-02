@@ -2,7 +2,7 @@
   "league": "WTA tennis",
   "season": 2027,
   "credit": "Tennis data from AcesAPI.",
-  "updated_at": "2027-01-02T03:50:25+00:00",
+  "updated_at": "2027-01-02T15:54:58+00:00",
   "first_saved_at": "2027-01-02T03:50:25+00:00",
   "main_measure": "log_loss",
   "games_scored": 0,
@@ -15,7 +15,7 @@
   "predicted_and_not_scored": {
     "called_off_or_not_countable": 0,
     "no_longer_listed": 0,
-    "waiting": 5
+    "waiting": 8
   },
   "models": []
 }
