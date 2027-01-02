@@ -85,7 +85,7 @@ def pairs(matches, settings, weights, seasons, ahead=AHEAD, later_seasons=None):
         variance += 2 * settings.drift * (match[0] - day)
         w = weights[season][0] + weights[season][1] * five
         p = expit(w * gap / np.sqrt(settings.noise + variance))
-        return points - gap, won - p, p * (1 - p) * steepness(five, settings), gap, variance
+        return points - gap, won - p, p * (1 - p) * steepness(five, settings, variance), gap, variance
 
     start = 0
     while start < len(every):

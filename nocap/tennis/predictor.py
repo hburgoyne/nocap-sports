@@ -46,9 +46,9 @@ def chance(gap, variance, five, settings, weights):
     return p, range80(p, variance * steepness(five, settings) ** 2)
 
 
-def steepness(five, settings):
-    """How much one point of true gap moves the log-odds. In five sets, luck counts for less."""
-    return STEEP / (settings.noise * (1 - five * (1 - settings.five))) ** 0.5
+def steepness(five, settings, variance=0.0):
+    """How much one point of true gap moves the log-odds, on average over an error of this variance. In five sets, luck counts for less."""
+    return STEEP / (settings.noise * (1 - five * (1 - settings.five)) + variance) ** 0.5
 
 
 def matchup(a, b, day, surface, five, ratings):

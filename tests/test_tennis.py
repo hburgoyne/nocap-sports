@@ -297,7 +297,7 @@ def test_the_error_check_finds_the_right_answer():
         for a, b in zip(order[:200], order[200:]):
             k = int(rng.integers(3))
             gap = sum(skill[str(a)][i] - skill[str(b)][i] for i in (0, k + 1))
-            result = gap + rng.normal(0, 30)
+            result = gap + rng.logistic(0, 30 * 3**0.5 / np.pi)
             rows.append((day, str(a), str(b), ("hard", "clay", "grass")[k], result, int(result > 0), False, 2020))
     table = pd.DataFrame(rows, columns=["day", "a", "b", "surface", "share", "home_win", "five", "season"])
     _, found = backtest.pairs(table, settings, {2020: [1.7, 0]}, [2020])

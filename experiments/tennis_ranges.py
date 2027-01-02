@@ -84,7 +84,7 @@ def invent(settings, seed, more=1.0, breaks=False, shocks=False, rare=False, luc
                 spread = (settings.noise * (settings.five if slam else 1)) ** 0.5
                 result = gap + spread * draw(len(a))
                 for x, y, points, sure, real in zip(a, b, result, below(gap / spread), gap):
-                    rows.append((day, str(names[x]), str(names[y]), SURFACES[surface], points, int(points > 0), slam, season, True, event, sure, real))
+                    rows.append((day, str(names[x]), str(names[y]), SURFACES[surface], points, int(points > 0), slam and settings.five < 1, season, True, event, sure, real))
                 field, day = np.where(result > 0, a, b), day + 1
     return pd.DataFrame(rows, columns=["day", "a", "b", "surface", "share", "home_win", "five", "season", "main", "event_id", "truth", "real_gap"])
 
