@@ -131,3 +131,7 @@ Scaling four variances together (luck, daily drift, summer change, and new teams
 - **Returning players and transfers each summer.** This helped most in college basketball, and football changes more over the summer. The same source has returning production.
 - **The quarterback.** He was worth the most in the NFL.
 - **Games against smaller divisions.** We ignore them. They could say something about weak FBS teams in September.
+
+## Ranges for clear favorites
+
+On invented leagues, ranges for favorites above 80% hold the true chance 62% of the time, not 80%. The cause is the curve: results follow the normal one, and we use the logistic one. On practice seasons the normal curve gained 0.43 (0.07 to 0.78) thousandths of log loss. Setting only the range by it held 80%. **Not adopted yet.** [All the checks](../docs/team-ranges.md).

@@ -50,6 +50,7 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 | `scripts/league.py` | Tests a football or basketball league, and writes its daily ratings |
 | `scripts/odds.py` | Compares each league's model with betting odds |
 | `scripts/ranges.py` | Measures how wide each league's ranges should be |
+| `experiments/league_ranges.py`, `mlb_ranges.py` | Count how often ranges hold the truth, on invented leagues |
 | `experiments/` | The log of every idea tried for each sport, and `run.py`, which reruns the football and basketball ones |
 
 ## Decisions and why
@@ -205,6 +206,7 @@ Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in
 ### Betting odds
 
 - **Odds do not show how wide a range should be.** They share much of our error about teams, so most of them land inside a correct range. `scripts/ranges.py` measures the error itself, from games alone. Run it before changing any range, and choose on practice seasons. [How it works](docs/uncertainty.md#how-we-check-the-ranges).
+- **Ranges were also checked on invented leagues,** where the truth is known ([results](docs/team-ranges.md)). The fitted weight is fine here, unlike in tennis. College ranges are off for clear favorites, because college results follow the normal curve and we use the logistic one. The fix is tested and waits for a decision.
 - **The win total check was wrong until 2027-01-02.** It counted our doubt about each single game twice, so right ranges seemed to hold 85%, not 80%. That had led us to narrow college football's ranges by mistake. The NHL's were narrowed by the same check, but its seasons are long enough for the error to matter little.
 - **College football's bowl range is set by date** (`BOWL_DOUBT` in `nocap/cfb/models.py`), and changes no probability.
 - **Odds are a yardstick, never an input.** `scripts/odds.py` compares every league with them. Rerun it when a primary model changes, and update the table in `docs/evaluation.md` and on the Receipts page.

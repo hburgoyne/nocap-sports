@@ -133,6 +133,10 @@ These shaped the first model. They were judged by how well they predicted margin
 - **2013 rosters are nearly empty.** Leaving that season's rosters out changed nothing (-0.04).
 - **Player ratings from a few minutes are wild.** We cap net rating at 40 either way.
 
+## Ranges for clear favorites
+
+On invented leagues, ranges for favorites above 80% hold the true chance 69% of the time, not 80%. The cause is the curve: results follow the normal one, and we use the logistic one. On practice seasons the normal curve gained 0.31 (0.14 to 0.49) thousandths of log loss. Setting only the range by it held 79%. **Not adopted yet.** [All the checks](../docs/team-ranges.md).
+
 ## Not tried yet
 
 - **Box scores.** Rating teams by shooting, turnovers, and rebounds per possession, with lucky three-point shooting toned down. We think this has the most room.

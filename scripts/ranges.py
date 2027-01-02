@@ -17,6 +17,7 @@ they are from ours, and how wrong they are about teams themselves. Prints totals
 """
 
 import argparse
+import math
 
 import numpy as np
 import pandas as pd
@@ -27,7 +28,7 @@ import odds
 from nocap.catalog import TENNIS, primary
 from nocap.engine import backtest, model
 from nocap.engine.ratings import Ratings
-from nocap.stats import logit
+from nocap.stats import expit, fit_logistic, logit
 
 AHEAD = {"nfl": 28, "cfb": 28}  # days of later games to compare with. Football teams play once a week
 DEFAULT_AHEAD = 14
@@ -130,6 +131,55 @@ def postseason(table):
     print(f"  Postseason                         {counts[1].sum():6,} games  extra error squared {found:.2f} ({low:.2f} to {high:.2f})")
 
 
+def sensitivity(history, settings, seasons, ahead, weights):
+    """Whether the answer depends on how far ahead we look, or on any one season. Later games stay within the season."""
+    for days in (7, 14, 28, 56):
+        line(f"  Later games within {days} days", products(history, settings, seasons, days, weights))
+    rows = products(history, settings, seasons, ahead, weights)
+    for name, kind in (("margins", ""), ("wins", "win_")):
+        by = rows.groupby("season")[[f"{kind}top", f"{kind}bottom"]].sum()
+        each = [(by[f"{kind}top"].drop(s).sum() / by[f"{kind}bottom"].drop(s).sum()) for s in by.index] if len(by) > 1 else [float("nan")]
+        print(f"  Leaving out one season at a time, by {name}: {min(each):.2f} to {max(each):.2f}")
+
+
+def curve(games, rated, seasons, noise, window):
+    """Whether who wins follows the normal curve or the logistic one, which differ for clear favorites. Above 0, normal is better.
+
+    Ranges assume the logistic one. experiments/league_ranges.py shows what that does to them if luck is normal.
+    """
+    x, rows = model.features(games["at_home"], rated["gap"], rated["variance"], noise), []
+    for season in seasons:
+        past, now = (games["season"].between(season - window, season - 1)).to_numpy(), (games["season"] == season).to_numpy()
+        y = games["home_win"].to_numpy()
+        p, q = expit(x[now] @ fit_logistic(x[past], y[past])), bell(x[now] @ fit_normal(x[past], y[past]))
+        won = y[now] == 1
+        rows.append(pd.DataFrame({"season": season, "p": np.maximum(p, 1 - p), "q": np.where(p > 0.5, q, 1 - q), "won": np.where(p > 0.5, won, ~won),
+                                  "better": np.log(np.where(won, q, 1 - q)) - np.log(np.where(won, p, 1 - p))}))
+    table = pd.concat(rows)
+    by = table.groupby("season")["better"].agg(["sum", "count"]).to_numpy()
+    sums, counts = by[np.random.default_rng(0).integers(len(by), size=(2000, len(by)))].sum(axis=1).T
+    low, high = np.quantile(1000 * sums / counts, [0.025, 0.975])
+    print(f"  Normal curve against logistic, log loss in thousandths: {1000 * table['better'].mean():+.2f} ({low:+.2f} to {high:+.2f})")
+    for start, end in ((0.5, 0.8), (0.8, 0.9), (0.9, 0.95), (0.95, 1)):
+        part = table[table["p"].between(start, end, inclusive="left")]
+        if len(part) > 30:
+            error = (part["won"].mean() * (1 - part["won"].mean()) / len(part)) ** 0.5
+            print(f"    Favorite at {start:.0%} to {end:.0%}: {len(part):6,} games, won {part['won'].mean():.1%} (give or take {error:.1%}), logistic {part['p'].mean():.1%}, normal {part['q'].mean():.1%}")
+
+
+bell = np.vectorize(lambda z: 0.5 * math.erfc(-z / 2**0.5))
+
+
+def fit_normal(x, y):
+    """Like fit_logistic, for the normal curve."""
+    weights = fit_logistic(x, y) / 1.68
+    for _ in range(8):  # Fisher scoring
+        z = np.clip(x @ weights, -6, 6)
+        p, rise = bell(z), np.exp(-(z**2) / 2) / (2 * np.pi) ** 0.5
+        weights = weights + np.linalg.solve((x.T * rise**2 / (p * (1 - p))) @ x, x.T @ (rise * (y - p) / (p * (1 - p))))
+    return weights
+
+
 def main(league):
     if league in TENNIS:
         import tennis_ranges
@@ -147,6 +197,9 @@ def main(league):
         home = results["season"].map(lambda s: weights[s][0] / weights[s][1])
         miss = learn[results.index] - home * results["at_home"] - results["gap"]
         postseason(results.assign(miss2=miss**2))
+        sensitivity(history, settings, seasons, ahead, weights)
+        print(f"  Typical gap {results['gap'].std():.2f}, fitted weight {np.mean([weights[s][1] for s in seasons]):.2f}")
+        curve(games, rated, seasons, settings.noise, about.FIT_SEASONS)
 
     table, _ = odds.by_ratings(league)
     table = table[table["closing"].between(0.001, 0.999)]
