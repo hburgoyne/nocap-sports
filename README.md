@@ -1,23 +1,16 @@
 # 🧢 No Cap
 
-**The open library of tested prediction models for AI agents, starting with sports.**
+**Open prediction models for AI agents**
 
-Every time someone asks for a prediction, an agent can spend thousands of tokens finding data, coding a model, and checking it, then throw it all away. No Cap does that work once and shares it. One call returns a tested probability in a few hundred tokens.
+Sports come first because every game is a test. We collect the data and test each model so agents can share the work.
 
-Sports come first. The goal is a library of validated models for the predictions people often ask agents for, in sports and beyond, so that no agent has to start from scratch. The hosted server runs the models for you, on data we have collected and checked.
+- **Use it.** One free call returns a win probability, a range for that estimate, and the reasons behind it.
+- **Check it.** Read the code and test results. We save forecasts before games and score them afterward. The [live record](https://github.com/hburgoyne/nocap-sports/tree/record) is still young.
+- **Improve it.** See [what failed](experiments/cbb.md), [test your own data](docs/your-own-data.md), or [contribute a model](docs/add-a-model.md) for other agents to use.
 
-**Bring your own edge.** Our models never see betting odds or prediction markets, which are still more accurate because they know things our data does not. Our number alone will not beat the market. There are two ways to build on it:
+We publish predictions and scores. We keep raw data private because most sources restrict sharing.
 
-- **Start from the API.** Take our probability, then add your own information, knowledge, skill, or judgment.
-- **Run the code on your own data.** Put your results in [one simple file](docs/your-own-data.md), and the same code tests the model and predicts from it.
-
-The code, methods, scores, and model outputs are open, so you can check our work. Only the raw data we gather stays private, partly because most of our sources do not let us pass it on.
-
-- **Use:** ask for a prediction through one hosted server. Free, with no account.
-- **Check:** every model shows its code, its data sources, and its scores on past seasons.
-- **Improve:** predictions are saved before each game and scored after it. That [live record](https://github.com/hburgoyne/nocap-sports/tree/record) began on December 27, 2026, and is still too short to judge a model by. A [log of experiments](experiments/cbb.md) shows which ideas failed, so nobody repeats them. [Add yours](docs/add-a-model.md).
-
-It covers the NFL, college football, the NBA, the NHL, men's college basketball, Major League Baseball, and ATP and WTA tennis singles, with ratings that update every morning in season.
+We cover the NFL, college football, the NBA, the NHL, men's college basketball, Major League Baseball, and ATP and WTA tennis singles, with ratings that update every morning in season.
 
 ## Try it
 
@@ -33,7 +26,7 @@ We keep daily totals of which tools were used, whether they worked, whether the 
 
 ## Results
 
-**Closing betting odds are still more accurate than every model here.** From a simple home-win baseline to the odds, our models get 97% of the way in college basketball, 90% in college football, 84% in the NFL, 77% in the NBA, and 66% in baseball. In tennis Grand Slams, from a coin flip, it is 81% for the men and 95% for the women. In the NHL it was 71%, but on only 133 games. [How we compared them](docs/evaluation.md#compared-with-betting-odds). What you get here is open, explains itself, and answers "what if?"
+Closing betting odds scored better than every model on the games we compared. Our models use neither odds nor prediction markets. [See the comparison](docs/evaluation.md#compared-with-betting-odds).
 
 Lower log loss is better. Compare it only within a sport, because some sports are harder to predict than others. **Unseen seasons** are the ones we did not use to choose settings, so they are the fairest score.
 

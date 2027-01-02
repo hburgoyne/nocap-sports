@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How it works | No Cap</title>
-<meta name="description" content="Your AI agent asks who will win. No Cap sends back a tested probability, and how sure it is.">
+<meta name="description" content="See how your AI gets a forecast, what the range means, and how to test your own ideas.">
 <meta property="og:title" content="How No Cap works">
-<meta property="og:description" content="Your AI agent asks who will win. No Cap sends back a tested probability, and how sure it is.">
+<meta property="og:description" content="See how your AI gets a forecast, what the range means, and how to test your own ideas.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://nocap.tools/how-it-works/">
 <meta property="og:image" content="https://nocap.tools/card.png">
@@ -24,7 +24,7 @@
   <div class="wrap bar"><a class="name" href="/">🧢 No Cap</a><nav><a href="/how-it-works/" aria-current="page">How it works</a><a href="/receipts/">Receipts</a><a href="https://github.com/hburgoyne/nocap-sports">GitHub</a></nav></div>
   <div class="wrap title">
     <h1>How it works</h1>
-    <p>Your AI agent asks who will win. No Cap sends back a tested probability, so it doesn’t have to build a model first.</p>
+    <p>Your AI can use a model we’ve already tested on past games. One call gets the forecast and the reasons behind it.</p>
   </div>
 </header>
 <main class="wrap">
@@ -36,18 +36,18 @@
       <div class="range" style="--low:59.5;--p:74.5;--high:86.5" aria-hidden="true"><i></i><b></b></div>
       <p class="note">Duke is rated about 11 points better. Playing at North Carolina costs about 4 of them. This model doesn’t know about injuries, so check the news.</p>
     </div>
-    <p>75% is our best estimate, and the range shows how far off it could reasonably be. It’s narrower when two teams are easy to compare.</p>
+    <p>75% is our best estimate, and the range shows how far off it could reasonably be. Two evenly matched teams might each have a 50% chance. We’re more sure of that estimate when they’ve played many of the same opponents.</p>
     <p>You can ask who will win any upcoming game in the NFL, NBA, NHL, MLB, college football, or men’s college basketball, or any ATP or WTA singles match. The NFL and NBA models know who was out that morning.</p>
   </section>
 
   <section>
-    <h2>Why not have your agent build it?</h2>
-    <p>It can. But it would spend thousands of tokens finding data, writing a model, and testing it, then throw it all away. Ours are already tested on years of games and updated every morning in season. Your agent gets the answer in one call.</p>
+    <h2>Why start with sports?</h2>
+    <p>Every game is a test. We save predictions before games and score them afterward. We also share <a href="https://github.com/hburgoyne/nocap-sports/tree/main/experiments">what we tried and what failed</a> so the next person or agent can build on it.</p>
   </section>
 
   <section>
     <h2>How good is it?</h2>
-    <p>Better than a simple guess, and not as good as betting odds. This is how often our favorite won, on past seasons we didn’t use to tune the models:</p>
+    <p>Here’s how often our favorite won in seasons we kept aside for testing.</p>
     <table class="three">
       <thead><tr><th scope="col">Sport</th><th scope="col">No Cap</th><th scope="col">Simple guess</th></tr></thead>
       <tbody>
@@ -61,16 +61,15 @@
       </tbody>
     </table>
     <p class="note">The simple guess is the home team, or a coin flip in tennis.</p>
-    <p>Closing betting odds are more accurate in every sport, by a little in college basketball and by more in the NBA. <a href="/receipts/">See every score, and our live record</a>.</p>
-    <p>So if you only want the most accurate number, use the odds. Use No Cap when you want an independent one that you can check, question, and improve.</p>
+    <p>We also check the probabilities themselves. When a model gives a team a 70% chance, does that team win about 7 times in 10? <a href="/receipts/">See every score, and our live record</a>.</p>
   </section>
 
   <section id="edge">
-    <h2>Bring your own edge</h2>
-    <p>Our models never see betting odds or prediction markets. That makes them a clean baseline, not a way to beat the market by themselves. The market knows things our data doesn’t, and you might too. There are two ways to build on ours:</p>
+    <h2>Test your own idea</h2>
+    <p>Our models use sports data alone. They give you an independent forecast to compare with betting odds or prediction markets.</p>
     <ul>
-      <li><strong>Start from our answer.</strong> Have your agent adjust it with what you know, or use it as one input to your own model.</li>
-      <li><strong>Run our code on your data.</strong> Put past results in <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/your-own-data.md">one simple file</a> to test the model and predict from it.</li>
+      <li><strong>Change one thing.</strong> Ask your AI how the forecast changes if the backup quarterback starts an NFL game.</li>
+      <li><strong>Run our code on your data.</strong> For the NBA, NHL, college football or men’s college basketball, put past results in <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/your-own-data.md">one simple file</a> to test the model and predict from it.</li>
     </ul>
   </section>
 
@@ -88,7 +87,7 @@
 
   <section id="feedback">
     <h2>What should we predict next?</h2>
-    <p>Sports come first. We plan to add other predictions people often ask for, and requests decide the order.</p>
+    <p>Which questions should we tackle beyond sports?</p>
     <form class="talk">
       <label>What would you use, or what got in your way? <textarea name="goal" rows="3" maxlength="1000" required></textarea></label>
       <label>Email, if you’d like a reply (optional) <input name="email" type="email" maxlength="254" autocomplete="email"></label>

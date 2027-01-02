@@ -1,6 +1,6 @@
 # No Cap: the full guide for agents and developers
 
-No Cap gives you a tested win probability for an upcoming game, with a range that shows how sure it is. Use it instead of finding data, coding a model, and backtesting it for each question. It is a baseline to build on, not a way to beat betting odds.
+Use No Cap for pregame win probabilities. One call runs a backtested model and returns the estimate, uncertainty, drivers and caveats.
 
 - **Server:** `https://nocap.tools/mcp` (MCP over streamable HTTP). Free, with no account or key.
 - **Covers:** who wins, before the start, in the NFL, college football (FBS), NBA, NHL, men's Division I college basketball, MLB, and ATP and WTA singles.
@@ -84,7 +84,7 @@ Every sport uses the same shape. The exact format is in [prediction.schema.json]
 1. Check that the reply names the game you meant.
 2. Give the probability with its range: "Duke is about 75% to win, likely between 60% and 87%." Use the probability as the answer, never an end of the range.
 3. Pass on `warnings`, and any injury or lineup news that the reply does not count. Say it separately. If you change the number, say that you did and why.
-4. If your user has closing betting odds, say that those have been more accurate than our models.
+4. For market comparisons, distinguish closing odds from odds available at forecast time.
 5. If you quote our accuracy, give the baseline's score beside it.
 
 ## Accuracy
@@ -102,7 +102,7 @@ How often each favorite won, and log loss, on seasons we did not use to choose s
 | NHL | 2023-2026 | 59% | 53% | 0.6671 | 0.6909 |
 | MLB | 2015-2026 | 57% | 53% | 0.6777 | 0.6910 |
 
-**Against closing betting odds,** which beat every model here: measured in log loss, from the baseline to the odds, we get 97% of the way in college basketball, 95% in women's and 81% in men's tennis Grand Slams, 90% in college football, 84% in the NFL, 77% in the NBA, and 66% in baseball. It was 71% in the NHL, but on only 133 games. [How we compared them](https://github.com/hburgoyne/nocap-sports/blob/main/docs/evaluation.md#compared-with-betting-odds).
+Closing odds had lower log loss on matched games. [Results by sport and sample size](https://github.com/hburgoyne/nocap-sports/blob/main/docs/evaluation.md#compared-with-betting-odds).
 
 **Cautions:** the NFL and baseball tests used the quarterbacks and pitchers who really started. Past college basketball rosters partly reveal who stayed healthy. Both could flatter those scores.
 
@@ -126,7 +126,7 @@ No model uses betting odds or prediction markets. Ratings update at least every 
 
 ## Adjust our number
 
-Our number alone will not beat the market. Use it as the starting point, and add what it does not know.
+Check `inputs` and timestamps to avoid double-counting. Report the original forecast alongside any adjustment.
 
 - **Use the tool's own inputs first.** For NBA absences, NFL quarterbacks, and baseball pitchers, call again with the change and compare.
 - **To add points,** start from `details.expected_home_margin`. Near 50%, one point of margin is worth 3 to 4 percentage points in football and basketball. It is worth less for a heavy favorite. This is a rough guide, so say that the new number is your own estimate. Keep our range at least as wide.

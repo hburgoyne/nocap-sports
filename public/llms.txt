@@ -1,16 +1,18 @@
 # No Cap
 
-> Tested win probabilities for upcoming sports games, for AI agents. One call, free, with no account. Use it instead of finding data, coding a model, and backtesting it for each question.
+> Free pregame win probabilities from backtested sports models. One MCP call per matchup. No account required.
 
 **Connect:** `https://nocap.tools/mcp` (MCP over streamable HTTP). If you cannot add a server, a plain HTTP POST works too: the full guide has the command. Or give your user that address to add as a custom connector.
 
 **Call:** `predict_nba_game(home="Lakers", away="Celtics")`. Two names are enough for a game in the next 7 days. There is also `predict_nfl_game`, `predict_nhl_game`, `predict_mlb_game`, `predict_college_basketball_game`, `predict_college_football_game`, and `predict_tennis_match`.
 
-**You get:** each side's chance of winning, an 80% range that shows how sure we are, the reasons behind it, and warnings. Tell your user the probability with its range, and pass on the warnings.
+**Report** the win probability with `range_80` (uncertainty in the estimate), key drivers, `missing_inputs` and `warnings`. Label hypothetical matchups explicitly.
 
-**How good it is:** our favorites won 72% of college basketball games (62% for always picking the home team), 72% in college football (58%), 66% in the NBA (56%), 65% in the NFL (55%), 59% in the NHL (53%), 57% in baseball (53%), and 66% of tennis matches (50% for a coin flip). These are past seasons that we did not use to choose settings. Closing betting odds are still more accurate than every model here.
+**Held-out favorite win rates** (home-team baseline in parentheses, coin flip for tennis)
 
-**What it is for:** an independent baseline. The models never see betting odds or prediction markets, and our number alone will not beat them. You can adjust it with what your user knows, use it as an input to their model, or run our open code on their data. Our code, scores, and predictions are public. The raw data we gather is not.
+College basketball 72% (62%), college football 72% (58%), NBA 66% (56%), NFL 65% (55%), NHL 59% (53%), MLB 57% (53%), tennis 66% (50%). Closing odds had lower log loss on matched games. Models exclude odds and prediction markets.
+
+**Scenarios.** Check inputs and timestamps before adding information. Rerun with supported overrides and report the change from the original forecast. Label any manual adjustment separately.
 
 **Limits:** only who wins, and only before the start. The NFL and NBA models know who was out this morning. The others do not know about injuries, so check the news.
 

@@ -29,10 +29,11 @@
 </header>
 <main class="wrap">
   <section>
-    <h2>A strong baseline, not an edge</h2>
-    <p>Every model here beats a simple guess, and none beats closing betting odds. Our models never see odds or prediction markets, so this is a fair check from outside. If always going with the home team’s usual win rate is 0%, and closing odds are 100%, this is how far each model gets. Tennis starts from a coin flip.</p>
+    <h2>How close did we get to betting odds?</h2>
+    <p>On the games below, each model improved on a simple forecast. Closing betting odds did better still. Our models never use odds or prediction markets.</p>
+    <p>We start with the home team’s usual win rate, or 50% in tennis. The table shows how much of the gap in forecast quality each model closed. For example, 97% means the model made nearly all the improvement that odds did. It doesn’t mean it picked 97% of winners.</p>
     <table>
-      <thead><tr><th scope="col">Games</th><th scope="col">Of the way to the odds</th></tr></thead>
+      <thead><tr><th scope="col">Games</th><th scope="col">Gap closed</th></tr></thead>
       <tbody>
         <tr><td>College basketball, 2024–26</td><td>97%</td></tr>
         <tr><td>Women’s tennis Grand Slams, 2025–26</td><td>95%</td></tr>
@@ -44,7 +45,7 @@
         <tr><td>Baseball, 2026</td><td>66%</td></tr>
       </tbody>
     </table>
-    <p>The odds reflect things our data doesn’t. If you only want the best single number, use the odds. If you want to find something they miss, <a href="/how-it-works/#edge">start from our baseline and add your own edge</a>. <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/evaluation.md#compared-with-betting-odds">The scores behind these numbers</a>.</p>
+    <p>We score probabilities using log loss, which penalizes confident mistakes most. Closing odds can include news that came after a forecast. <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/evaluation.md#compared-with-betting-odds">The scores behind these numbers</a>.</p>
   </section>
 
   <section>
