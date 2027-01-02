@@ -27,11 +27,11 @@ def main(tour):
     x = backtest.features(rated["gap"], rated["variance"], matches["five"], settings.noise)
     _, weights = backtest.walk_forward(matches, x, models.TEST_SEASONS, models.FIT_SEASONS)
     firsts, pairs = backtest.pairs(matches, settings, weights, models.TEST_SEASONS, LONGEST)
-    pairs[["top", "win_top"]] /= wider
+    pairs["top"] /= wider  # on wins, the same factor is in the luck too, and cancels
     about = matches.assign(fewest=played_before(matches), away=longest_break(matches)).join(firsts[["gap", "variance", "miss2"]])
-    weight = about["season"].map(lambda s: weights[s][0] if s in weights else np.nan) + about["season"].map(lambda s: weights[s][1] if s in weights else np.nan) * about["five"]
-    _, (low, high) = chance(about["gap"], about["variance"], weight, settings.noise, wider)
-    about["weight"], about["width"] = weight, 100 * (high - low)
+    weight = {name: about["season"].map(lambda s, i=i: weights[s][i] if s in weights else np.nan) for i, name in enumerate(("gap", "five"))}
+    _, (low, high) = chance(about["gap"], about["variance"], about["five"], settings, weight)
+    about["weight"], about["width"] = weight["gap"], 100 * (high - low)
     event = about["event_id"].astype("category").cat.codes.to_numpy()
     pairs["event"], pairs["later_event"] = event[pairs["match"]], event[pairs["later"]]
     main_draw = about["main"].to_numpy()
@@ -70,7 +70,7 @@ def report(tour, title, about, every, seasons):
           f" and moves margins from {share(first[first['days'] <= backtest.AHEAD])[0]:.3f} to {share(pairs)[0]:.3f}.\n")
     scale = models.SETTINGS[tour]
     expected = scale.noise * about["five"].map({True: scale.five, False: 1}) + about["variance"]
-    print(f"Typical gap {(about['gap']**2).mean()**0.5:.1f} points, weight {about.loc[~about['five'], 'weight'].mean():.2f}, and misses squared over what we expect {(about['miss2'] / expected).mean():.3f}.\n")
+    print(f"Typical gap {(about['gap']**2).mean()**0.5:.1f} points, weight {about['weight'].mean():.2f}, and misses squared over what we expect {(about['miss2'] / expected).mean():.3f}.\n")
     print("| First match of the pair | Matches | Pairs | Margins | Wins | Typical range, points wide |\n|---|---|---|---|---|---|")
     row("**All**", about, pairs)
     for split, groups in splits(about):

@@ -30,8 +30,8 @@ WORLDS = {
     "rare clay and grass": {"rare": True},
     "heavy tails": {"luck": "heavy"},
     "normal luck": {"luck": "normal"},
-    "less room": {"room": 1},
-    "room3": {"room": 3},"room4": {"room": 4},"room6": {"room": 6},"room9": {"room": 9},
+    "players closer together": {"room": 1},
+    "players further apart": {"room": 9},
 }
 
 
@@ -41,7 +41,7 @@ def true_settings(tour):
     return replace(s, noise=s.noise * w, newcomer=s.newcomer * w, drift=s.drift * w, surface=s.surface * w, surface_drift=s.surface_drift * w, win=0)
 
 
-def invent(settings, seed, more=1.0, breaks=False, shocks=False, rare=False, luck="logistic", room=2):
+def invent(settings, seed, more=1.0, breaks=False, shocks=False, rare=False, luck="logistic", room=3):
     """Ten seasons of a tour: 300 players, two or three knockouts a week, and four Grand Slams."""
     rng = np.random.default_rng(seed)
     draw, below = {  # a draw with a variance of 1, and the chance that it is below a number
@@ -89,17 +89,16 @@ def invent(settings, seed, more=1.0, breaks=False, shocks=False, rare=False, luc
     return pd.DataFrame(rows, columns=["day", "a", "b", "surface", "share", "home_win", "five", "season", "main", "event_id", "truth", "real_gap"])
 
 
-def ranges(tour, world, seed=0, wider=None):
+def ranges(tour, world, seed=0):
     """Each tested match with its true chance and the range that the live code gives, and the shared error that ranges.py would find."""
     settings = replace(models.SETTINGS[tour], win=0)  # the invented result already holds everything a result says
-    wider = models.WIDER[tour] if wider is None else wider
     matches = invent(true_settings(tour), seed, **WORLDS[world])
     rated, _ = backtest.rate(matches, settings)
     x = backtest.features(rated["gap"], rated["variance"], matches["five"], settings.noise)
     _, weights = backtest.walk_forward(matches, x, TESTED, models.FIT_SEASONS)
     table = matches.join(rated).join(history(matches))[matches["season"].isin(TESTED)]
-    weight = table["season"].map(lambda s: weights[s][0]) + table["season"].map(lambda s: weights[s][1]) * table["five"]
-    table["p"], (table["low"], table["high"]) = chance(table["gap"], table["variance"], weight, settings.noise, wider)
+    weight = {name: table["season"].map(lambda s, i=i: weights[s][i]) for i, name in enumerate(("gap", "five"))}
+    table["p"], (table["low"], table["high"]) = chance(table["gap"], table["variance"], table["five"], settings, weight)
     _, pairs = backtest.pairs(matches, settings, weights, TESTED)
     return table, pairs
 
@@ -123,25 +122,43 @@ def history(matches):
 
 
 def run(job):
-    tour, world = job
-    table, pairs = ranges(tour, world)
-    error = pairs["top"].sum() / pairs["bottom"].sum() / models.WIDER[tour]
-    third = pd.qcut(table["variance"], 3, labels=False)
-    parts = {"All": table} | ({} if world != "as claimed" else {"Best of five": table[table["five"]]} if tour == "atp" else {}) | {
-        "A player with under 10 matches": table[table["fewest"] < 10], "A break of over 60 days": table[table["away"] > 60],
-        "Grass": table[table["surface"] == "grass"], "Surest third": table[third == 0], "Least sure third": table[third == 2]}
-    return [(tour, world, name, error if name == "All" else None, measure(part)) for name, part in parts.items()]
+    tour, world, seed = job
+    table, pairs = ranges(tour, world, seed)
+    event = table["event_id"]
+    return table, pairs.assign(top=pairs["top"] / models.WIDER[tour], same=pairs["match"].map(event) == pairs["later"].map(event))
+
+
+def error(pairs):
+    return " / ".join(f"{pairs[f'{kind}top'].sum() / pairs[f'{kind}bottom'].sum():.2f}" for kind in ("", "win_"))
+
+
+def row(m):
+    return f"{m['inside']:.0%} | {m['worse']:.0%} | {m['better']:.0%} | {m['width']:.0f} |"
 
 
 def main():
-    print("| Tour | Invented world | Matches | Share by ranges.py | Range holds the true chance | Favorite truly worse | Truly better | Points wide |")
-    print("|---|---|---|---|---|---|---|---|")
+    found = {}
     with ProcessPoolExecutor() as pool:
-        for rows in pool.map(run, [(tour, world) for tour in models.TOURS for world in WORLDS]):
-            for tour, world, name, error, m in rows:
-                label = f"**{world.capitalize()}**" if name == "All" else f"{world}: {name.lower()}"
-                print(f"| {tour.upper()} | {label} | {m['matches']:,} | {'' if error is None else f'{error:.2f}'} | {m['inside']:.1%} | "
-                      f"{m['worse']:.1%} | {m['better']:.1%} | {m['width']:.0f} |", flush=True)
+        jobs = [(tour, world, seed) for tour in models.TOURS for world in WORLDS for seed in range(3)]
+        for (tour, world, _), parts in zip(jobs, pool.map(run, jobs)):
+            found.setdefault((tour, world), []).append(parts)
+    print("| Tour | Invented world | Range holds the true chance | Favorite truly worse | Truly better | Points wide | Shared error, another tournament | Same tournament |")
+    print("|---|---|---|---|---|---|---|---|")
+    for (tour, world), parts in found.items():
+        pairs = pd.concat([part for _, part in parts])
+        print(f"| {tour.upper()} | {world} | {row(measure(pd.concat([t for t, _ in parts])))} {error(pairs[~pairs['same']])} | {error(pairs[pairs['same']])} |")
+    print("\n| Tour | Matches, as claimed | Range holds the true chance | Favorite truly worse | Truly better | Points wide |\n|---|---|---|---|---|---|")
+    for tour in models.TOURS:
+        table = pd.concat([t for t, _ in found[tour, "as claimed"]], ignore_index=True)
+        third, sure = pd.qcut(table["variance"], 3, labels=False), (table["p"] - 0.5).abs()
+        for name, part in {
+            "best of five": table[table["five"]], "best of three": table[~table["five"]],
+            "a player with under 10 matches": table[table["fewest"] < 10], "a break of over 60 days": table[table["away"] > 60],
+            "grass": table[table["surface"] == "grass"], "surest third": table[third == 0], "least sure third": table[third == 2],
+            "favorite at 50% to 60%": table[sure < 0.1], "favorite above 80%": table[sure > 0.3],
+        }.items():
+            if len(part):
+                print(f"| {tour.upper()} | {name} | {row(measure(part))}")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 """Predict one tennis match from today's published ratings. It runs on the hosted server, so it must not need pandas."""
 
 import json
+import math
 import time
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
@@ -15,6 +16,7 @@ DAY_ONE = date(2000, 1, 1)
 ZONE = timezone.utc  # match dates in our data are in universal time, so the day of a prediction is too. The live record uses this as well
 RUSTY = 90  # days without a match before we warn
 HINT = "We rate players who had a tour match in the past two years. Check the spelling, or give the full name."
+STEEP = math.pi / 3**0.5  # how steeply the chance rises with the gap in typical misses, if luck follows the logistic curve
 _saved = {}
 
 
@@ -31,16 +33,22 @@ def current_ratings(tour):
     return ratings
 
 
-def chance(gap, variance, weight, noise, wider):
+def chance(gap, variance, five, settings, weights):
     """The chance of winning and its 80% range, from the gap between two players and the variance of our error about it.
 
-    If we knew the gap exactly, the log-odds would be weight * gap / sqrt(noise). So our error about
-    the gap, times weight / sqrt(noise), is the error in log-odds, and that sets the range. The chance
-    is an average over that error, which pulls it toward 50%: hence the variance under the root.
-    experiments/tennis_ranges.py checks both against invented matches with known chances.
+    The chance is an average over that error, which pulls it toward 50%: hence the variance under the
+    root. The fitted weights carry more of that pull, so the range must not use them: it turns points
+    into log-odds with STEEP. Had we underrated every variance by one factor, luck included, as for the
+    women (`WIDER` in models.py), that factor would cancel here. experiments/tennis_ranges.py
+    checks the range against invented matches with known chances.
     """
-    p = expit(weight * gap / (noise + variance) ** 0.5)
-    return p, range80(p, variance * wider * weight**2 / noise)
+    p = expit((weights["gap"] + weights["five"] * five) * gap / (settings.noise + variance) ** 0.5)
+    return p, range80(p, variance * steepness(five, settings) ** 2)
+
+
+def steepness(five, settings):
+    """How much one point of true gap moves the log-odds. In five sets, luck counts for less."""
+    return STEEP / (settings.noise * (1 - five * (1 - settings.five))) ** 0.5
 
 
 def matchup(a, b, day, surface, five, ratings):
@@ -55,7 +63,7 @@ def matchup(a, b, day, surface, five, ratings):
         state.load(player, about["levels"], about["covariance"], (date.fromisoformat(about["last_match"]) - DAY_ONE).days)
     today = max((day - DAY_ONE).days, *(state.seen.get(player, 0) for player in (a, b)))
     gap, variance = state.compare(a, b, today, surface)
-    p, spread = chance(gap, variance, weights["gap"] + weights["five"] * five, settings.noise, weights["wider"])
+    p, spread = chance(gap, variance, five, settings, weights)
     return float(p), spread, {
         "rating_gap": round(gap, 1),
         "ratings": {player: round(state.on(player, today, surface), 1) for player in (a, b)},

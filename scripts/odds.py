@@ -172,8 +172,8 @@ def tennis(tour):
     table = slams[slams["event_id"].isin(events)].copy()
     table["closing"] = table["id"].map(lines.dropna().groupby("id")["closing"].mean())
     table["date"] = table["date"].str.replace("-", "").astype(int)
-    weight = table["season"].map(lambda s: weights[s][0]) + table["season"].map(lambda s: weights[s][1]) * table["five"]
-    _, (table["low"], table["high"]) = chance(table["gap"], table["variance"], weight, settings.noise, models.WIDER[tour])
+    weight = {name: table["season"].map(lambda s, i=i: weights[s][i]) for i, name in enumerate(("gap", "five"))}
+    _, (table["low"], table["high"]) = chance(table["gap"], table["variance"], table["five"], settings, weight)
     return table, sorted(table["season"].unique())
 
 
