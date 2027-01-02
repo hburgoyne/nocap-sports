@@ -6,7 +6,7 @@ import urllib.request
 from datetime import date, datetime, timedelta, timezone
 
 from nocap.catalog import EASTERN, MODELS_DIR, NotCovered, find, get_card, load, start_time, winner_prediction
-from nocap.engine.predictor import RATINGS, begun, freshness
+from nocap.engine.predictor import RATINGS, freshness
 from nocap.stats import expit, range80
 from nocap.tennis.models import TOURS, SETTINGS, model
 from nocap.tennis.ratings import SURFACES, Ratings
@@ -141,9 +141,9 @@ def predict_match(player_a, player_b, starts_at=None, surface=None, best_of=None
 def locate(a, b, starts_at, now, ratings, both):
     """The listed match that is meant, if any, its start, and warnings."""
     listed = [(datetime.fromisoformat(m["starts_at"]), m) for m in ratings["upcoming"] if {m["a"], m["b"]} == {a, b}]
-    ahead = [(at, m) for at, m in listed if not begun(at, m["time_set"], now)]
+    ahead = [(at, m) for at, m in listed if at > now]  # one with no time yet is listed at the end of its day
     already = f"{both} have already started their match. These models only predict matches that have not started."
-    unset = "The start time is not set yet. Trust only the date, and check that the match has not started."
+    unset = "The start time is not set yet, so starts_at is only the end of the day it is listed for. Check that the match has not started."
     if starts_at is None:
         if ahead:
             at, match = ahead[0]
