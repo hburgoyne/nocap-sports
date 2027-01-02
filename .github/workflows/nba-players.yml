@@ -36,21 +36,6 @@ jobs:
       - run: python scripts/archive.py restore "$LEAGUE"
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-      - if: inputs.league == 'cfb' && inputs.what == 'ratings' # temporary
-        run: |
-          python scripts/archive.py restore cbb
-          python scripts/archive.py restore nba
-          python - <<'EOF2'
-          import importlib
-          from nocap.engine import schedule
-          for league, seasons in (("cfb", range(2018, 2027)), ("cbb", range(2024, 2028)), ("nba", range(2025, 2028))):
-              data = importlib.import_module(f"nocap.{league}.data")
-              for s in seasons:
-                  done = schedule.decided(data.read_schedule(s))
-                  print("TBD", league, s, len(done), int(done["startTimeTbd"].astype(bool).sum()), "last 30 days", int((done["startTimeTbd"].astype(bool) & (done["startDate"] > "2026-12-26")).sum()))
-          EOF2
-        env:
-          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       - if: inputs.what == 'ideas'
         run: python experiments/run.py "$LEAGUE" ${IDEAS/#all/}
         env:
