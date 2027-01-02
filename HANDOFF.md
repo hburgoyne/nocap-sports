@@ -153,7 +153,8 @@ Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in
 - **Ranges do not use the fitted weights.** See `chance` in `nocap/tennis/predictor.py` and [docs/tennis-ranges.md](docs/tennis-ranges.md).
 - **Draws list placeholders such as "TBD".** `read` drops them.
 - **The tour season opens in the last days of December,** under the next year's number (`current_season` in `nocap/catalog.py`).
-- **Most useful next:** Challenger and ITF results, which need another source. Then `layoff-and-meetings` in [the log](experiments/tennis.md).
+- **A second forecast is saved privately each day,** to compare from 2027-12-01 on. Do not change `nocap/tennis/challenger.py`, or look at scores before then. If the published model gets a new version, the comparison has to start again. [The rules](docs/tennis-challenger.md).
+- **Most useful next:** Challenger and ITF results, which need another source.
 
 ### NBA
 

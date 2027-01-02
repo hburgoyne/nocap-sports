@@ -134,7 +134,7 @@ These cover 404 win totals.
 
 Each player has their own doubt, which grows with every day they do not play. So a range is narrow for two regulars who met on hard courts last month, and wide for a newcomer, someone back from a long break, or a surface a player has hardly seen. The typical men's range is 35 points wide, from 31 for the third of matches we know best to 42 for the third we know least. For the women it is 39, from 35 to 48.
 
-**Treat them as roughly 80%.** On invented tours, where we know the truth, they hold it about 80% of the time, or 69% to 77% if players change more suddenly or luck is wilder than we assume. After a break of over 60 days they are too narrow. They leave out doubt about injuries, about a surface you did not name, and about results we never see, such as Challenger events. [All the checks](tennis-ranges.md).
+**Treat them as roughly 80%.** On invented tours, where we know the truth, they hold it about 80% of the time, or 70% to 78% if players change more suddenly or luck is wilder than we assume. After a break of over 60 days they are too narrow, and the player is often a little worse than we say. They leave out doubt about injuries, about a surface you did not name, and about results we never see, such as Challenger events. [All the checks](tennis-ranges.md).
 
 **Closing odds** fell inside our range in 95% of the men's Grand Slam matches we checked, and 98% of the women's.
 
