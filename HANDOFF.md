@@ -135,7 +135,7 @@ Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in
 - **Bowls and playoffs are its weak spot.** It barely beat the baseline on the 134 unseen ones ([log](experiments/cfb.md#the-final-check)). Fix this before August 2027 if you can.
 - **It shares a key and 1,000 free calls a month with college basketball.** Two calls a day here, and seven there. If one runs out, both stop.
 - **Past seasons come from our archive, not a cache** (`fill_cfb` in `scripts/archive.py`). The source refuses long bursts of calls. The current season always comes fresh, and so does last season each August, in case our copy was saved before the final.
-- **There is no backup source.** If it fails, the job fails, and predictions warn after 40 hours.
+- **There is no backup source.** If it fails, or sends only part of a season (`check_complete`), the job fails, the last ratings stay, and predictions warn after 40 hours.
 - **The daily job runs from August to January.** In 2026-27 the final is on January 25.
 
 ### NBA

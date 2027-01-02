@@ -13,6 +13,8 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from collections import Counter
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
@@ -22,6 +24,7 @@ from nocap.engine import schedule
 RAW = Path(__file__).resolve().parents[2] / "data" / "raw" / "cfb"
 URL = "https://api.collegefootballdata.com"
 FIRST_SEASON = 2001
+LAST = RAW.parent / "cfb-last.json"  # our last copy of this season, which archive.py brings back to compare with
 INDEPENDENT = "FBS Independents"
 TOP = "fbs"  # the top division. Who is in it changes from season to season
 
@@ -53,9 +56,20 @@ def download(seasons):
         path = RAW / f"{season}.json"
         if not path.exists():
             games = fetch_season(season)
-            if not games:
-                raise ValueError(f"The source listed no games for {season}.")
+            last = json.loads(LAST.read_text()) if season == seasons[-1] and LAST.exists() else []
+            check_complete(season, games, last, date.today())
             path.write_text(json.dumps(games))
+
+
+def check_complete(season, games, last, today):
+    """Stop if part of a season did not come. The last ratings then stay up, and grow a warning with age.
+
+    `last` is our previous copy. Before the bowls are announced, a season may have no postseason.
+    """
+    now, before = (Counter(game["seasonType"] for game in listed if game["season"] == season) for listed in (games, last))
+    needed = ["regular", "postseason"] if today >= date(season + 1, 1, 1) else ["regular"]
+    if gone := [part for part in needed if not now[part]] or [part for part in before if now[part] < before[part] / 2]:
+        raise ValueError(f"Most or all of the {' and '.join(gone)} games of {season} are missing from the source's answer.")
 
 
 def read_schedule(season):
@@ -66,7 +80,11 @@ def read_schedule(season):
     """
     games = pd.DataFrame(json.loads((RAW / f"{season}.json").read_text()))
     known = games["homeId"].notna() & games["awayId"].notna() & games["startDate"].notna()
-    games = games[known & (games["homeClassification"] == TOP) & (games["awayClassification"] == TOP)]
+    named = games[["homeTeam", "awayTeam"]].map(lambda name: isinstance(name, str) and bool(name.strip())).all(axis=1)
+    top = (games["homeClassification"] == TOP) & (games["awayClassification"] == TOP)
+    if unusable := (top & ~(known & named)).sum():
+        print(f"::warning::{unusable} games have no team name, id, or date, so they are left out until they do.")
+    games = games[known & named & top]
     return pd.DataFrame({
         "id": games["id"],
         "startDate": games["startDate"],

@@ -184,7 +184,7 @@ def fill_nhl(now):
 def fill_cfb(now):
     """Bring back past college football seasons, because downloading them all again could be refused.
 
-    Never this season's: that must be fresh. Each August, last season is downloaded
+    This season's goes elsewhere, only to check that the fresh one is whole. Each August, last season is downloaded
     again too, in case our copy was saved before the final.
     """
     from nocap.catalog import current_season
@@ -199,6 +199,10 @@ def fill_cfb(now):
     for name in names:
         _, digest, _, full = copies[name][-1]
         (data.RAW / name).write_bytes(unpack(full, digest))
+    data.LAST.unlink(missing_ok=True)
+    if current := copies.get(f"{current_season('cfb', now)}.json"):
+        _, digest, _, full = current[-1]
+        data.LAST.write_bytes(unpack(full, digest))
     print(f"Brought back {len(names)} past seasons.")
 
 
