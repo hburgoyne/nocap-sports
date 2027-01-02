@@ -61,7 +61,7 @@
   },
   "known_weaknesses": [
     "Does not know about players: injuries, transfers, recruits, or a new quarterback.",
-    "Bowls and playoffs can surprise it. Players sit out or transfer, and coaches leave, after the regular season.",
+    "Bowls and playoffs can surprise it, so their ranges are wider. Players sit out or transfer, and coaches leave, after the regular season.",
     "Starts each season from last season's ratings, so it is least sure in September.",
     "Does not know about weather, travel, or rest.",
     "Covers games between two FBS teams only, and ignores their games against smaller divisions."

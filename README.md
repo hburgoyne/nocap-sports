@@ -112,7 +112,7 @@ Tested on 27,621 regular-season games from 2015 to 2026. Before each season, the
 
 Baseball is hard to predict, so good models beat the baseline by small amounts. The primary model did so in all 12 seasons, and its probabilities hold up: teams given about a 62% chance won about 63% of the time.
 
-**Every probability comes with a range,** such as 65%, likely between 56% and 73%. The range says how well we know the probability, not how the game will go. It is a guide: single-game ranges look too wide in the NFL, college football, and the NHL, the three leagues where we have checked them. [How to read it](docs/uncertainty.md).
+**Every probability comes with a range,** such as 65%, likely between 56% and 73%. The range says how well we know the probability, not how the game will go. We check it against how wrong the ratings turn out to be. [How to read it](docs/uncertainty.md).
 
 **Limits:** during a season, the ratings learn from final scores only. Pitchers are rated on past seasons. The models do not know about injuries, lineups, or bullpen use. The test used the pitchers who actually started, and announced starters sometimes change.
 
