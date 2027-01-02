@@ -11,6 +11,7 @@ league_ranges.py for the other team sports.
 
 import sys
 from concurrent.futures import ProcessPoolExecutor
+from unittest.mock import patch
 
 from league_ranges import row  # first, because it sets how many threads numpy uses
 
@@ -110,11 +111,11 @@ def run(job):
     """One invented history: its tested games with each model's range, for two, one, and no named starters, and our measured error."""
     world, seed = job
     games = invent(seed, **WORLDS[world])
-    backtest.Ratings, models.FIT_SEASONS = Detailed, 10
     # The ratings learn from the pitcher who started, and a prediction knows the one who was named.
     actual = games.assign(home_starter=games["home_used"], away_starter=games["away_used"])
-    daily, _ = backtest.build_features(actual)
-    monthly, _ = backtest.build_features(actual, wait="month")
+    with patch.object(backtest, "Ratings", Detailed):
+        daily, _ = backtest.build_features(actual)
+        monthly, _ = backtest.build_features(actual, wait="month")
     results = backtest.walk_forward(actual, daily, MEASURED, used=monthly)
     unnamed = backtest.walk_forward(actual, daily, TESTED, used=daily.assign(starter_diff=0.0))
     hidden = backtest.walk_forward(actual, daily, MEASURED, used=monthly.assign(starter_diff=0.0))
