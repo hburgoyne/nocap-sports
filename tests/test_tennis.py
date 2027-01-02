@@ -279,10 +279,104 @@ def test_scores_only_the_match_we_predicted(season, final, scored):
     assert len(counts) == scored and counts["home_win"].all()
 
 
+@pytest.fixture
+def days(season, monkeypatch):
+    """Run the daily update on several days, each with what the source lists then, and save a prediction each time. Returns the record."""
+    def go(*runs):
+        season([])
+        season([], "atp-2027-01")
+        saved = []
+        for now, listed in runs:
+            now = datetime.fromisoformat(now).replace(tzinfo=timezone.utc)
+            monkeypatch.setattr(acesapi, "schedule", lambda *_, listed=listed: listed)
+            data.refresh("atp", now)
+            table = data.read_schedule("atp", 2027)
+            rated = {"atp-player-ratings": {"results_through": "2027-01-16"}}
+            saved.append(record.predict_upcoming(table, rated, "atp-coin-flip", now, estimate=lambda *_: (0.7, (0.6, 0.8)), lead=timedelta(hours=1)))
+        saved = pd.concat(saved)
+        counts, missed = record.settle(saved, table, timedelta(hours=1))
+        why = record.reasons(saved, table, counts, timedelta(hours=1))
+        return sorted({f"{at:%d %H:%M}" for at in counts["saved_at"]}), missed, {k: n for part in why.values() for k, n in part.items() if n}
+    return go
+
+
+def final(day="2027-01-21", clock="10:00", a="1", b="2", number=5, **more):
+    return match(number, day, a, b, (3, 1) if a == "1" else (1, 3), clock=clock, **more)
+
+
+def ahead(day="2027-01-21", clock="10:00", b="2", number=5, **more):
+    return match(number, day, "1", b, clock=clock, **{"round_order": 5, "round": "Round 2"} | more)
+
+
+def over(*args, **more):
+    return final(*args, **{"round_order": 5, "round": "Round 2"} | more)
+
+
+TWENTIETH, MORNING, NEXT_DAY, AFTER = "2027-01-20T12:00", "2027-01-21T09:00", "2027-01-22T09:00", "2027-01-23T12:00"
+
+
+@pytest.mark.parametrize("runs, counts, why", [
+    # Nothing odd: the last prediction at least an hour ahead counts. Exactly an hour is enough, and a minute less is not.
+    ([(TWENTIETH, [ahead()]), (MORNING, [ahead()]), (AFTER, [over()])], ["21 09:00"], {}),
+    ([(TWENTIETH, [ahead()]), ("2027-01-21T09:01", [ahead()]), (AFTER, [over()])], ["20 12:00"], {}),
+    # Moved earlier, and moved later before the first time had come
+    ([(TWENTIETH, [ahead()]), (MORNING, [ahead()]), (AFTER, [over(clock="09:30")])], ["20 12:00"], {}),
+    ([(TWENTIETH, [ahead()]), (MORNING, [ahead(clock="15:00")]), (AFTER, [over(clock="15:00")])], ["21 09:00"], {}),
+    # Began, was suspended, and is listed again for the next day: what we save then never counts
+    ([(TWENTIETH, [ahead()]), (NEXT_DAY, [ahead("2027-01-22", "11:00")]), (AFTER, [over("2027-01-22", "11:00")])], ["20 12:00"], {}),
+    ([(TWENTIETH, [ahead("2027-01-22", "08:00")]), (NEXT_DAY, [ahead("2027-01-22", "11:00", status="live")]), ("2027-01-22T15:00", [ahead("2027-01-23", "11:00")]),
+      ("2027-01-24T12:00", [over("2027-01-23", "11:00")])], ["20 12:00"], {}),
+    # The same, under a new id, and when the first day never had a time
+    ([(TWENTIETH, [ahead()]), (NEXT_DAY, [ahead("2027-01-22", "11:00", number=8)]), (AFTER, [over("2027-01-22", "11:00", number=8)])], [], {"not_predicted": 1, "no_longer_listed": 1}),
+    ([(TWENTIETH, [ahead(clock=None)]), (NEXT_DAY, [ahead("2027-01-22", "11:00")]), (AFTER, [over("2027-01-22", "11:00")])], ["20 12:00"], {}),
+    # Suspended twice: the first start still holds
+    ([(TWENTIETH, [ahead()]), (NEXT_DAY, [ahead("2027-01-22", "11:00")]), ("2027-01-23T09:00", [ahead("2027-01-23", "11:00")]), ("2027-01-24T12:00", [over("2027-01-23", "11:00")])],
+     ["20 12:00"], {}),
+    # Another opponent is another match, even under the same id
+    ([(TWENTIETH, [ahead()]), (NEXT_DAY, [ahead("2027-01-22", "11:00", b="3")]), (AFTER, [over("2027-01-22", "11:00", b="3")])], ["22 09:00"], {}),
+    ([(TWENTIETH, [ahead()]), (AFTER, [over(b="3")])], [], {"different_matchup": 1}),
+    # No proof of a start, a result that comes twice, and one still to come
+    ([(TWENTIETH, [ahead()]), (AFTER, [over(clock=None)])], [], {"called_off_or_not_countable": 1}),
+    ([(TWENTIETH, [ahead()]), (NEXT_DAY, [over()]), (AFTER, [over(updated_at="2027-01-23T12:00:00Z")])], ["20 12:00"], {}),
+    ([(TWENTIETH, [ahead()]), (NEXT_DAY, [ahead()])], [], {"waiting": 1}),
+])
+def test_a_prediction_counts_only_if_play_had_surely_not_begun(days, runs, counts, why):
+    found, missed, reasons = days(*runs)
+    assert (found, reasons) == (counts, why)
+    assert missed == sum(why.get(reason, 0) for reason in ("not_predicted", "predicted_too_late", "different_matchup"))
+
+
+def test_the_tool_warns_if_a_match_may_have_begun(publish):
+    moved = ahead("2027-01-21", "10:00") | {"earlier_start": "2027-01-19T10:00:00.000Z"}
+    answer = ask("Kovac", "Lind", publish([*PLAYED, moved]))
+    assert answer["event"]["starts_at"] == "2027-01-21T05:00:00-05:00" and any("may already have begun" in w for w in answer["warnings"])
+
+
+@pytest.mark.parametrize("now, start", [
+    (datetime(2027, 1, 20, 12, tzinfo=timezone.utc), "2027-01-21T02:00"), (datetime(2026, 12, 27, 12, tzinfo=timezone.utc), "2026-12-28T02:00"),
+])
+def test_the_tool_and_the_record_rate_players_on_the_same_day(publish, tmp_path, monkeypatch, now, start):
+    """A start at 02:00 in universal time is still the evening before in New York. December's matches open the next season."""
+    early = [match(n, f"{now - timedelta(days=9 - n):%Y-%m-%d}", a, b, sets) for n, a, b, sets in ((1, "1", "2", (3, 0)), (2, "3", "1", (1, 3)))]
+    ratings = publish([*early, match(5, start[:10], "1", "2", clock=start[11:])], now)
+    monkeypatch.setattr(record_script, "datetime", type("Clock", (), {"now": staticmethod(lambda zone: now)}))
+    record_script.main("atp", tmp_path, tmp_path / "record")
+    saved = pd.read_csv(next((tmp_path / "record" / "atp" / "2027").glob("*.csv"))).set_index("model")
+    p, (low, high), _ = predictor.matchup("ana-kovac", "bo-lind", date.fromisoformat(start[:10]), "hard", True, ratings["atp"])
+    eve = predictor.matchup("ana-kovac", "bo-lind", date.fromisoformat(start[:10]) - timedelta(days=1), "hard", True, ratings["atp"])
+    assert saved.loc["atp-player-ratings", ["home_win_probability", "low_80", "high_80"]].tolist() == pytest.approx([p, low, high], abs=1e-5)
+    assert high - low > eve[1][1] - eve[1][0]
+    answer = predictor.predict_match("Kovac", "Lind", tour="atp", now=now, ratings=ratings)
+    assert chances(answer)["ana-kovac"] == pytest.approx((p, low, high), abs=0.0006)
+
+
 def test_results_a_day_late_are_not_missing(publish):
     late = match(6, "2027-01-19", "2", "3", clock="18:00")
     assert publish([*PLAYED, late])["atp"]["missing_results"] == 0
     assert publish([*PLAYED, late], NOW + timedelta(days=2))["atp"]["missing_results"] == 1
+
+
+# ---------- how wide the ranges should be ----------
 
 
 def test_the_error_check_finds_the_right_answer():
@@ -303,3 +397,37 @@ def test_the_error_check_finds_the_right_answer():
     _, found = backtest.pairs(table, settings, {2020: [1.7, 0]}, [2020])
     assert found["top"].sum() / found["bottom"].sum() == pytest.approx(1, abs=0.15)
     assert found["win_top"].sum() / found["win_bottom"].sum() == pytest.approx(1, abs=0.3)
+
+
+WEIGHTS = {2022: [1.7, 0], 2023: [1.7, 0]}
+
+
+def table_of(*rows):
+    return pd.DataFrame([(day, a, b, "hard", share, int(share > 0), False, season) for day, a, b, share, season in rows],
+                        columns=["day", "a", "b", "surface", "share", "home_win", "five", "season"])
+
+
+def test_later_seasons_cannot_reach_an_estimate_for_earlier_ones():
+    def practice(result, **more):
+        rows = table_of((0, "1", "2", 20, 2022), (5, "1", "3", 10, 2022), (8, "1", "2", result, 2023), (9, "3", "1", -result, 2023))
+        return backtest.pairs(rows, models.SETTINGS["atp"], WEIGHTS, [2022], **more)[1]
+    pd.testing.assert_frame_equal(practice(30), practice(-30))
+    assert len(practice(30)) == 1 and len(practice(30, later_seasons=[2022, 2023])) == 5
+
+
+def test_a_rematch_is_one_pair_whoever_is_listed_first():
+    settings = models.SETTINGS["atp"]
+    (_, one), (_, other) = (backtest.pairs(table_of((0, "1", "2", 20, 2022), (5, *later, 2022)), settings, WEIGHTS, [2022])
+                            for later in (("1", "2", 30), ("2", "1", -30)))
+    pd.testing.assert_frame_equal(one, other)
+    each = settings.newcomer + settings.surface
+    assert len(one) == 1 and one["bottom"][0] == pytest.approx((2 * each) ** 2)  # both players' shares, added before squaring
+
+
+def test_ranges_hold_the_true_chance_on_an_invented_tour():
+    """Knockouts where the ratings' own assumptions hold. experiments/tennis_ranges.py breaks them one at a time."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "experiments"))
+    import tennis_ranges
+
+    found = tennis_ranges.measure(tennis_ranges.ranges("atp", "as claimed")[0])
+    assert found["inside"] == pytest.approx(0.8, abs=0.04) and abs(found["worse"] - found["better"]) < 0.06

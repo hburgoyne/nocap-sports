@@ -165,12 +165,12 @@ def read_schedule(tour, season):
     """
     table, known = read(tour, season), names(tour)
     listed = table["starts_at"].fillna(table["listed"] + "T23:59:00.000Z")
-    earlier = table["earlier_start"].where(table["earlier_start"].notna(), None)
+    earlier = table["earlier_start"].fillna(listed)
     done = table["status"] == "final"
     counts = done & (table["outcome"] == "completed") & table["starts_at"].notna()
     return pd.DataFrame({
         "id": table["id"],
-        "startDate": [min(start, first) if first else start for start, first in zip(listed, earlier)],
+        "startDate": listed.where(listed <= earlier, earlier),
         "listedStart": listed,
         "startTimeTbd": table["starts_at"].isna(),
         "status": table["status"].mask(done & ~counts, "canceled"),

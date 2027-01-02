@@ -9,7 +9,9 @@ SETTINGS = {  # chosen on 2011-2022: see experiments/tennis.md
     "atp": Settings(noise=1100, newcomer=90, start=-6, drift=0.25, surface=40, surface_drift=0.003, win=11, five=0.6),
     "wta": Settings(noise=900, newcomer=200, start=-15, drift=0.34, surface=20, surface_drift=0.1, win=10),
 }
-WIDER = {"atp": 1.0, "wta": 1.5}  # our real error about players over the one that the ratings claim, as variances, in 2011-2022
+# Our real error about players over the one that the ratings claim, as variances, in 2011-2022. The women's real luck is
+# larger than `noise` by about as much, so this changes the points we report, and cancels in the range (`chance` in predictor.py).
+WIDER = {"atp": 1.0, "wta": 1.5}
 VERSION = "0.1.0"
 FIT_SEASONS = 5  # how far back the weights look
 PRACTICE_SEASONS = range(2011, 2023)
@@ -42,7 +44,8 @@ WEAKNESSES = {
         "Does not know about injuries, illness, tiredness, or the weather.",
         "Knows only tour matches: main draws since 2007, and qualifying since 2022. It has not seen Challenger or ITF results, so it knows little about players who come from there.",
         "Starts someone it has never seen below the tour average, with a wide range.",
-        "Slow to notice a player who comes back changed from a long break.",
+        "Slow to notice a player who comes back changed from a long break. Its range is too narrow then.",
+        "Its 80% ranges are approximate, and leave out doubt about injuries or a surface you did not name. See docs/tennis-ranges.md.",
     ],
     "coin-flip": ["Ignores who is playing. Use it only as a comparison."],
 }

@@ -1,6 +1,6 @@
 """Tennis results and schedules from AcesAPI, which SportsDataHQ also serves with a key of its own.
 
-Its terms allow commercial use, storage, and training while we have an account, but not
+One set of terms covers both (https://acesapi.com/terms names them). They allow commercial use, storage, and training while we have an account, but not
 passing the data on. Set SPORTSDATAHQ_API_KEY (1,000 free credits a month, for every
 sport together), ACES_API_KEY (500, tennis only), or both. They hold the same data, so the
 second only stands in when the first does not answer. A list of matches costs two credits.
