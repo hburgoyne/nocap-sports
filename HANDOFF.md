@@ -43,6 +43,7 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 | `scripts/check_timer.py` | Fail if AWS has stopped starting those checks. It runs on GitHub's own schedule |
 | `infra/alerts.yml` | AWS alarms for when AWS cannot start our workflows. [Who is told](docs/pregame.md#if-the-timers-stop) |
 | `infra/watch.yml` | Checks the server, Supabase, and the daily data from AWS each hour, apart from GitHub. [What watches what](docs/monitoring.md) |
+| `infra/daily.yml` | A monthly spending limit on AWS, and one email each morning that says [how everything is](docs/monitoring.md#the-daily-email) |
 | `.github/workflows/keep-database.yml` | Calls the database twice a week, because free Supabase projects pause when quiet |
 | `api/index.py`, `vercel.json` | Serve those tools at `/mcp` |
 | `server.json` | The listing in the public MCP registry |

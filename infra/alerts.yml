@@ -37,6 +37,13 @@ Resources:
             Condition:
               StringEquals: { "aws:SourceAccount": !Ref AWS::AccountId }
               ArnLike: { "aws:SourceArn": !Sub "arn:aws:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:nocap-*" }
+          - Effect: Allow # the spending limit in infra/daily.yml
+            Principal: { Service: budgets.amazonaws.com }
+            Action: sns:Publish
+            Resource: !Ref Warning
+            Condition:
+              StringEquals: { "aws:SourceAccount": !Ref AWS::AccountId }
+              ArnLike: { "aws:SourceArn": !Sub "arn:aws:budgets::${AWS::AccountId}:*" }
 
   # AWS reports failures only when there are some, and nothing at all between runs. So these
   # look only at minutes with a run, and keep their state in between: the hours with no games
