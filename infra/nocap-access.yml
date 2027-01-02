@@ -33,6 +33,10 @@ Resources:
               - cloudformation:DescribeStackEvents
               - cloudformation:DescribeStackResources
               - cloudformation:GetTemplate
+              - cloudformation:CreateChangeSet
+              - cloudformation:DescribeChangeSet
+              - cloudformation:ExecuteChangeSet
+              - cloudformation:DeleteChangeSet
             Resource: !Sub "arn:aws:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/nocap-*/*"
           - Sid: Timers
             Effect: Allow
@@ -107,13 +111,13 @@ Resources:
             Effect: Allow
             Action: [iam:GetRole, iam:GetRolePolicy, iam:ListRolePolicies, iam:ListAttachedRolePolicies, iam:DeleteRole, iam:TagRole]
             Resource: !Sub "arn:aws:iam::${AWS::AccountId}:role/nocap-*"
-          - Sid: GiveRolesToTimersAndJobs
+          - Sid: GiveRolesToWhatUsesThem
             Effect: Allow
             Action: iam:PassRole
             Resource: !Sub "arn:aws:iam::${AWS::AccountId}:role/nocap-*"
             Condition:
               StringEquals:
-                iam:PassedToService: [events.amazonaws.com, codebuild.amazonaws.com]
+                iam:PassedToService: [events.amazonaws.com, codebuild.amazonaws.com, lambda.amazonaws.com, cloudformation.amazonaws.com]
           # AWS cannot limit these to names. They only read numbers and check a template.
           - Sid: CannotBeLimitedByName
             Effect: Allow
@@ -146,6 +150,99 @@ Resources:
             Action: [cloudformation:UpdateStack, cloudformation:DeleteStack, cloudformation:CreateChangeSet, cloudformation:ExecuteChangeSet, cloudformation:SetStackPolicy]
             Resource: !Ref AWS::StackId
 
+  # The rest of what the user may do. One policy can hold only 6,144 characters.
+  Watch:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: nocap-watch
+      Description: Manage alerts, functions and budgets named nocap-*.
+      Users: [!Ref UserName]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: Alerts
+            Effect: Allow
+            Action:
+              - sns:CreateTopic
+              - sns:DeleteTopic
+              - sns:GetTopicAttributes
+              - sns:SetTopicAttributes
+              - sns:Subscribe
+              - sns:ListSubscriptionsByTopic
+              - sns:TagResource
+              - sns:UntagResource
+              - sns:ListTagsForResource
+            Resource: !Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-*"
+          - Sid: Alarms
+            Effect: Allow
+            Action:
+              - cloudwatch:PutMetricAlarm
+              - cloudwatch:DeleteAlarms
+              - cloudwatch:DescribeAlarms
+              - cloudwatch:DescribeAlarmHistory
+              - cloudwatch:SetAlarmState
+              - cloudwatch:TagResource
+              - cloudwatch:UntagResource
+              - cloudwatch:ListTagsForResource
+            Resource: !Sub "arn:aws:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:nocap-*"
+          - Sid: Functions
+            Effect: Allow
+            Action:
+              - lambda:CreateFunction
+              - lambda:DeleteFunction
+              - lambda:GetFunction
+              - lambda:GetFunctionConfiguration
+              - lambda:GetFunctionCodeSigningConfig
+              - lambda:GetRuntimeManagementConfig
+              - lambda:UpdateFunctionCode
+              - lambda:UpdateFunctionConfiguration
+              - lambda:InvokeFunction
+              - lambda:AddPermission
+              - lambda:RemovePermission
+              - lambda:GetPolicy
+              - lambda:TagResource
+              - lambda:UntagResource
+              - lambda:ListTags
+            Resource: !Sub "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:nocap-*"
+          - Sid: FunctionLogs
+            Effect: Allow
+            Action:
+              - logs:CreateLogGroup
+              - logs:DeleteLogGroup
+              - logs:PutRetentionPolicy
+              - logs:DescribeLogStreams
+              - logs:GetLogEvents
+              - logs:FilterLogEvents
+              - logs:TagResource
+              - logs:UntagResource
+              - logs:ListTagsForResource
+            Resource:
+              - !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/nocap-*"
+              - !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/nocap-*:*"
+          - Sid: Budgets
+            Effect: Allow
+            Action: [budgets:ViewBudget, budgets:ModifyBudget, budgets:TagResource, budgets:UntagResource, budgets:ListTagsForResource]
+            Resource: !Sub "arn:aws:budgets::${AWS::AccountId}:budget/nocap-*"
+          # AWS cannot limit these to names. They only read numbers and the names of log groups.
+          - Sid: CannotBeLimitedByName
+            Effect: Allow
+            Action: [cloudwatch:GetMetricData, cloudwatch:ListMetrics, logs:DescribeLogGroups]
+            Resource: "*"
+
+  # CloudFormation uses this role to create what a stack lists. It may do exactly what the user may.
+  # With the user's own sign-in, AWS refused on 2027-01-02: "The security token included in the request is invalid".
+  Deploy:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: nocap-deploy
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: cloudformation.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns: [!Ref Manage, !Ref Watch]
+
   # ---------- the most that any role it creates may do ----------
   Boundary:
     Type: AWS::IAM::ManagedPolicy
@@ -166,6 +263,22 @@ Resources:
             Resource:
               - !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/nocap-*"
               - !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/nocap-*:*"
+              - !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/nocap-*"
+              - !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/nocap-*:*"
+          # For the daily summary: send a message, and read the state of our alarms and budget.
+          - Effect: Allow
+            Action: sns:Publish
+            Resource: !Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-*"
+          - Effect: Allow
+            Action: cloudwatch:DescribeAlarms
+            Resource: !Sub "arn:aws:cloudwatch:${AWS::Region}:${AWS::AccountId}:alarm:nocap-*"
+          - Effect: Allow
+            Action: budgets:ViewBudget
+            Resource: !Sub "arn:aws:budgets::${AWS::AccountId}:budget/nocap-*"
+          # When the last backup was, and nothing else of it. The backups are out of reach of this user and every role it makes.
+          - Effect: Allow
+            Action: s3:GetObject
+            Resource: !Sub "arn:aws:s3:::nocap-backups-${AWS::AccountId}/latest.json"
           - Effect: Allow
             Action: s3:ListBucket
             Resource: !Sub "arn:aws:s3:::nocap-${AWS::AccountId}-*"

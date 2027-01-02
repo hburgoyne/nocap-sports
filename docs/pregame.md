@@ -22,6 +22,17 @@ AWS timer, every 15 minutes -> GitHub workflow "NBA pregame" -> scripts/pregame.
 
 The token is a [fine-grained GitHub token](https://github.com/settings/personal-access-tokens/new) for this repository only, with "Actions: Read and write". The token itself could start any workflow here. What limits it is the fixed address in `nocap-access`, and that nobody can read it back. When it expires, both timers stop working: update `nocap-access` with a new one. To stop both, delete `nocap-pregame`.
 
+### Updating `nocap-access`
+
+Only an administrator can, so that the user it limits cannot give itself more:
+
+1. In the AWS console, open CloudFormation in us-east-1, then the stack `nocap-access`, then **Update stack**, **Make a direct update**, and **Replace existing template**.
+2. Upload [infra/nocap-access.yml](../infra/nocap-access.yml) from `main`.
+3. Under **GitHubToken**, keep **Use existing value**, unless the token is what you came to change.
+4. On the last page, tick the box that says the stack makes IAM resources with custom names, and submit. It should end at `UPDATE_COMPLETE`.
+
+After that, create and update every other stack with the role `nocap-deploy` (`--role-arn`). Until then CloudFormation refuses our user's sign-in, so on 2027-01-02 we made the rule `nocap-server`, the topics, and the alarms directly, from the same files. They are not in a stack yet: import them before updating `nocap-pregame` or creating `nocap-alerts`, or the names will clash.
+
 ### After changing the timers
 
 Each needs a run on `main` that AWS started (`workflow_dispatch`), not one started by hand:
