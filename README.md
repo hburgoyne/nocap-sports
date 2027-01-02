@@ -42,12 +42,12 @@ Predictions saved before each game, and scored after it.
 
 ## NHL, 2026-27
 
-**3 games scored, 0 missed.** **Too few to judge a model by.** We will call it evidence at 1,000. Updated 2027-01-02. Details: [nhl/summary.json](nhl/summary.json).
+**4 games scored, 0 missed.** **Too few to judge a model by.** We will call it evidence at 1,000. Updated 2027-01-02. Details: [nhl/summary.json](nhl/summary.json).
 
 | Model | Version | Status | Author | Games | Log loss | Accuracy |
 |---|---|---|---|---|---|---|
-| `nhl-home-rate` | 0.1.0 | baseline | No Cap | 3 | 0.6722 | 66.7% |
-| `nhl-team-ratings` | 0.1.0 | primary | No Cap | 3 | 0.7973 | 33.3% |
+| `nhl-home-rate` | 0.1.0 | baseline | No Cap | 4 | 0.6956 | 50.0% |
+| `nhl-team-ratings` | 0.1.0 | primary | No Cap | 4 | 0.7203 | 50.0% |
 
 Lower log loss is better, and it is the main measure. Compare models only on the same games: each `summary.json` has the baseline's score on each model's games, and the margin of error once there are 10 days of games. A few hundred games can still mislead.
 

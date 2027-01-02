@@ -2,44 +2,54 @@
   "league": "NHL",
   "season": 2027,
   "credit": "NHL results from BALLDONTLIE and Puck API.",
-  "updated_at": "2027-01-02T00:31:33+00:00",
+  "updated_at": "2027-01-02T03:48:25+00:00",
   "first_saved_at": "2027-01-01T19:02:35+00:00",
   "main_measure": "log_loss",
-  "games_scored": 3,
+  "games_scored": 4,
   "games_missed": 0,
+  "missed_because": {
+    "not_predicted": 0,
+    "predicted_too_late": 0,
+    "different_matchup": 0
+  },
+  "predicted_and_not_scored": {
+    "called_off_or_not_countable": 0,
+    "no_longer_listed": 0,
+    "waiting": 19
+  },
   "models": [
     {
       "model": "nhl-home-rate",
       "version": "0.1.0",
       "status": "baseline",
       "author": "No Cap",
-      "games": 3,
-      "log_loss": 0.67223,
-      "brier": 0.23956,
-      "accuracy": 0.6667
+      "games": 4,
+      "log_loss": 0.6956,
+      "brier": 0.25122,
+      "accuracy": 0.5
     },
     {
       "model": "nhl-team-ratings",
       "version": "0.1.0",
       "status": "primary",
       "author": "No Cap",
-      "games": 3,
-      "log_loss": 0.79725,
-      "brier": 0.30109,
-      "accuracy": 0.3333,
-      "baseline_log_loss": 0.67223,
+      "games": 4,
+      "log_loss": 0.72034,
+      "brier": 0.26329,
+      "accuracy": 0.5,
+      "baseline_log_loss": 0.6956,
       "comparison": {
         "versus": "nhl-home-rate",
-        "log_loss_gain": -0.12501,
+        "log_loss_gain": -0.02474,
         "interval_95": null
       },
       "calibration": [
         {
           "from": 0.2,
           "to": 0.4,
-          "games": 1,
-          "predicted": 0.3817,
-          "actual": 1.0
+          "games": 2,
+          "predicted": 0.3844,
+          "actual": 0.5
         },
         {
           "from": 0.4,
