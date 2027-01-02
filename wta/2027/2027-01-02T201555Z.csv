@@ -1,0 +1,17 @@
+saved_at,game_id,starts_at,home,away,neutral_site,home_id,away_id,model,version,home_win_probability,low_80,high_80,results_through
+2027-01-02T20:15:55+00:00,187969,2027-01-03T01:00:00.000Z,anastasia-potapova,noma-noha-akugue,True,2971,7849,wta-coin-flip,0.1.0,0.50000,,,2026-12-20
+2027-01-02T20:15:55+00:00,187969,2027-01-03T01:00:00.000Z,anastasia-potapova,noma-noha-akugue,True,2971,7849,wta-player-ratings,0.1.0,0.72631,0.50851,0.87190,2026-12-20
+2027-01-02T20:15:55+00:00,187978,2027-01-03T01:00:00.000Z,kamilla-rakhimova,daria-kasatkina,True,3908,2191,wta-coin-flip,0.1.0,0.50000,,,2026-12-20
+2027-01-02T20:15:55+00:00,187978,2027-01-03T01:00:00.000Z,kamilla-rakhimova,daria-kasatkina,True,3908,2191,wta-player-ratings,0.1.0,0.61682,0.40332,0.79311,2026-12-20
+2027-01-02T20:15:55+00:00,187963,2027-01-03T02:00:00.000Z,ashlyn-krueger,kimberly-birrell,True,6724,2588,wta-coin-flip,0.1.0,0.50000,,,2026-12-20
+2027-01-02T20:15:55+00:00,187963,2027-01-03T02:00:00.000Z,ashlyn-krueger,kimberly-birrell,True,6724,2588,wta-player-ratings,0.1.0,0.60250,0.38591,0.78522,2026-12-20
+2027-01-02T20:15:55+00:00,187982,2027-01-03T02:30:00.000Z,emerson-jones,cristina-bucsa,True,12287,3157,wta-coin-flip,0.1.0,0.50000,,,2026-12-20
+2027-01-02T20:15:55+00:00,187982,2027-01-03T02:30:00.000Z,emerson-jones,cristina-bucsa,True,12287,3157,wta-player-ratings,0.1.0,0.34831,0.17939,0.56648,2026-12-20
+2027-01-02T20:15:55+00:00,187977,2027-01-03T04:00:00.000Z,maya-joint,aliaksandra-sasnovich,True,14146,1809,wta-coin-flip,0.1.0,0.50000,,,2026-12-20
+2027-01-02T20:15:55+00:00,187977,2027-01-03T04:00:00.000Z,maya-joint,aliaksandra-sasnovich,True,14146,1809,wta-player-ratings,0.1.0,0.38033,0.21466,0.57952,2026-12-20
+2027-01-02T20:15:55+00:00,187981,2027-01-03T04:00:00.000Z,alycia-parks,elena-gabriela-ruse,True,5309,2748,wta-coin-flip,0.1.0,0.50000,,,2026-12-20
+2027-01-02T20:15:55+00:00,187981,2027-01-03T04:00:00.000Z,alycia-parks,elena-gabriela-ruse,True,5309,2748,wta-player-ratings,0.1.0,0.26877,0.12718,0.48111,2026-12-20
+2027-01-02T20:15:55+00:00,187971,2027-01-03T05:30:00.000Z,nikola-bartunkova,magdalena-frech,True,7804,2672,wta-coin-flip,0.1.0,0.50000,,,2026-12-20
+2027-01-02T20:15:55+00:00,187971,2027-01-03T05:30:00.000Z,nikola-bartunkova,magdalena-frech,True,7804,2672,wta-player-ratings,0.1.0,0.69059,0.47382,0.84691,2026-12-20
+2027-01-02T20:15:55+00:00,187960,2027-01-03T07:00:00.000Z,jil-teichmann,daria-snigur,True,2617,5941,wta-coin-flip,0.1.0,0.50000,,,2026-12-20
+2027-01-02T20:15:55+00:00,187960,2027-01-03T07:00:00.000Z,jil-teichmann,daria-snigur,True,2617,5941,wta-player-ratings,0.1.0,0.30445,0.14673,0.52699,2026-12-20
