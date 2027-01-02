@@ -77,7 +77,7 @@ The method is the same as for college basketball, with these differences:
 - **The baseline is a coin flip,** because nobody is at home. Elo from wins is the more serious comparison, and the models beat it on the practice seasons ([log](../experiments/tennis.md#every-idea-against-the-current-model)).
 - **Only completed main-draw matches are scored.** Retirements, defaults, and walkovers, about 4% of matches, neither teach the ratings nor count in the test. So a probability means "if the match is completed".
 - **Results are held until the next day,** in universal time. A few matches are misdated, and we move those to the latest date that fits the draw.
-- **The live record wants a prediction an hour before the start,** not 15 minutes, because tennis starts move. A match with no known start never counts.
+- **The live record wants a prediction an hour before the start,** not 15 minutes, because tennis starts move. A match with no known start never counts. Once a listed start has passed, we assume that play began, so nothing saved after a suspension counts, even if the match is listed again for the next day.
 
 ## Compared with betting odds
 

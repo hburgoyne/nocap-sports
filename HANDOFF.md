@@ -147,10 +147,13 @@ Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in
 - **The probability is for a completed match.** Retirements and walkovers are left out everywhere, and every reply says so.
 - **Each day's update asks for 20 days back and 9 ahead** (`refresh` in `nocap/tennis/data.py`), one call for each tour, and replaces what we had for those days. Files hold one month, so that the archive stays small. Past seasons come from the archive.
 - **SportsDataHQ and AcesAPI are one source with two doors.** If neither answers, our copy stands in, predictions say so, and the daily job fails at its end.
-- **The live record misses matches by design.** A next round is known only the evening before, and the job runs once a day, so some matches start before we can predict them. They count as missed.
+- **The live record misses matches by design.** A next round is known only the evening before, and the job runs once a day, so some matches start before we can predict them. They count as missed, and `missed_because` in `summary.json` says why.
+- **Nobody tells us when play began.** Each update compares the source's list with our last copy. If a listed start had passed, `earlier_start` keeps it, and only predictions from before it count (`earlier_start` in `nocap/tennis/data.py`). The same players in the same round of an event are the same match, even under a new id. Our archive keeps every day's list.
+- **Tennis rates players on the universal date,** in the tool and the record (`ZONE` in `nocap/tennis/predictor.py`). Other leagues use New York's.
+- **Ranges do not use the fitted weights.** See `chance` in `nocap/tennis/predictor.py` and [docs/tennis-ranges.md](docs/tennis-ranges.md).
 - **Draws list placeholders such as "TBD".** `read` drops them.
 - **The tour season opens in the last days of December,** under the next year's number (`current_season` in `nocap/catalog.py`).
-- **Most useful next:** Challenger and ITF results, which need another source. Then `layoff` and `head-to-head` in [the log](experiments/tennis.md).
+- **Most useful next:** Challenger and ITF results, which need another source. Then `layoff-and-meetings` in [the log](experiments/tennis.md).
 
 ### NBA
 

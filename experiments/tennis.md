@@ -67,6 +67,9 @@ We searched one setting at a time on the practice seasons, about 90 values for t
 | `newcomer-average` | Newcomers start at 0 | -0.00 (-0.00 to +0.00) | +0.00 (-0.00 to +0.00) | Null |
 | `five-same` | Treat best of five like best of three | -1.69 (-2.32 to -1.07) | | **Kept the difference** |
 | `layoff` | No match for over 60 days | +0.46 (+0.09 to +0.83) | +0.22 (-0.09 to +0.55) | Small gain. Left out for now |
+| `layoff-and-meetings` | `layoff` and `head-to-head` together | +1.03 (+0.50 to +1.56) | +0.61 (+0.02 to +1.20) | **Best lead.** Not added yet |
+| `change-on-surfaces-slow` | Surface differences change as slowly as the men's | | -0.04 (-0.11 to +0.03) | Null |
+| `change-on-surfaces-fast` | As fast as the women's | -0.19 (-0.46 to +0.08) | | Null |
 | `tired` | Games played in the last three days | -0.01 (-0.19 to +0.16) | -0.03 (-0.13 to +0.06) | Null |
 | `head-to-head` | Past meetings, beyond what the ratings learned | +0.54 (+0.18 to +0.91) | +0.37 (-0.13 to +0.85) | Small gain. Left out for now |
 | `hurt` | Retired or withdrew in the last 30 days | +0.08 (-0.09 to +0.26) | -0.02 (-0.24 to +0.19) | Null |
@@ -74,13 +77,15 @@ We searched one setting at a time on the practice seasons, about 90 values for t
 | `fit-3-seasons` | Fit the weights on 3 seasons, not 5 | +0.04 (-0.12 to +0.19) | +0.01 (-0.08 to +0.10) | Null |
 | `fit-10-seasons` | On 10 | -0.00 (-0.16 to +0.16) | -0.04 (-0.14 to +0.05) | Null |
 
-**Two ideas helped a little.** A long break and past meetings each gained about half a thousandth for the men, clearly above zero. With 18 ideas tried on each tour, one or two would look that good by luck, and each adds an input to explain. Test them together before adding either.
+**Two ideas helped a little.** A long break and past meetings each gained about half a thousandth for the men, clearly above zero. Together they gain about as much as both apart, 1.03 and 0.61, in 10 of 12 seasons on each tour. With about 20 ideas tried on each tour, some would look good by luck, and 2023-2026 is used up, so we have not added them. The live record could compare them fairly.
+
+**How fast surface differences change hardly matters.** The women's setting is about 30 times the men's, but each tour scores the same with the other's. The data cannot tell them apart, so do not read anything into the difference.
 
 **`newcomer-average` is not a test of much.** Moving where newcomers start hardly changes anything, because what matters is how far the others have moved from it.
 
 ## How wide the ranges should be
 
-`python scripts/ranges.py atp` measures the real error about players over the one that the ratings claim ([how](../docs/uncertainty.md#how-we-check-the-ranges)). On the practice seasons it was 1.07 for the men and 1.55 for the women, so the women's ranges use 1.5 times the claimed variance. No probability changed. On 2023-2026, the result was then 1.06 (0.97 to 1.14) and 0.98 (0.81 to 1.12).
+See [docs/tennis-ranges.md](../docs/tennis-ranges.md). In short, real error about players was 1.06 times what the ratings claim for the men on the practice seasons, and about 1.5 times for the women, in luck as well, so the women's are scaled by 1.5. A later check on invented tours showed that ranges were too narrow for another reason, a slope pulled down by our own errors, and fixed it. No probability changed.
 
 ## Against betting odds
 
@@ -89,6 +94,6 @@ On the last eight Grand Slams, 2025 and 2026, closing odds scored 0.5270 for the
 ## Ideas nobody has tried yet
 
 - Challenger and ITF results, which would help most in qualifying and early rounds. AcesAPI does not have them.
-- `layoff` and `head-to-head` together.
+- Wider ranges after a long break, and for men with 10 to 49 matches ([why](../docs/tennis-ranges.md)).
 - Serve and return statistics, or the speed of each court.
 - Learning from matches that ended in a retirement.

@@ -69,7 +69,8 @@
     "Does not know about injuries, illness, tiredness, or the weather.",
     "Knows only tour matches: main draws since 2007, and qualifying since 2022. It has not seen Challenger or ITF results, so it knows little about players who come from there.",
     "Starts someone it has never seen below the tour average, with a wide range.",
-    "Slow to notice a player who comes back changed from a long break."
+    "Slow to notice a player who comes back changed from a long break. Its range is too narrow then.",
+    "Its 80% ranges are approximate, and leave out doubt about injuries or a surface you did not name. See docs/tennis-ranges.md."
   ],
   "experiments": "https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/tennis.md",
   "license": "MIT"
