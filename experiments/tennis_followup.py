@@ -21,7 +21,7 @@ from nocap.tennis.predictor import DAY_ONE, chance
 
 PERIODS = {"2011-2022": models.PRACTICE_SEASONS, "2023-2026": models.UNSEEN_SEASONS}
 STEPS = {0: "first match back", 1: "second", 2: "third", 3: "4th to 6th", 4: "4th to 6th", 5: "4th to 6th"}
-SIZES, LEFT = np.arange(0, 301, 5), (0.25, 0.5, 0.75, 0.9)
+LEFT = (0.25, 0.5, 0.75, 0.9)
 
 
 def prepare(tour):

@@ -10,8 +10,8 @@ on:
         options: [atp, cbb, cfb, nba, nhl, wta]
       what:
         type: choice
-        description: Try ideas, run the full test and print the files it writes, compare with betting odds, measure how wide the ranges should be, print today's ratings, or print the NHL's as if BALLDONTLIE, or every source of shots, were down
-        options: [ideas, test, odds, ranges, ratings, no-balldontlie, no-shots]
+        description: Try ideas, run the full test and print the files it writes, compare with betting odds, measure how wide the ranges should be, count what the private tennis challenger has saved (and score it once its review date has come), print today's ratings, or print the NHL's as if BALLDONTLIE, or every source of shots, were down
+        options: [ideas, test, odds, ranges, challenger, ratings, no-balldontlie, no-shots]
       ideas:
         description: Ideas in experiments/run.py, or tennis.py, whose names start with these words, or all
         default: players stale out
@@ -56,6 +56,12 @@ jobs:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       - if: inputs.what == 'ranges'
         run: python scripts/ranges.py "$LEAGUE"
+      - if: inputs.what == 'challenger'
+        run: |
+          python scripts/challenger.py report "$LEAGUE"
+          python scripts/league.py "$LEAGUE" --ratings ratings/ && python scripts/challenger.py try "$LEAGUE" ratings/
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       - if: inputs.league == 'nhl' && (inputs.what == 'ratings' || startsWith(inputs.what, 'no-'))
         run: python scripts/archive.py fill nhl
         env:

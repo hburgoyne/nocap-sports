@@ -185,8 +185,18 @@ jobs:
           exit 1
         env:
           REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+      # A second tennis forecast, saved only to our private archive, to compare later: docs/tennis-challenger.md.
+      # It runs once everything public is out. To stop it, set the repository variable TENNIS_CHALLENGER to off.
+      - id: challenger
+        if: (matrix.league == 'atp' || matrix.league == 'wta') && vars.TENNIS_CHALLENGER != 'off'
+        run: python scripts/challenger.py save "$LEAGUE" ratings/
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        continue-on-error: true
       - if: steps.archive.outcome == 'failure'
         run: echo "The ratings are out, but today's data was not archived." && exit 1
+      - if: ${{ !cancelled() && steps.challenger.outcome == 'failure' }}
+        run: echo "Everything public is out, but the private tennis challenger failed or is incomplete." && exit 1
       # Fails on purpose, so that GitHub tells us. Predictions carry the same warning.
       - if: ${{ !cancelled() && hashFiles('problems.txt') != '' }}
         run: echo "The ratings are out, but some data is old:" && cat problems.txt && exit 1

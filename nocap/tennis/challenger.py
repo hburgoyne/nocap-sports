@@ -18,10 +18,11 @@ VERSION = "0.1.0"
 AGAINST = "0.1.0"  # the version of the published model that it is compared with
 BREAK = 60  # days without a completed match. More than this is a long break
 # Fitted like the published weights, on main-draw matches of 2022-2026: experiments/tennis.py TOUR freeze
-WEIGHTS = {"atp": None, "wta": None}
+WEIGHTS = {"atp": (1.65989, 0.7115, -0.30264, 0.13546), "wta": (1.43321, 0.0, -0.21484, 0.07268)}
 # Range only: how much more our error about a player varies in the first match after a break, in points squared, and the
 # share of that left after each match played. Chosen on 2011-2022: experiments/tennis.py TOUR breaks
-RETURN = {"atp": (0.0, 0.5), "wta": (0.0, 0.5)}
+RETURN = {"atp": (14.0, 0.9), "wta": (22.0, 0.9)}
+MATCHES_BACK = 6  # after this many, the extra is gone
 
 
 def names(tour):
@@ -70,7 +71,7 @@ def extra(memory, player, day, tour):
     """How much wider to make the variance for one player who is back from a break, in points squared."""
     first, left = RETURN[tour]
     back = memory.matches_back(player, day)
-    return 0.0 if back is None else first * left**back
+    return 0.0 if back is None or back >= MATCHES_BACK else first * left**back
 
 
 def forecast(a, b, ids, day, surface, five, ratings, memory):
