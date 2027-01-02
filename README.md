@@ -21,14 +21,14 @@ Predictions saved before each game, and scored after it.
 
 ## NBA, 2026-27
 
-**29 games scored, 0 missed.** **Too few to judge a model by.** We will call it evidence at 1,000. Updated 2027-01-02. Details: [nba/summary.json](nba/summary.json).
+**32 games scored, 0 missed.** **Too few to judge a model by.** We will call it evidence at 1,000. Updated 2027-01-02. Details: [nba/summary.json](nba/summary.json).
 
 | Model | Version | Status | Author | Games | Log loss | Accuracy |
 |---|---|---|---|---|---|---|
-| `nba-home-rate` | 0.1.0 | baseline | No Cap | 29 | 0.6725 | 62.1% |
-| `nba-home-rate` | 0.2.0 | baseline | No Cap | 2 | 0.6993 | 50.0% |
-| `nba-team-ratings` | 0.1.0 | primary | No Cap | 29 | 0.4474 | 75.9% |
-| `nba-team-ratings` | 0.2.0 | primary | No Cap | 2 | 0.5265 | 50.0% |
+| `nba-home-rate` | 0.1.0 | baseline | No Cap | 32 | 0.6715 | 62.5% |
+| `nba-home-rate` | 0.2.0 | baseline | No Cap | 5 | 0.6771 | 60.0% |
+| `nba-team-ratings` | 0.1.0 | primary | No Cap | 32 | 0.4343 | 78.1% |
+| `nba-team-ratings` | 0.2.0 | primary | No Cap | 5 | 0.3969 | 80.0% |
 
 ## NFL, 2026-27
 
