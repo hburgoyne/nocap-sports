@@ -2,10 +2,10 @@
   "league": "Men's college basketball",
   "season": 2027,
   "credit": "Data provided by CollegeBasketballData.com.",
-  "updated_at": "2027-01-01T18:54:54+00:00",
+  "updated_at": "2027-01-02T00:10:24+00:00",
   "first_saved_at": "2026-12-27T00:45:07+00:00",
   "main_measure": "log_loss",
-  "games_scored": 150,
+  "games_scored": 160,
   "games_missed": 0,
   "models": [
     {
@@ -13,24 +13,24 @@
       "version": "0.1.0",
       "status": "baseline",
       "author": "No Cap",
-      "games": 150,
-      "log_loss": 0.64147,
-      "brier": 0.2246,
-      "accuracy": 0.66
+      "games": 160,
+      "log_loss": 0.63245,
+      "brier": 0.22022,
+      "accuracy": 0.675
     },
     {
       "model": "cbb-roster-ratings",
       "version": "0.1.0",
       "status": "primary",
       "author": "No Cap",
-      "games": 150,
-      "log_loss": 0.43939,
-      "brier": 0.14945,
-      "accuracy": 0.7733,
-      "baseline_log_loss": 0.64147,
+      "games": 160,
+      "log_loss": 0.43768,
+      "brier": 0.14792,
+      "accuracy": 0.7812,
+      "baseline_log_loss": 0.63245,
       "comparison": {
         "versus": "cbb-home-rate",
-        "log_loss_gain": 0.20208,
+        "log_loss_gain": 0.19477,
         "interval_95": null
       },
       "calibration": [
@@ -44,30 +44,30 @@
         {
           "from": 0.2,
           "to": 0.4,
-          "games": 20,
-          "predicted": 0.3134,
-          "actual": 0.35
+          "games": 21,
+          "predicted": 0.3148,
+          "actual": 0.3333
         },
         {
           "from": 0.4,
           "to": 0.6,
-          "games": 24,
-          "predicted": 0.5056,
-          "actual": 0.4167
+          "games": 27,
+          "predicted": 0.5053,
+          "actual": 0.4815
         },
         {
           "from": 0.6,
           "to": 0.8,
-          "games": 39,
-          "predicted": 0.7133,
-          "actual": 0.641
+          "games": 43,
+          "predicted": 0.7122,
+          "actual": 0.6744
         },
         {
           "from": 0.8,
           "to": 1.0,
-          "games": 60,
-          "predicted": 0.9397,
-          "actual": 0.95
+          "games": 62,
+          "predicted": 0.9386,
+          "actual": 0.9516
         }
       ]
     },
@@ -76,14 +76,14 @@
       "version": "0.1.0",
       "status": "deprecated",
       "author": "No Cap",
-      "games": 150,
-      "log_loss": 0.44702,
-      "brier": 0.1517,
-      "accuracy": 0.7733,
-      "baseline_log_loss": 0.64147,
+      "games": 160,
+      "log_loss": 0.44194,
+      "brier": 0.14875,
+      "accuracy": 0.7812,
+      "baseline_log_loss": 0.63245,
       "comparison": {
         "versus": "cbb-home-rate",
-        "log_loss_gain": 0.19444,
+        "log_loss_gain": 0.19051,
         "interval_95": null
       },
       "calibration": [
@@ -97,30 +97,30 @@
         {
           "from": 0.2,
           "to": 0.4,
-          "games": 20,
-          "predicted": 0.3171,
-          "actual": 0.3
+          "games": 21,
+          "predicted": 0.3181,
+          "actual": 0.2857
         },
         {
           "from": 0.4,
           "to": 0.6,
-          "games": 20,
-          "predicted": 0.5053,
-          "actual": 0.45
+          "games": 22,
+          "predicted": 0.5059,
+          "actual": 0.5
         },
         {
           "from": 0.6,
           "to": 0.8,
-          "games": 43,
-          "predicted": 0.708,
-          "actual": 0.6512
+          "games": 48,
+          "predicted": 0.7083,
+          "actual": 0.6875
         },
         {
           "from": 0.8,
           "to": 1.0,
-          "games": 60,
-          "predicted": 0.9371,
-          "actual": 0.9333
+          "games": 62,
+          "predicted": 0.9363,
+          "actual": 0.9355
         }
       ]
     }
