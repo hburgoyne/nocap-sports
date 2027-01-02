@@ -7,7 +7,7 @@ on:
     inputs:
       league:
         type: choice
-        options: [cbb, cfb, mlb, nba, nfl, nhl]
+        options: [atp, cbb, cfb, mlb, nba, nfl, nhl, wta]
       games_only:
         type: boolean
         description: For the NHL, skip the box scores, which take hours
@@ -30,9 +30,9 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -e ".[dev]"
-      # The NHL's box scores take hours, and both college sports share a small monthly
-      # limit, so start from what is already saved.
-      - if: inputs.league == 'nhl' || inputs.league == 'cfb' || inputs.league == 'cbb'
+      # The NHL's box scores take hours, and the college sports and tennis have small monthly
+      # limits, so start from what is already saved.
+      - if: inputs.league == 'nhl' || inputs.league == 'cfb' || inputs.league == 'cbb' || inputs.league == 'atp' || inputs.league == 'wta'
         run: |
           python scripts/archive.py restore "$LEAGUE"
           season=$(python -c "from datetime import date; from nocap.catalog import current_season; print(current_season('$LEAGUE', date.today()))")
@@ -44,6 +44,7 @@ jobs:
         env:
           CBBD_API_KEY: ${{ (inputs.league == 'cbb' || inputs.league == 'cfb') && secrets.CBBD_API_KEY || '' }}
           BALLDONTLIE_API_KEY: ${{ inputs.league == 'nhl' && secrets.BALLDONTLIE_API_KEY || '' }}
+          SPORTSDATAHQ_API_KEY: ${{ (inputs.league == 'atp' || inputs.league == 'wta') && secrets.SPORTSDATAHQ_API_KEY || '' }}
           BALLDONTLIE_PER_MINUTE: 55
           GAMES_ONLY: ${{ inputs.games_only }}
       - if: ${{ !cancelled() && steps.fetch.outcome != 'skipped' }} # keep what came, even if the rest failed
@@ -57,6 +58,6 @@ jobs:
       - run: |
           seen=$(curl -sS -X POST https://gtcbcknepnygahribffn.supabase.co/storage/v1/object/list/inputs \
             -H "apikey: $(python -c 'from nocap.feedback import KEY; print(KEY)')" \
-            -H "Content-Type: application/json" -d "{\"prefix\": \"$LEAGUE\"}")
+            -H "Content-Type: application/json" -d "{\"prefix\": \"$(case "$LEAGUE" in atp|wta) echo tennis ;; *) echo "$LEAGUE" ;; esac)\"}")
           echo "$seen" | head -c 200
           [ "$seen" = "[]" ] || echo "$seen" | grep -q '"error"'

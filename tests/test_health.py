@@ -52,7 +52,8 @@ def test_old_ratings(tmp_path, hours, season, now, bad):
 ])
 def test_missing_ratings(tmp_path, month, missing):
     found = health.old_ratings(tmp_path, datetime(2027, month, 15, tzinfo=timezone.utc))
-    assert {problem.split(":")[0] for problem in found} == missing
+    tennis = {"atp", "wta"} if month < 11 else set()  # all year but for the end
+    assert {problem.split(":")[0] for problem in found} == missing | tennis
 
 
 @pytest.mark.parametrize("games, bad", [

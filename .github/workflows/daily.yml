@@ -69,6 +69,8 @@ jobs:
           - { league: nba, key: BALLDONTLIE_API_KEY, save: true }
           - { league: nhl, key: BALLDONTLIE_API_KEY, save: true }
           - { league: mlb, key: BALLDONTLIE_API_KEY } # needs only the current season
+          - { league: atp } # tennis. Past seasons come from our archive, and only the fill step needs a key
+          - { league: wta }
           - { league: nfl } # open data, so no key, and nothing to save between runs
     # The data keys and the token are given only to the steps that need them.
     env:
@@ -106,13 +108,16 @@ jobs:
       # If this fails too, the next step tries the downloads itself.
       # The NHL's also asks two more sources, and Puck API can replace BALLDONTLIE.
       # College football's brings back past seasons, and never the current one.
-      - if: matrix.league == 'cfb' || matrix.league == 'nfl' || matrix.league == 'nhl'
+      # Tennis brings back every past match, and fetches the last weeks and the next days.
+      - if: matrix.league != 'cbb' && matrix.league != 'nba' && matrix.league != 'mlb'
         run: python scripts/archive.py fill "$LEAGUE"
         env:
           BALLDONTLIE_API_KEY: ${{ matrix.league == 'nhl' && secrets.BALLDONTLIE_API_KEY || '' }}
           BALLDONTLIE_PER_MINUTE: 50
           PUCK_API_KEY: ${{ matrix.league == 'nhl' && secrets.PUCK_API_KEY || '' }}
           ODDS_API_KEY: ${{ matrix.league == 'nhl' && secrets.ODDS_API_KEY || '' }}
+          SPORTSDATAHQ_API_KEY: ${{ (matrix.league == 'atp' || matrix.league == 'wta') && secrets.SPORTSDATAHQ_API_KEY || '' }}
+          ACES_API_KEY: ${{ (matrix.league == 'atp' || matrix.league == 'wta') && secrets.ACES_API_KEY || '' }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         continue-on-error: true
       - run: env "${{ matrix.key || 'NO_KEY' }}=$KEY" python scripts/league.py "$LEAGUE" --ratings ratings/
@@ -151,7 +156,7 @@ jobs:
       - run: |
           sh scripts/get_branch.sh ratings out
           rm -rf out/.git
-          for model in cbb-roster-ratings cfb-team-ratings nba-team-ratings nfl-injury-ratings nhl-team-ratings mlb-runs-starters; do
+          for model in atp-player-ratings wta-player-ratings cbb-roster-ratings cfb-team-ratings nba-team-ratings nfl-injury-ratings nhl-team-ratings mlb-runs-starters; do
             if [ -f "ratings/$model.json" ]; then cp "ratings/$model.json" "out/$LEAGUE-ratings.json"; fi
           done
           if [ -f homepage.json ]; then cp homepage.json out/; fi
