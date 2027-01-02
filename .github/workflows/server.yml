@@ -1,10 +1,12 @@
 name: Server check
 
-# Each hour, whatever the other jobs are doing. GitHub can start it late.
+# Each hour. The timer on AWS starts it through pregame.yml, because GitHub skips most
+# of its own hourly runs. GitHub's stay as a backup, in case AWS stops.
 on:
   schedule:
     - cron: "47 * * * *"
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
