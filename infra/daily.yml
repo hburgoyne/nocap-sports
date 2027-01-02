@@ -1,31 +1,7 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: No Cap - a spending limit that warns us, and one email each morning that says how everything is. Needs the nocap-access, nocap-alerts, and nocap-watch stacks. See docs/monitoring.md.
-
-Parameters:
-  MonthlyDollars:
-    Type: Number
-    Default: 5
-    Description: Warn when this month's spending on resources tagged project=nocap nears this.
+Description: No Cap - one email each morning that says how everything is. Needs the nocap-access, nocap-alerts, and nocap-watch stacks. See docs/monitoring.md.
 
 Resources:
-  Budget:
-    Type: AWS::Budgets::Budget
-    Properties:
-      Budget:
-        BudgetName: nocap-monthly
-        BudgetType: COST
-        TimeUnit: MONTHLY
-        BudgetLimit: { Amount: !Ref MonthlyDollars, Unit: USD }
-        CostFilters: { TagKeyValue: ["user:project$nocap"] }
-        CostTypes: { IncludeCredit: false, IncludeRefund: false } # so that credits do not hide what we spend
-      NotificationsWithSubscribers:
-        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 50, ThresholdType: PERCENTAGE }
-          Subscribers: [{ SubscriptionType: SNS, Address: !Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-warning" }]
-        - Notification: { NotificationType: ACTUAL, ComparisonOperator: GREATER_THAN, Threshold: 100, ThresholdType: PERCENTAGE }
-          Subscribers: [{ SubscriptionType: SNS, Address: !Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-warning" }]
-        - Notification: { NotificationType: FORECASTED, ComparisonOperator: GREATER_THAN, Threshold: 100, ThresholdType: PERCENTAGE }
-          Subscribers: [{ SubscriptionType: SNS, Address: !Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-warning" }]
-
   Topic: # its own, so that anyone can leave the daily email and still get the alerts
     Type: AWS::SNS::Topic
     Properties: { TopicName: nocap-daily, DisplayName: No Cap }

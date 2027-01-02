@@ -10,7 +10,7 @@ Supabase's free plan keeps no backups that we can restore, and a past day's inpu
 
 - **Complete means checked.** AWS refuses a file that arrives damaged. Then the job compares the bucket with the manifest and with the archive's own list, and only then writes `latest.json`. If that is over 24 hours old, [AWS warns us](monitoring.md).
 - **The bucket** is encrypted, closed to the public, and keeps replaced files for 90 days ([infra/nocap-backups.yml](../infra/nocap-backups.yml)). The backup job can add and read, but not delete.
-- **No AWS key is stored.** GitHub signs a note saying that the job runs on `main` of this repository, and AWS lets it in for an hour. The hourly checks cannot use this, and can read only `latest.json`.
+- **No AWS key is stored.** GitHub signs a note saying that the job runs on `main` of this repository, and AWS lets it in for an hour. The note names the repository by number as well as name, because GitHub does so for repositories made after July 15, 2026. The hourly checks cannot use this, and can read only `latest.json`.
 - **If someone asks us to delete their email,** it leaves the backups after 90 days for `days/`, and up to 90 more for its replaced version.
 - **Supabase's own settings are not copied:** keys, and signed-in users, of which we have none. The tables' rules are in `supabase/migrations`.
 
@@ -28,7 +28,7 @@ It fails if anything differs, and GitHub emails us.
 
 1. An administrator creates the stack `nocap-backups` from `infra/nocap-backups.yml`, in us-east-1. If IAM already lists GitHub under Identity providers, choose "already there".
 2. Save the stack's two outputs as the GitHub secrets `AWS_BACKUP_ROLE` and `AWS_BACKUP_BUCKET`.
-3. Apply `supabase/migrations/20270102190000_create_export_tables.sql`.
+3. Apply `supabase/migrations/20270102181933_create_export_tables.sql`.
 4. Run "Backup", then "Restore drill", by hand.
 
 ## Restoring for real

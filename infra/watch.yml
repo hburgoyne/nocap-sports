@@ -1,6 +1,13 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Description: No Cap - checks the live server, Supabase, and the daily data from AWS, so that a silent GitHub cannot hide an outage. Needs the nocap-access and nocap-alerts stacks. See docs/monitoring.md.
 
+Parameters:
+  SendAlerts:
+    Type: String
+    AllowedValues: ["true", "false"]
+    Default: "false"
+    Description: Create the stack with false, start each check once, then update it with true. An alarm with no number yet goes off.
+
 Resources:
   Role:
     Type: AWS::IAM::Role
@@ -220,6 +227,7 @@ Resources:
     Type: AWS::CloudWatch::Alarm
     Properties:
       AlarmName: nocap-watch-server
+      ActionsEnabled: !Ref SendAlerts
       AlarmDescription: nocap.tools has not answered for two hours. Look at its logs on Vercel, then at docs/monitoring.md.
       AlarmActions: [!Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-critical"]
       OKActions: [!Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-critical"]
@@ -236,6 +244,7 @@ Resources:
     Type: AWS::CloudWatch::Alarm
     Properties:
       AlarmName: nocap-watch-supabase
+      ActionsEnabled: !Ref SendAlerts
       AlarmDescription: Supabase has not answered for two hours. Signups, feedback, and the archive of inputs are lost meanwhile. Is the project paused? See docs/monitoring.md.
       AlarmActions: [!Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-critical"]
       OKActions: [!Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-critical"]
@@ -252,6 +261,7 @@ Resources:
     Type: AWS::CloudWatch::Alarm
     Properties:
       AlarmName: nocap-watch-pregame
+      ActionsEnabled: !Ref SendAlerts
       AlarmDescription: Half or more of the NBA games that just began were not predicted again. Later games tonight can still be saved. Follow "If the timers stop" in docs/pregame.md.
       AlarmActions: [!Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-critical"]
       OKActions: [!Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-critical"]
@@ -268,6 +278,7 @@ Resources:
     Type: AWS::CloudWatch::Alarm
     Properties:
       AlarmName: nocap-watch-data
+      ActionsEnabled: !Ref SendAlerts
       AlarmDescription: Ratings, live predictions, or the daily health check are overdue. The log /aws/lambda/nocap-watch says which. See docs/monitoring.md.
       AlarmActions: [!Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-warning"]
       OKActions: [!Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-warning"]
@@ -284,6 +295,7 @@ Resources:
     Type: AWS::CloudWatch::Alarm
     Properties:
       AlarmName: nocap-watch-backup
+      ActionsEnabled: !Ref SendAlerts
       AlarmDescription: No complete backup in the last day. Look at the "Backup" workflow on GitHub, then at docs/backups.md.
       AlarmActions: [!Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-warning"]
       OKActions: [!Sub "arn:aws:sns:${AWS::Region}:${AWS::AccountId}:nocap-warning"]

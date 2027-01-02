@@ -67,7 +67,8 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
-                token.actions.githubusercontent.com:sub: repo:hburgoyne/nocap-sports:ref:refs/heads/main
+                # GitHub adds the numbers of the owner and the repository, so that nobody can take over a freed name.
+                token.actions.githubusercontent.com:sub: repo:hburgoyne@9391611/nocap-sports@1510771326:ref:refs/heads/main
       Policies:
         - PolicyName: add-and-read-backups
           PolicyDocument:
