@@ -63,6 +63,16 @@ button:disabled { opacity: .6; cursor: default; }
 .range { position: relative; height: 30px; margin: 14px 0 6px; border-bottom: 1px solid var(--line); background: linear-gradient(var(--line), var(--line)) 50% 100% / 1px 100% no-repeat; }
 .range i { position: absolute; inset: 7px auto 7px calc(var(--low) * 1%); width: calc((var(--high) - var(--low)) * 1%); background: var(--band); }
 .range b { position: absolute; inset: 0 auto 0 calc(var(--p) * 1% - 2px); width: 4px; background: var(--accent); }
+.example { max-width: 620px; margin: 20px 0 24px; padding: 22px 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.example p { margin: 0; }
+.asked { font-size: 19px; }
+.got { padding-top: 10px; }
+.got b { margin-right: 10px; font-size: 44px; font-stretch: 118%; font-weight: 750; letter-spacing: -.03em; }
+.example .note { padding-top: 8px; }
+.got { display: flex; flex-wrap: wrap; align-items: baseline; }
+.three { max-width: 620px; }
+.three td:nth-child(2) { font-weight: 700; color: var(--accent); }
+.three :is(th, td):nth-child(2) { text-align: right; font-variant-numeric: tabular-nums; }
 .scale { display: flex; justify-content: space-between; color: var(--soft); font-size: 14px; font-variant-numeric: tabular-nums; }
 
 section { padding: 60px 0 0; }

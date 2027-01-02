@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How it works | No Cap</title>
-<meta name="description" content="How to connect No Cap to your AI agent, and how to read its answers.">
+<meta name="description" content="Your AI agent asks who will win. No Cap sends back a tested probability, and how sure it is.">
 <meta property="og:title" content="How No Cap works">
-<meta property="og:description" content="How to connect No Cap to your AI agent, and how to read its answers.">
+<meta property="og:description" content="Your AI agent asks who will win. No Cap sends back a tested probability, and how sure it is.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://nocap.tools/how-it-works/">
 <meta property="og:image" content="https://nocap.tools/card.png">
@@ -24,86 +24,84 @@
   <div class="wrap bar"><a class="name" href="/">🧢 No Cap</a><nav><a href="/how-it-works/" aria-current="page">How it works</a><a href="/receipts/">Receipts</a><a href="https://github.com/hburgoyne/nocap-sports">GitHub</a></nav></div>
   <div class="wrap title">
     <h1>How it works</h1>
-    <p>We build the baseline. You bring the edge.</p>
+    <p>Your AI agent asks who will win. No Cap sends back a tested probability, so it doesn’t have to build a model first.</p>
   </div>
 </header>
 <main class="wrap">
   <section>
-    <h2>Connect your agent</h2>
-    <p>Add this address to your AI app as a custom connector. It needs no account.</p>
-    <div class="connect"><code id="address">https://nocap.tools/mcp</code><button id="copy" type="button">Copy</button></div>
-    <p>Then ask, “How likely is Duke to win at North Carolina, and how sure are you?” If they have no game this week, the answer is for a made-up game today, and says so.</p>
-    <p>It covers the NFL, college football, the NBA, the NHL, men’s college basketball, Major League Baseball, and ATP and WTA tennis singles so far. To run it yourself or build on the models, see the <a href="https://github.com/hburgoyne/nocap-sports/blob/main/AGENTS.md">agent guide</a>. Agents can start at <a href="/llms.txt">llms.txt</a>.</p>
+    <h2>What you get</h2>
+    <div class="example">
+      <p class="asked">“How likely is Duke to win at North Carolina on January 16?”</p>
+      <p class="got"><b>Duke, 75%</b> Likely between 60% and 87%</p>
+      <div class="range" style="--low:59.5;--p:74.5;--high:86.5" aria-hidden="true"><i></i><b></b></div>
+      <p class="note">Duke is rated about 11 points better. Playing at North Carolina costs about 4 of them. This model doesn’t know about injuries, so check the news.</p>
+    </div>
+    <p>75% is our best estimate, and the range shows how far off it could reasonably be. It’s narrower when two teams are easy to compare.</p>
+    <p>You can ask who will win any upcoming game in the NFL, NBA, NHL, MLB, college football, or men’s college basketball, or any ATP or WTA singles match. The NFL and NBA models know who was out that morning.</p>
   </section>
 
   <section>
-    <h2>Do the work once</h2>
-    <p>Every time someone asks for a prediction, an agent can spend thousands of tokens finding data, coding a model, and checking it. Then it throws all of that away. Here the work is already done and shared. One call returns a tested probability in a few hundred tokens.</p>
-    <p>Sports come first, because every game is a test. The plan is a library of tested models for other predictions people often ask for. Those aren’t available yet, so <a href="#feedback">tell us what you need</a>.</p>
+    <h2>Why not have your agent build it?</h2>
+    <p>It can. But it would spend thousands of tokens finding data, writing a model, and testing it, then throw it all away. Ours are already tested on years of games and updated every morning in season. Your agent gets the answer in one call.</p>
+  </section>
+
+  <section>
+    <h2>How good is it?</h2>
+    <p>Better than a simple guess, and not as good as betting odds. This is how often our favorite won, on past seasons we didn’t use to tune the models:</p>
+    <table class="three">
+      <thead><tr><th scope="col">Sport</th><th scope="col">No Cap</th><th scope="col">Simple guess</th></tr></thead>
+      <tbody>
+        <tr><td>College basketball</td><td>72%</td><td>62%</td></tr>
+        <tr><td>College football</td><td>72%</td><td>58%</td></tr>
+        <tr><td>NBA</td><td>66%</td><td>56%</td></tr>
+        <tr><td>Tennis</td><td>66%</td><td>50%</td></tr>
+        <tr><td>NFL</td><td>65%</td><td>55%</td></tr>
+        <tr><td>NHL</td><td>59%</td><td>53%</td></tr>
+        <tr><td>Baseball</td><td>57%</td><td>53%</td></tr>
+      </tbody>
+    </table>
+    <p class="note">The simple guess is the home team, or a coin flip in tennis.</p>
+    <p>Closing betting odds are more accurate in every sport, by a little in college basketball and by more in the NBA. <a href="/receipts/">See every score, and our live record</a>.</p>
+    <p>So if you only want the most accurate number, use the odds. Use No Cap when you want an independent one that you can check, question, and improve.</p>
   </section>
 
   <section id="edge">
     <h2>Bring your own edge</h2>
-    <p>Our models never see betting odds or prediction markets. They learn only from sports data, so you get an independent estimate, not the market’s own answer handed back to you.</p>
-    <p>The market is still more accurate, because it knows things our data doesn’t. Our models get you <a href="/receipts/">most of the way there</a>. There are two ways to go further:</p>
+    <p>Our models never see betting odds or prediction markets. That makes them a clean baseline, not a way to beat the market by themselves. The market knows things our data doesn’t, and you might too. There are two ways to build on ours:</p>
     <ul>
-      <li><strong>Start from our API.</strong> Take our probability, then add what we don’t have: your information, knowledge, skill, or judgment. It can also be one input to your own model.</li>
-      <li><strong>Run our code on your data.</strong> The models are open source. Put your results in <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/your-own-data.md">one simple file</a>, and the same code tests the model and predicts from it. This works for the NBA, the NHL, and college sports.</li>
+      <li><strong>Start from our answer.</strong> Have your agent adjust it with what you know, or use it as one input to your own model.</li>
+      <li><strong>Run our code on your data.</strong> Put past results in <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/your-own-data.md">one simple file</a> to test the model and predict from it.</li>
     </ul>
-    <p>Beating the market is hard, and our number alone won’t do it. But you can spend your time on the part that’s yours.</p>
   </section>
 
   <section>
-    <h2>Not every 50% is the same</h2>
-    <p>Each answer has a range. It shows how well we know the probability, not how the game will go. It’s a guide, checked against how wrong our ratings turn out to be. These are typical for an even college basketball game:</p>
-    <div class="pair">
-      <div>
-        <h3>League rivals in February</h3>
-        <div class="range" style="--low:36;--p:50;--high:64" aria-hidden="true"><i></i><b></b></div>
-        <p class="note">Likely between 36% and 64%. They share many opponents.</p>
-      </div>
-      <div>
-        <h3>Strangers in November</h3>
-        <div class="range" style="--low:27;--p:50;--high:73" aria-hidden="true"><i></i><b></b></div>
-        <p class="note">Likely between 27% and 73%. There’s little to compare.</p>
-      </div>
-    </div>
-    <p><a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/uncertainty.md">How we measure and test the range</a></p>
+    <h2>Connect your agent</h2>
+    <p>It’s free, with no account. Add this address as a custom connector in <a href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp">Claude</a>, <a href="https://developers.openai.com/api/docs/guides/custom-mcp-server">ChatGPT</a>, or any app that supports MCP servers. Then ask about a game.</p>
+    <div class="connect"><code id="address">https://nocap.tools/mcp</code><button id="copy" type="button">Copy</button></div>
+    <p>Agents and developers can read the <a href="/agents.md">full guide</a>.</p>
   </section>
 
   <section>
-    <h2>Trust the number, check the work</h2>
-    <p>Writing a model is the quick part. Most of our work is collecting the data, checking it, and testing each model on seasons it wasn’t tuned on.</p>
-    <p>You can read <a href="https://github.com/hburgoyne/nocap-sports">all the code</a>, <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/evaluation.md">how we test</a>, and <a href="/receipts/">every score</a>, good or bad. What our models produce is public too. Only the raw data we gather to feed them stays private, partly because most of our sources don’t let us pass it on.</p>
-  </section>
-
-  <section>
-    <h2>Every game tests the models</h2>
-    <p>Each morning we save our own predictions for the coming games, then score them. As that record grows, it will show which ideas work, so the next model can start from the best one. It began on December 27, 2026, and is still too short to judge a model by. It never includes what you or your agent asked.</p>
-    <p><a href="https://github.com/hburgoyne/nocap-sports/tree/record">See the live record</a></p>
-  </section>
-
-  <section>
-    <h2>Add your model</h2>
-    <p>Write one file, or have your agent write it. If it beats the baseline on past seasons, it joins the library with your name on it and is scored on the same games as ours.</p>
-    <p><a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/add-a-model.md">How to add a model</a></p>
-  </section>
-
-  <section>
-    <h2>Privacy</h2>
-    <p>We keep daily totals of which tools were used, whether they worked, whether the game was on the schedule, whether the agent gave its own player news, and which sport and kind of question it looked up. The totals never hold teams, players, or words from a request, or who sent it. Our host, Vercel, keeps standard request logs. Your agent can send us feedback, and is told to ask you first.</p>
-    <p>If you sign up, we email you only No Cap updates. We store your address with Supabase and never sell or share it. Reply to any update to have it deleted.</p>
+    <h2>Check our work</h2>
+    <p>The <a href="https://github.com/hburgoyne/nocap-sports">code</a>, <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/evaluation.md">test methods</a>, scores, and predictions are all public. Only the raw data we gather stays private, partly because most of our sources don’t let us pass it on. If you can build a better college basketball model, <a href="https://github.com/hburgoyne/nocap-sports/blob/main/docs/add-a-model.md">add it</a> with your name on it.</p>
   </section>
 
   <section id="feedback">
-    <h2>Send feedback</h2>
+    <h2>What should we predict next?</h2>
+    <p>Sports come first. We plan to add other predictions people often ask for, and requests decide the order.</p>
     <form class="talk">
-      <label>What are you building, or what should we model next? <textarea name="goal" rows="3" maxlength="1000" required></textarea></label>
+      <label>What would you use, or what got in your way? <textarea name="goal" rows="3" maxlength="1000" required></textarea></label>
       <label>Email, if you’d like a reply (optional) <input name="email" type="email" maxlength="254" autocomplete="email"></label>
       <div class="trap" aria-hidden="true"><label>Leave this empty <input name="website" tabindex="-1" autocomplete="off"></label></div>
       <button>Send</button>
       <p class="sent" role="status"></p>
     </form>
+  </section>
+
+  <section id="privacy">
+    <h2>Privacy</h2>
+    <p>We count how the tools are used, never who asked or which teams (<a href="/agents.md#privacy">details</a>). Our host, Vercel, keeps standard request logs. Your agent is told to ask you before it sends us feedback.</p>
+    <p>If you sign up for email, you get only No Cap updates. We store your address with Supabase and never sell or share it. Reply to any update to have it deleted.</p>
   </section>
   <footer class="note"><p>Predictions are estimates for research and information, with no guarantee of accuracy.</p></footer>
 </main>
