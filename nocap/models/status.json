@@ -73,5 +73,23 @@
   "nhl-home-rate": {
     "status": "baseline",
     "since": "2027-01-01"
+  },
+  "atp-player-ratings": {
+    "status": "primary",
+    "since": "2027-01-02",
+    "reason": "Our first men's tennis model."
+  },
+  "atp-coin-flip": {
+    "status": "baseline",
+    "since": "2027-01-02"
+  },
+  "wta-player-ratings": {
+    "status": "primary",
+    "since": "2027-01-02",
+    "reason": "Our first women's tennis model."
+  },
+  "wta-coin-flip": {
+    "status": "baseline",
+    "since": "2027-01-02"
   }
 }

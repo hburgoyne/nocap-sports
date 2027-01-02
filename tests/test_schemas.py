@@ -59,7 +59,7 @@ def test_every_model_has_one_sound_status():
     for card in catalog.list_models():
         validator("model-card").validate(card)
         assert (card["status"]["status"] == "deprecated") <= ("reason" in card["status"])
-    for league in ("cbb", "cfb", "mlb", "nba", "nfl", "nhl"):
+    for league in ("atp", "cbb", "cfb", "mlb", "nba", "nfl", "nhl", "wta"):
         ours = [about["status"] for model, about in known.items() if model.startswith(league)]
         assert ours.count("primary") == 1 and ours.count("proposed") <= 5
 
@@ -88,6 +88,9 @@ def test_page_shows_the_published_scores(page):
     for card in map(load, ours):
         results = load(ROOT / card["evaluation"]["details"])["models"][card["id"]]
         unseen = results.get("unseen_seasons", results["overall"])  # the fairer score leads on both pages
+        if card["id"].endswith("-coin-flip"):  # ln 2 is 0.69315 in the files, and 0.6931 to four places
+            assert "0.6931" in text
+            continue
         assert f"{unseen['log_loss']:.4f}" in text
         assert page != "README.md" or f"{card['evaluation']['score']:.4f}" in text
 

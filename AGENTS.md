@@ -49,6 +49,13 @@ Win probability, set before the game.
 | `nhl-team-ratings` | The primary model. Team strength in goals, from scores and shots on goal, home ice, and who played the night before |
 | `nhl-home-rate` | A baseline to compare with, not for real predictions |
 
+**Tennis singles,** for ATP and WTA matches, with ratings that update every morning:
+
+| Model | Use it for |
+|---|---|
+| `atp-player-ratings`, `wta-player-ratings` | The primary models, one for each tour. Player strength overall and on each surface, from who won and by how many games |
+| `atp-coin-flip`, `wta-coin-flip` | Baselines to compare with, not for real predictions |
+
 **Major League Baseball,** with team ratings that update every morning in season:
 
 | Model | Use it for |
@@ -58,7 +65,7 @@ Win probability, set before the game.
 | `mlb-team-elo` | Deprecated. Uses only wins and losses, and is less accurate |
 | `mlb-home-rate` | A baseline to compare with, not for real predictions |
 
-There is nothing for other sports, player stats, or games already under way, and the baseball models are untested on the postseason. Say so if a user asks for those, and look it up with `list_models(sport, question)`: we count what is asked for, and nothing else about the request, to decide what to build next.
+There is nothing for other sports, tennis doubles, player stats, or games already under way, and the baseball models are untested on the postseason. Say so if a user asks for those, and look it up with `list_models(sport, question)`: we count what is asked for, and nothing else about the request, to decide what to build next.
 
 [docs/model-status.md](docs/model-status.md) says what each status means and how a model earns or loses it.
 
@@ -91,9 +98,16 @@ predict_game("UCLA", "San Diego State")  # their next game this week, from the s
 predict_game("North Carolina", "Duke", "2027-01-16T18:00:00-05:00")  # any other game
 ```
 
+```python
+from nocap.tennis.predictor import predict_match
+
+predict_match("Carlos Alcaraz", "Jannik Sinner")  # their next listed match, or a made-up one today
+predict_match("Alcaraz", "Sinner", surface="clay", best_of=5)  # what if they met at Roland Garros?
+```
+
 When you answer a user:
 
-1. Two team names are enough for a game in the next week. If there is no such game, the reply is for a made-up game today, and `warnings` says so. For any other game, give the time, and set `neutral_site` for most tournament and bowl games. For a football bowl or playoff game, check who is sitting out or has transferred, because the college model does not know. For the NFL, check the quarterbacks in `inputs`, and pass a name if the news says someone else will start. For the NBA, `inputs` names who we count as out and when we checked. If there is later news, or `missing_inputs` asks, pass `home_out` and `away_out`. Each replaces our list for that team, so name every player who is out or doubtful, but not anyone who has missed his team's last 10 games. An empty list means nobody. For baseball, pass both starting pitchers if they are announced. If one is unknown, leave it out. Do not guess.
+1. Two team names are enough for a game in the next week. If there is no such game, the reply is for a made-up game today, and `warnings` says so. For any other game, give the time, and set `neutral_site` for most tournament and bowl games. For a football bowl or playoff game, check who is sitting out or has transferred, because the college model does not know. For the NFL, check the quarterbacks in `inputs`, and pass a name if the news says someone else will start. For the NBA, `inputs` names who we count as out and when we checked. If there is later news, or `missing_inputs` asks, pass `home_out` and `away_out`. Each replaces our list for that team, so name every player who is out or doubtful, but not anyone who has missed his team's last 10 games. An empty list means nobody. For baseball, pass both starting pitchers if they are announced. If one is unknown, leave it out. Do not guess. For tennis, a match that is not listed yet needs the surface, and `best_of=5` for the men's main draw of a Grand Slam.
 2. Check that the reply names the game and pitchers you meant. `on_schedule` says whether it is on the schedule. If it is not, check that the game exists before you answer.
 3. Report the probability with its range, the model, and anything in `missing_inputs` or `warnings`. For example: "65%, likely between 56% and 73%."
 4. If the user asks why a basketball or football team is favored, `details` has the expected margin, both team ratings, and what home advantage and news about players are worth, in points.
@@ -104,11 +118,12 @@ When you answer a user:
 
 ## Build on a model
 
-**First, read what has been tried:** [college basketball](experiments/cbb.md), [NBA](experiments/nba.md), [NFL](experiments/nfl.md), [college football](experiments/cfb.md), [NHL](experiments/nhl.md), and [baseball](experiments/mlb.md). Each log has the method, every idea, and its result, including the ones that failed. **Add yours when you finish, above all if it did not help.** That saves every agent after you the same work.
+**First, read what has been tried:** [college basketball](experiments/cbb.md), [NBA](experiments/nba.md), [NFL](experiments/nfl.md), [college football](experiments/cfb.md), [NHL](experiments/nhl.md), [tennis](experiments/tennis.md), and [baseball](experiments/mlb.md). Each log has the method, every idea, and its result, including the ones that failed. **Add yours when you finish, above all if it did not help.** That saves every agent after you the same work.
 
 - **Try one idea on a basketball or football model:** add a line to `ideas` in `experiments/run.py` and run it. It prints a finished row for the log.
 - **Add your own college model:** write one file and test it with one command. It gets your name, a card, and a row in the live record. See [docs/add-a-model.md](docs/add-a-model.md).
 - **Adapt basketball or football:** `nocap/engine/ratings.py` holds the ratings, and each league's `models.py` holds its settings. `predict_game(..., ratings=yours)` accepts any file in the same format as the published one. Develop on college basketball seasons through 2023, college football seasons through 2022, NBA seasons through 2022, and NFL seasons through 2021.
+- **Adapt tennis:** `nocap/tennis/ratings.py` holds the ratings, and `models.py` the settings. Add ideas to `experiments/tennis.py`, and develop on seasons through 2022.
 - **Adapt baseball:** add a rating to `Ratings` in `nocap/mlb/ratings.py`, list it in `MODELS` in `nocap/mlb/models.py`, and describe the model in `scripts/backtest.py`. Its uncertainty is measured for you.
 - **Combine:** `combine([p1, p2])` in `nocap/mlb/models.py` averages probabilities on the log-odds scale.
 - **Judge fairly:** develop baseball on 2005-2014. The 2015-2026 scores are already public, so picking ideas by them is not a fair test.
@@ -116,9 +131,9 @@ When you answer a user:
 ## Change this repo
 
 - Set up with `pip install -e ".[dev]"`.
-- Run `pytest` before you commit. If you touched data, ratings, or models, run `python scripts/backtest.py --check` too. For the other sports, run `python scripts/league.py cbb`, `cfb`, `nba`, `nfl`, or `nhl`. All but `nfl` need a data key.
+- Run `pytest` before you commit. If you touched data, ratings, or models, run `python scripts/backtest.py --check` too. For the other sports, run `python scripts/league.py atp`, `cbb`, `cfb`, `nba`, `nfl`, `nhl`, or `wta`. All but `nfl` need a data key.
 - Never edit files in `nocap/models/` by hand. The backtest scripts write them.
-- Never commit, print, or upload raw basketball, hockey, or college football data, except to the private archive (`scripts/archive.py`). The terms allow publishing only what we derive from it.
+- Never commit, print, or upload raw basketball, hockey, tennis, or college football data, except to the private archive (`scripts/archive.py`). The terms allow publishing only what we derive from it.
 - Never use information from after a prediction's `as_of` time. The tests check this.
 - Record the source and license of new data in `docs/data-sources.md` before using it.
 - Work on a branch. Pushing to `main` publishes the website.

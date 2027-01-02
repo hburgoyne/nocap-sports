@@ -1,0 +1,71 @@
+{
+  "schema_version": "0.1",
+  "id": "wta-coin-flip",
+  "version": "0.1.0",
+  "author": {
+    "name": "No Cap",
+    "url": "https://github.com/hburgoyne/nocap-sports"
+  },
+  "summary": "Gives both WTA players 50%. The baseline to beat.",
+  "sport": "tennis",
+  "league": "WTA",
+  "question_types": [
+    "winner"
+  ],
+  "inputs": [
+    {
+      "name": "player_a",
+      "description": "One player's name",
+      "required": true
+    },
+    {
+      "name": "player_b",
+      "description": "The other player's name",
+      "required": true
+    },
+    {
+      "name": "surface",
+      "description": "hard, clay, or grass. Taken from the schedule if the match is listed",
+      "required": false
+    },
+    {
+      "name": "best_of",
+      "description": "3 or 5 sets. Taken from the schedule if the match is listed",
+      "required": false
+    }
+  ],
+  "training_period": {
+    "start": "2022-01-02",
+    "end": "2026-12-20"
+  },
+  "data_sources": [
+    {
+      "name": "AcesAPI match results",
+      "license": "Allows published models and predictions, but not passing on the data. See docs/data-sources.md.",
+      "url": "https://acesapi.com/"
+    }
+  ],
+  "evaluation": {
+    "method": "walk_forward",
+    "test_period": {
+      "start": "2011-01-02",
+      "end": "2026-12-20"
+    },
+    "sample_size": 44296,
+    "metric": "log_loss",
+    "score": 0.69315,
+    "baseline": {
+      "name": "wta-coin-flip",
+      "score": 0.69315
+    },
+    "reproduce": "python scripts/league.py wta",
+    "details": "nocap/models/wta-results.json"
+  },
+  "uncertainty": {
+    "scale": "none measured: a comparison only"
+  },
+  "known_weaknesses": [
+    "Ignores who is playing. Use it only as a comparison."
+  ],
+  "license": "MIT"
+}

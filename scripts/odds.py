@@ -1,6 +1,6 @@
 """Compare our models with closing betting odds, as an outside yardstick. No model uses odds.
 
-    python scripts/odds.py nfl     # or cbb, cfb, mlb, nba, nhl
+    python scripts/odds.py nfl     # or atp, cbb, cfb, mlb, nba, nhl, wta
 
 Prints totals only. The odds for the NFL and college come from the same source as
 our games, and the rest from a public study. The bookmaker's margin is removed by
@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 from league import parts
 
-from nocap.catalog import primary, slug
+from nocap.catalog import TENNIS, primary, slug
 from nocap.engine import backtest, model, schedule
 from nocap.scoring import compare, log_loss, score
 from nocap.stats import expit, fit_logistic, range80
@@ -142,6 +142,41 @@ def by_ratings(league):
     return table, seasons
 
 
+ODDS_EVENTS = 8  # how many of the latest Grand Slams we compare on, for each tour. One costs about 15 credits
+
+
+def tennis(tour):
+    """Our model on the latest Grand Slam main draws, with closing odds averaged over every bookmaker listed."""
+    from nocap import acesapi
+    from nocap.tennis import backtest, data, models
+    from nocap.tennis.predictor import chance
+
+    settings = models.SETTINGS[tour]
+    matches = data.load(tour, range(data.FIRST_SEASON, max(models.TEST_SEASONS) + 1))
+    rated, _ = backtest.rate(matches, settings)
+    x = backtest.features(rated["gap"], rated["variance"], matches["five"], settings.noise)
+    p, weights = backtest.walk_forward(matches, x, models.UNSEEN_SEASONS, models.FIT_SEASONS)
+    table = matches.join(rated).assign(ours=p, baseline=0.5)
+    slams = table[table["main"] & table["event"].isin(data.SLAMS) & table["season"].isin(models.UNSEEN_SEASONS)]
+    events = slams.groupby("event_id")["day"].max().nlargest(ODDS_EVENTS).index
+    rows = []
+    for event in events:
+        path = data.RAW / f"odds-{tour}-{event}.json"
+        if not path.exists():
+            path.write_text(json.dumps(acesapi.odds(tour, event)))
+        rows += [{"id": int(match["match_id"]), "a": book["p1_close"], "b": book["p2_close"]}
+                 for match in json.loads(path.read_text()) for book in match["books"] or ()]
+    lines = pd.DataFrame(rows)
+    a, b = implied(lines["a"]), implied(lines["b"])
+    lines["closing"] = (a / (a + b)).where((a + b).between(1, 1.15))  # anything else is an error in the data
+    table = slams[slams["event_id"].isin(events)].copy()
+    table["closing"] = table["id"].map(lines.dropna().groupby("id")["closing"].mean())
+    table["date"] = table["date"].str.replace("-", "").astype(int)
+    weight = {name: table["season"].map(lambda s, i=i: weights[s][i]) for i, name in enumerate(("gap", "five"))}
+    _, (table["low"], table["high"]) = chance(table["gap"], table["variance"], table["five"], settings, weight)
+    return table, sorted(table["season"].unique())
+
+
 def mlb():
     from nocap.mlb import backtest, data
     from nocap.mlb.predictor import TEAMS
@@ -161,7 +196,7 @@ def odds_scale(p):
 
 
 def main(league):
-    table, seasons = mlb() if league == "mlb" else by_ratings(league)
+    table, seasons = mlb() if league == "mlb" else tennis(league) if league in TENNIS else by_ratings(league)
     listed = table[table["closing"].between(0.001, 0.999)].copy()
     names = ["baseline", "ours", "average", "closing"]
     listed["average"] = listed[["closing", "ours"]].mean(axis=1)
@@ -188,6 +223,10 @@ def main(league):
         print(f"blend against rescaled {found['log_loss_gain']:+.4f} {found['interval_95']}")
     if "low" in listed:
         print(f"Closing odds inside our 80% range: {listed['closing'].between(listed['low'], listed['high']).mean():.1%}")
+    if league in TENNIS:  # do the odds differ more from ours where we say that we know less?
+        for name, part in listed.groupby(pd.qcut(listed["variance"], 3, labels=["best known", "middle", "least known"]), observed=True):
+            print(f"  {name:12} {len(part):4} matches  inside {part['closing'].between(part['low'], part['high']).mean():.1%}, "
+                  f"typical distance from the odds {(part['closing'] - part['ours']).abs().median():.3f}, typical range {(part['high'] - part['low']).median():.3f}")
     print(f"Share of the way from the baseline to closing odds: {(loss['baseline'] - loss['ours']) / (loss['baseline'] - loss['closing']):.0%}")
     for season, part in listed.groupby("season"):
         print(season, len(part), *(f"{name} {log_loss(part[name], part['home_win']).mean():.4f}" for name in ("ours", "closing")))
@@ -195,5 +234,5 @@ def main(league):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("league", choices=["cbb", "cfb", "mlb", "nba", "nfl", "nhl"])
+    parser.add_argument("league", choices=["atp", "cbb", "cfb", "mlb", "nba", "nfl", "nhl", "wta"])
     main(parser.parse_args().league)

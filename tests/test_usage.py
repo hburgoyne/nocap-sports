@@ -56,11 +56,11 @@ def test_one_call_counts_once(counted):
 
 def test_counts_demand_for_what_we_lack(counted):
     with pytest.raises(ToolError, match="no model for that yet.*send_feedback"):
-        server.list_models(sport="tennis", question="winner")
+        server.list_models(sport="golf", question="winner")
     with pytest.raises(ToolError, match="chance of winning"):
         server.list_models(sport="nba", question="player_stats")
     assert counted == [
-        {"tool": "list_models", "outcome": "not_covered", "sport": "tennis", "question": "winner"},
+        {"tool": "list_models", "outcome": "not_covered", "sport": "golf", "question": "winner"},
         {"tool": "list_models", "outcome": "not_covered", "sport": "nba", "question": "player_stats"},
     ]
 
@@ -132,7 +132,7 @@ def test_answers_do_not_wait_for_a_slow_database(tmp_path):
                     ask("tools/list")
                     break
                 time.sleep(0.05)
-            sports = ["tennis", "golf", "cricket", "soccer", "mma"]  # at once, and each must be counted as itself
+            sports = ["boxing", "golf", "cricket", "soccer", "mma"]  # at once, and each must be counted as itself
             with ThreadPoolExecutor() as pool:
                 answers = list(pool.map(lambda sport: ask("tools/call", name="list_models", arguments={"sport": sport}), sports))
             assert max(took for took, _ in answers) < 0.6

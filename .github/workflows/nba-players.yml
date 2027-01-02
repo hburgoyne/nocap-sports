@@ -7,13 +7,13 @@ on:
     inputs:
       league:
         type: choice
-        options: [cbb, cfb, nba, nhl]
+        options: [atp, cbb, cfb, nba, nhl, wta]
       what:
         type: choice
         description: Try ideas, run the full test and print the files it writes, compare with betting odds, measure how wide the ranges should be, print today's ratings, or print the NHL's as if BALLDONTLIE, or every source of shots, were down
         options: [ideas, test, odds, ranges, ratings, no-balldontlie, no-shots]
       ideas:
-        description: Ideas in experiments/run.py whose names start with these words, or all
+        description: Ideas in experiments/run.py, or tennis.py, whose names start with these words, or all
         default: players stale out
 
 permissions:
@@ -37,7 +37,9 @@ jobs:
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       - if: inputs.what == 'ideas'
-        run: python experiments/run.py "$LEAGUE" ${IDEAS/#all/}
+        run: |
+          case "$LEAGUE" in atp|wta) script=tennis ;; *) script=run ;; esac
+          python "experiments/$script.py" "$LEAGUE" ${IDEAS/#all/}
         env:
           IDEAS: ${{ inputs.ideas }}
       - if: inputs.what == 'test'
@@ -46,6 +48,12 @@ jobs:
           git add -N nocap/models && git diff --binary nocap/models | gzip -9 | base64 -w 200 | sed 's/^/FILES /'
       - if: inputs.what == 'odds'
         run: python scripts/odds.py "$LEAGUE"
+        env:
+          SPORTSDATAHQ_API_KEY: ${{ (inputs.league == 'atp' || inputs.league == 'wta') && secrets.SPORTSDATAHQ_API_KEY || '' }}
+      - if: ${{ !cancelled() && inputs.what == 'odds' && (inputs.league == 'atp' || inputs.league == 'wta') }} # keep what we paid for
+        run: python scripts/archive.py save "$LEAGUE"
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       - if: inputs.what == 'ranges'
         run: python scripts/ranges.py "$LEAGUE"
       - if: inputs.league == 'nhl' && (inputs.what == 'ratings' || startsWith(inputs.what, 'no-'))
@@ -82,6 +90,12 @@ jobs:
         run: rm data/raw/cfb/* && python scripts/archive.py fill cfb
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      - if: (inputs.league == 'atp' || inputs.league == 'wta') && inputs.what == 'ratings'
+        run: python scripts/archive.py fill "$LEAGUE"
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          SPORTSDATAHQ_API_KEY: ${{ secrets.SPORTSDATAHQ_API_KEY }}
+          ACES_API_KEY: ${{ secrets.ACES_API_KEY }}
       - if: inputs.what == 'ratings' || startsWith(inputs.what, 'no-')
         run: python scripts/league.py "$LEAGUE" --ratings ratings/ && cat ratings/*.json
         env:

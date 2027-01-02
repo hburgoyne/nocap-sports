@@ -1,0 +1,77 @@
+{
+  "schema_version": "0.1",
+  "id": "wta-player-ratings",
+  "version": "0.1.0",
+  "author": {
+    "name": "No Cap",
+    "url": "https://github.com/hburgoyne/nocap-sports"
+  },
+  "summary": "Rates every WTA singles player from who won and by how many games, overall and on each surface. Updated daily.",
+  "sport": "tennis",
+  "league": "WTA",
+  "question_types": [
+    "winner"
+  ],
+  "inputs": [
+    {
+      "name": "player_a",
+      "description": "One player's name",
+      "required": true
+    },
+    {
+      "name": "player_b",
+      "description": "The other player's name",
+      "required": true
+    },
+    {
+      "name": "surface",
+      "description": "hard, clay, or grass. Taken from the schedule if the match is listed",
+      "required": false
+    },
+    {
+      "name": "best_of",
+      "description": "3 or 5 sets. Taken from the schedule if the match is listed",
+      "required": false
+    }
+  ],
+  "training_period": {
+    "start": "2022-01-02",
+    "end": "2026-12-20"
+  },
+  "data_sources": [
+    {
+      "name": "AcesAPI match results",
+      "license": "Allows published models and predictions, but not passing on the data. See docs/data-sources.md.",
+      "url": "https://acesapi.com/"
+    }
+  ],
+  "evaluation": {
+    "method": "walk_forward",
+    "test_period": {
+      "start": "2011-01-02",
+      "end": "2026-12-20"
+    },
+    "sample_size": 44296,
+    "metric": "log_loss",
+    "score": 0.60842,
+    "baseline": {
+      "name": "wta-coin-flip",
+      "score": 0.69315
+    },
+    "reproduce": "python scripts/league.py wta",
+    "details": "nocap/models/wta-results.json"
+  },
+  "uncertainty": {
+    "scale": "variance in points squared, for every player, in the daily ratings file"
+  },
+  "known_weaknesses": [
+    "Gives each player's chance if the match is completed. It leaves out retirements and walkovers, about 4% of matches.",
+    "Does not know about injuries, illness, tiredness, or the weather.",
+    "Knows only tour matches: main draws since 2007, and qualifying since 2022. It has not seen Challenger or ITF results, so it knows little about players who come from there.",
+    "Starts someone it has never seen below the tour average, with a wide range.",
+    "Slow to notice a player who comes back changed from a long break. Its range is too narrow then.",
+    "Its 80% ranges are approximate, and leave out doubt about injuries or a surface you did not name. See docs/tennis-ranges.md."
+  ],
+  "experiments": "https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/tennis.md",
+  "license": "MIT"
+}

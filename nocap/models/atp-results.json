@@ -1,0 +1,417 @@
+{
+  "question": "Who wins the match, if it is completed? Main-draw singles, set before the match.",
+  "ratings": "Updated after every day of matches, as published.",
+  "test_seasons": [
+    2011,
+    2026
+  ],
+  "games": 39611,
+  "models": {
+    "atp-coin-flip": {
+      "overall": {
+        "log_loss": 0.69315,
+        "brier": 0.25,
+        "accuracy": 0.4888
+      },
+      "unseen_seasons": {
+        "seasons": [
+          2023,
+          2026
+        ],
+        "games": 10376,
+        "log_loss": 0.69315,
+        "brier": 0.25,
+        "accuracy": 0.4908
+      }
+    },
+    "atp-player-ratings": {
+      "overall": {
+        "log_loss": 0.59501,
+        "brier": 0.20528,
+        "accuracy": 0.675
+      },
+      "unseen_seasons": {
+        "seasons": [
+          2023,
+          2026
+        ],
+        "games": 10376,
+        "log_loss": 0.609,
+        "brier": 0.21126,
+        "accuracy": 0.6624
+      },
+      "comparisons": [
+        {
+          "versus": "atp-coin-flip",
+          "log_loss_gain": 0.09814,
+          "interval_95": [
+            0.09384,
+            0.10226
+          ]
+        },
+        {
+          "versus": "atp-coin-flip",
+          "log_loss_gain": 0.08415,
+          "interval_95": [
+            0.07626,
+            0.09143
+          ],
+          "seasons": [
+            2023,
+            2026
+          ]
+        }
+      ],
+      "by_season": {
+        "2011": {
+          "games": 2604,
+          "log_loss": 0.57062,
+          "brier": 0.1948,
+          "accuracy": 0.6935
+        },
+        "2012": {
+          "games": 2503,
+          "log_loss": 0.56613,
+          "brier": 0.19325,
+          "accuracy": 0.7028
+        },
+        "2013": {
+          "games": 2458,
+          "log_loss": 0.57778,
+          "brier": 0.19825,
+          "accuracy": 0.6798
+        },
+        "2014": {
+          "games": 2521,
+          "log_loss": 0.5753,
+          "brier": 0.19699,
+          "accuracy": 0.6938
+        },
+        "2015": {
+          "games": 2539,
+          "log_loss": 0.56329,
+          "brier": 0.19183,
+          "accuracy": 0.6999
+        },
+        "2016": {
+          "games": 2574,
+          "log_loss": 0.57525,
+          "brier": 0.19623,
+          "accuracy": 0.7032
+        },
+        "2017": {
+          "games": 2525,
+          "log_loss": 0.60114,
+          "brier": 0.20708,
+          "accuracy": 0.6745
+        },
+        "2018": {
+          "games": 2595,
+          "log_loss": 0.61786,
+          "brier": 0.21515,
+          "accuracy": 0.6605
+        },
+        "2019": {
+          "games": 2517,
+          "log_loss": 0.61956,
+          "brier": 0.21579,
+          "accuracy": 0.6547
+        },
+        "2020": {
+          "games": 1277,
+          "log_loss": 0.6109,
+          "brier": 0.21247,
+          "accuracy": 0.6531
+        },
+        "2021": {
+          "games": 2504,
+          "log_loss": 0.61083,
+          "brier": 0.21269,
+          "accuracy": 0.655
+        },
+        "2022": {
+          "games": 2618,
+          "log_loss": 0.60177,
+          "brier": 0.20785,
+          "accuracy": 0.67
+        },
+        "2023": {
+          "games": 2629,
+          "log_loss": 0.60687,
+          "brier": 0.21026,
+          "accuracy": 0.6664
+        },
+        "2024": {
+          "games": 2685,
+          "log_loss": 0.60285,
+          "brier": 0.20876,
+          "accuracy": 0.6611
+        },
+        "2025": {
+          "games": 2531,
+          "log_loss": 0.61341,
+          "brier": 0.21315,
+          "accuracy": 0.6578
+        },
+        "2026": {
+          "games": 2531,
+          "log_loss": 0.61333,
+          "brier": 0.21304,
+          "accuracy": 0.6642
+        }
+      },
+      "by_surface": {
+        "clay": {
+          "games": 12260,
+          "log_loss": 0.60259,
+          "brier": 0.2088,
+          "accuracy": 0.6647
+        },
+        "grass": {
+          "games": 4516,
+          "log_loss": 0.58635,
+          "brier": 0.20138,
+          "accuracy": 0.6878
+        },
+        "hard": {
+          "games": 22807,
+          "log_loss": 0.59272,
+          "brier": 0.20418,
+          "accuracy": 0.6781
+        },
+        "unknown": {
+          "games": 28,
+          "log_loss": 0.54393,
+          "brier": 0.18997,
+          "accuracy": 0.6071
+        }
+      },
+      "by_length": {
+        "best of five": {
+          "games": 7676,
+          "log_loss": 0.51556,
+          "brier": 0.17228,
+          "accuracy": 0.7441
+        },
+        "best of three": {
+          "games": 31935,
+          "log_loss": 0.61411,
+          "brier": 0.21321,
+          "accuracy": 0.6584
+        }
+      },
+      "by_how_well_known": {
+        "best known": {
+          "games": 13204,
+          "log_loss": 0.57725,
+          "brier": 0.19766,
+          "accuracy": 0.6894
+        },
+        "least known": {
+          "games": 13204,
+          "log_loss": 0.60825,
+          "brier": 0.21083,
+          "accuracy": 0.6668
+        },
+        "middle": {
+          "games": 13203,
+          "log_loss": 0.59954,
+          "brier": 0.20736,
+          "accuracy": 0.6688
+        }
+      },
+      "by_matches_before": {
+        "1 to 9": {
+          "games": 3203,
+          "log_loss": 0.57701,
+          "brier": 0.19709,
+          "accuracy": 0.6993
+        },
+        "10 to 49": {
+          "games": 9217,
+          "log_loss": 0.61447,
+          "brier": 0.21366,
+          "accuracy": 0.6587
+        },
+        "50 or more": {
+          "games": 26623,
+          "log_loss": 0.59085,
+          "brier": 0.20356,
+          "accuracy": 0.6775
+        },
+        "a newcomer": {
+          "games": 568,
+          "log_loss": 0.5759,
+          "brier": 0.19621,
+          "accuracy": 0.6866
+        }
+      },
+      "unseen_by": {
+        "by_surface": {
+          "clay": {
+            "games": 3161,
+            "log_loss": 0.6184,
+            "brier": 0.2152,
+            "accuracy": 0.6517
+          },
+          "grass": {
+            "games": 1212,
+            "log_loss": 0.59868,
+            "brier": 0.20704,
+            "accuracy": 0.679
+          },
+          "hard": {
+            "games": 6003,
+            "log_loss": 0.60613,
+            "brier": 0.21003,
+            "accuracy": 0.6647
+          }
+        },
+        "by_length": {
+          "best of five": {
+            "games": 1947,
+            "log_loss": 0.54303,
+            "brier": 0.18307,
+            "accuracy": 0.7268
+          },
+          "best of three": {
+            "games": 8429,
+            "log_loss": 0.62424,
+            "brier": 0.21777,
+            "accuracy": 0.6475
+          }
+        },
+        "by_how_well_known": {
+          "best known": {
+            "games": 3459,
+            "log_loss": 0.58774,
+            "brier": 0.20179,
+            "accuracy": 0.6872
+          },
+          "least known": {
+            "games": 3459,
+            "log_loss": 0.62892,
+            "brier": 0.22041,
+            "accuracy": 0.6389
+          },
+          "middle": {
+            "games": 3458,
+            "log_loss": 0.61035,
+            "brier": 0.21156,
+            "accuracy": 0.6611
+          }
+        },
+        "by_matches_before": {
+          "1 to 9": {
+            "games": 452,
+            "log_loss": 0.55921,
+            "brier": 0.18863,
+            "accuracy": 0.7124
+          },
+          "10 to 49": {
+            "games": 2093,
+            "log_loss": 0.62692,
+            "brier": 0.21867,
+            "accuracy": 0.6479
+          },
+          "50 or more": {
+            "games": 7794,
+            "log_loss": 0.60765,
+            "brier": 0.21083,
+            "accuracy": 0.6626
+          },
+          "a newcomer": {
+            "games": 37,
+            "log_loss": 0.48896,
+            "brier": 0.15682,
+            "accuracy": 0.8378
+          }
+        }
+      },
+      "calibration": [
+        {
+          "from": 0.5,
+          "to": 0.6,
+          "games": 12721,
+          "predicted": 0.55,
+          "actual": 0.5472
+        },
+        {
+          "from": 0.6,
+          "to": 0.7,
+          "games": 11144,
+          "predicted": 0.6493,
+          "actual": 0.6491
+        },
+        {
+          "from": 0.7,
+          "to": 0.8,
+          "games": 8712,
+          "predicted": 0.7469,
+          "actual": 0.74
+        },
+        {
+          "from": 0.8,
+          "to": 0.9,
+          "games": 4884,
+          "predicted": 0.8445,
+          "actual": 0.8378
+        },
+        {
+          "from": 0.9,
+          "to": 1.0,
+          "games": 2136,
+          "predicted": 0.9379,
+          "actual": 0.9359
+        }
+      ],
+      "unseen_calibration": [
+        {
+          "from": 0.5,
+          "to": 0.6,
+          "games": 3690,
+          "predicted": 0.5494,
+          "actual": 0.5504
+        },
+        {
+          "from": 0.6,
+          "to": 0.7,
+          "games": 3123,
+          "predicted": 0.649,
+          "actual": 0.6497
+        },
+        {
+          "from": 0.7,
+          "to": 0.8,
+          "games": 2239,
+          "predicted": 0.7457,
+          "actual": 0.7392
+        },
+        {
+          "from": 0.8,
+          "to": 0.9,
+          "games": 978,
+          "predicted": 0.8431,
+          "actual": 0.8569
+        },
+        {
+          "from": 0.9,
+          "to": 1.0,
+          "games": 346,
+          "predicted": 0.9345,
+          "actual": 0.9249
+        }
+      ],
+      "qualifying": {
+        "seasons": [
+          2022,
+          2026
+        ],
+        "games": 6269,
+        "log_loss": 0.65193,
+        "brier": 0.23011,
+        "accuracy": 0.6124
+      }
+    }
+  }
+}

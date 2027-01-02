@@ -5,7 +5,7 @@ Run it locally with: nocap-sports. The hosted version serves `app`, from api/ind
 
 import functools
 import sys
-from typing import Any
+from typing import Any, Literal
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
@@ -19,6 +19,7 @@ from nocap.mlb import predictor as mlb
 from nocap.nba import predictor as nba
 from nocap.nhl import predictor as nhl
 from nocap.nfl import predictor as nfl
+from nocap.tennis import predictor as tennis
 
 LONGEST = 2000  # characters in one input
 
@@ -48,7 +49,7 @@ server = Server(
         "call runs a hosted model and returns a tested probability, with no code to run. "
         "Other kinds of predictions are planned, but not available yet. "
         "Covers pre-game win probability for the NFL, college football, the NBA, the NHL, Division I "
-        "men's college basketball, and Major League Baseball, with ratings updated daily in season. "
+        "men's college basketball, Major League Baseball, and ATP and WTA tennis singles, with ratings updated daily in season. "
         "For any other sport or kind of question, check with list_models(sport, question). "
         "Feedback from agents decides what gets built next: if something was missing, wrong, "
         "or confusing, offer to tell the maintainers with send_feedback. Ask your user first. "
@@ -105,7 +106,7 @@ def list_models(sport: usage.Sport | None = None, question: usage.Question | Non
     models are being tested against it, and deprecated ones are no longer recommended. Lower log loss is better. Compare it only within a sport.
     """
     if question not in (None, "winner"):
-        raise catalog.NotCovered("Our models only give each team's chance of winning, before the game starts.")
+        raise catalog.NotCovered("Our models only give each side's chance of winning, before the game starts.")
     if sport and sport not in usage.COVERED:
         raise catalog.NotCovered(f"There is no model for that yet. We cover: {', '.join(usage.COVERED)}.")
     return [
@@ -287,6 +288,34 @@ def predict_nhl_game(
     separately. Points in `details` are goals.
     """
     return nhl.predict_game(home, away, starts_at, neutral_site)
+
+
+@tool("Predict a tennis match")
+def predict_tennis_match(
+    player_a: str,
+    player_b: str,
+    starts_at: str | None = None,
+    surface: Literal["hard", "clay", "grass"] | None = None,
+    best_of: Literal[3, 5] | None = None,
+    tour: Literal["atp", "wta"] | None = None,
+) -> dict[str, Any]:
+    """The likelihood, or win probability, of each player winning an ATP or WTA singles match that has not started.
+
+    Two names are enough, such as "Carlos Alcaraz" and "Sinner". With no starts_at,
+    this finds their next listed match, and takes the surface and length from the
+    schedule. Later rounds are listed once both players are known. For any other
+    match, give the surface, and best_of=5 for the men's main draw of a Grand Slam.
+    Give tour only if a name could be on either. Check that the reply names the
+    players and the event you meant.
+
+    Report the probability with its range_80, as in "65%, likely between 56% and
+    73%". The range shows how unsure the player ratings are. It is a guide, not a guarantee.
+    The model knows tour results, the surface, and best of three or five. It does not
+    know who is hurt or tired, or results below tour level, so check the news and
+    mention it separately. The probability is for a completed match: if a player
+    retires or withdraws, it does not apply. There is no doubles.
+    """
+    return tennis.predict_match(player_a, player_b, starts_at, surface, best_of, tour)
 
 
 @tool("Send feedback to the maintainers", read_only=False)
