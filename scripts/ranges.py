@@ -117,14 +117,17 @@ def report(rows):
 
 
 def postseason(table):
-    """Whether we miss by more after the regular season. Those games have too few later ones for `share`."""
-    for name, part in table.groupby(table["postseason"].map({False: "regular season", True: "postseason"})):
-        by = part.groupby("season")["miss2"].agg(["sum", "count"]).to_numpy()
-        picks = np.random.default_rng(0).integers(len(by), size=(2000, len(by)))
-        tops, counts = by[picks].sum(axis=1).T
-        low, high = np.quantile(tops / counts, [0.025, 0.975])
-        print(f"  {name:32} {len(part):6,} games  squared miss {part['miss2'].mean():.2f} ({low:.2f} to {high:.2f}), "
-              f"claimed error squared {part['variance'].mean():.2f}")
+    """How much more we miss by after the regular season than the ratings' own error explains, in points squared.
+
+    Those games have too few later ones for `share`, so this assumes that luck is the same in both.
+    """
+    table = table.assign(rest=table["miss2"] - table["variance"])
+    by = table.groupby(["postseason", "season"])["rest"].agg(["sum", "count"]).unstack(fill_value=0)
+    sums, counts = by["sum"].to_numpy(), by["count"].to_numpy()
+    picks = np.random.default_rng(0).integers(sums.shape[1], size=(2000, sums.shape[1]))
+    regular, post = sums[:, picks].sum(axis=2) / counts[:, picks].sum(axis=2)
+    found, (low, high) = sums[1].sum() / counts[1].sum() - sums[0].sum() / counts[0].sum(), np.quantile(post - regular, [0.025, 0.975])
+    print(f"  Postseason                         {counts[1].sum():6,} games  extra error squared {found:.2f} ({low:.2f} to {high:.2f})")
 
 
 def main(league):

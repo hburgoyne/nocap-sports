@@ -138,19 +138,24 @@ def _win_totals(ratings, games, weights, settings):
     gap = gap + player_news(games, settings).to_numpy()
     p = model.probability(weights, games["at_home"].to_numpy(), gap, variance, noise)
     luck, miss = p * (1 - p), games["home_win"].to_numpy() - p
-    push = luck * model.slope(weights, noise)  # wins gained per point of rating error
+    # Wins gained per point of rating error. A chance that already allows for the error moves less.
+    push = luck * model.slope(weights, noise + variance + 2 * settings.drift * days)
     rows = []
     for team in range(len(ratings.rating)):
         sign = (home == team).astype(int) - (away == team)
         if not sign.any():
             continue
+        mine = sign != 0
         # How this team's win total moves with an error in each team's rating.
         pull = np.bincount(home, sign * push, len(ratings.rating))
         pull -= np.bincount(away, sign * push, len(ratings.rating))
-        total, chance = (sign * miss).sum(), luck[sign != 0].sum()
+        total, chance = (sign * miss).sum(), luck[mine].sum()
+        # `chance` covers everything that can happen in one game, our error included. So
+        # the error adds only what games share, and each game's own part is taken out.
+        later, when = push[mine], days[mine]
+        shared = pull @ spread @ pull - later**2 @ variance[mine]
         # Teams keep changing after today. The team's own changes carry from game to game.
-        later, when = push[sign != 0], days[sign != 0]
-        change = settings.drift * (later @ np.minimum.outer(when, when) @ later + (later**2 * when).sum())
-        reach = Z80 * np.sqrt([chance, chance + pull @ spread @ pull + change])
+        shared += settings.drift * (later @ np.minimum.outer(when, when) @ later - later**2 @ when)
+        reach = Z80 * np.sqrt([chance, chance + max(shared, 0)])
         rows.append(abs(total) <= reach)
     return rows
