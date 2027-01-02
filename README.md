@@ -21,7 +21,7 @@ Predictions saved before each game, and scored after it.
 
 ## NBA, 2026-27
 
-**28 games scored, 0 missed.** **Too few to judge a model by.** We will call it evidence at 1,000. Updated 2027-01-01. Details: [nba/summary.json](nba/summary.json).
+**28 games scored, 0 missed.** **Too few to judge a model by.** We will call it evidence at 1,000. Updated 2027-01-02. Details: [nba/summary.json](nba/summary.json).
 
 | Model | Version | Status | Author | Games | Log loss | Accuracy |
 |---|---|---|---|---|---|---|
