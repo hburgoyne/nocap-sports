@@ -12,6 +12,13 @@ Predictions saved before each game, and scored after it.
 | `cbb-roster-ratings` | 0.1.0 | primary | No Cap | 160 | 0.4377 | 78.1% |
 | `cbb-team-ratings` | 0.1.0 | deprecated | No Cap | 160 | 0.4419 | 78.1% |
 
+## College football, 2026-27
+
+**0 games scored, 0 missed.** **Too few to judge a model by.** We will call it evidence at 1,000. Updated 2027-01-02. Details: [cfb/summary.json](cfb/summary.json).
+
+| Model | Version | Status | Author | Games | Log loss | Accuracy |
+|---|---|---|---|---|---|---|
+
 ## NBA, 2026-27
 
 **28 games scored, 0 missed.** **Too few to judge a model by.** We will call it evidence at 1,000. Updated 2027-01-01. Details: [nba/summary.json](nba/summary.json).
@@ -56,4 +63,4 @@ Lower log loss is better, and it is the main measure. Compare models only on the
 - NBA version 0.2.0 counts who is out, by our injury list that day. Version 0.1.0 does not, and runs beside it to show what that is worth.
 - Baseball predictions are saved without the starting pitchers, because we have no source that names them in time.
 
-Code: [nocap-sports](https://github.com/hburgoyne/nocap-sports). Data provided by CollegeBasketballData.com. NBA results from BALLDONTLIE. NFL data from nflverse, CC BY 4.0. NHL results from BALLDONTLIE and Puck API.
+Code: [nocap-sports](https://github.com/hburgoyne/nocap-sports). Data provided by CollegeBasketballData.com. Data provided by CollegeFootballData.com. NBA results from BALLDONTLIE. NFL data from nflverse, CC BY 4.0. NHL results from BALLDONTLIE and Puck API.
