@@ -2,43 +2,53 @@
   "league": "Men's college basketball",
   "season": 2027,
   "credit": "Data provided by CollegeBasketballData.com.",
-  "updated_at": "2027-01-02T00:26:04+00:00",
+  "updated_at": "2027-01-02T03:42:42+00:00",
   "first_saved_at": "2026-12-27T00:45:07+00:00",
   "main_measure": "log_loss",
-  "games_scored": 161,
+  "games_scored": 162,
   "games_missed": 0,
+  "missed_because": {
+    "not_predicted": 0,
+    "predicted_too_late": 0,
+    "different_matchup": 0
+  },
+  "predicted_and_not_scored": {
+    "called_off_or_not_countable": 0,
+    "no_longer_listed": 0,
+    "waiting": 162
+  },
   "models": [
     {
       "model": "cbb-home-rate",
       "version": "0.1.0",
       "status": "baseline",
       "author": "No Cap",
-      "games": 161,
-      "log_loss": 0.63497,
-      "brier": 0.22144,
-      "accuracy": 0.6708
+      "games": 162,
+      "log_loss": 0.63746,
+      "brier": 0.22265,
+      "accuracy": 0.6667
     },
     {
       "model": "cbb-roster-ratings",
       "version": "0.1.0",
       "status": "primary",
       "author": "No Cap",
-      "games": 161,
-      "log_loss": 0.44164,
-      "brier": 0.1497,
-      "accuracy": 0.7764,
-      "baseline_log_loss": 0.63497,
+      "games": 162,
+      "log_loss": 0.44018,
+      "brier": 0.14899,
+      "accuracy": 0.7778,
+      "baseline_log_loss": 0.63746,
       "comparison": {
         "versus": "cbb-home-rate",
-        "log_loss_gain": 0.19333,
+        "log_loss_gain": 0.19728,
         "interval_95": null
       },
       "calibration": [
         {
           "from": 0.0,
           "to": 0.2,
-          "games": 7,
-          "predicted": 0.141,
+          "games": 8,
+          "predicted": 0.1466,
           "actual": 0.0
         },
         {
@@ -76,14 +86,14 @@
       "version": "0.1.0",
       "status": "deprecated",
       "author": "No Cap",
-      "games": 161,
-      "log_loss": 0.44561,
-      "brier": 0.1504,
-      "accuracy": 0.7764,
-      "baseline_log_loss": 0.63497,
+      "games": 162,
+      "log_loss": 0.4444,
+      "brier": 0.14978,
+      "accuracy": 0.7778,
+      "baseline_log_loss": 0.63746,
       "comparison": {
         "versus": "cbb-home-rate",
-        "log_loss_gain": 0.18936,
+        "log_loss_gain": 0.19306,
         "interval_95": null
       },
       "calibration": [
@@ -97,9 +107,9 @@
         {
           "from": 0.2,
           "to": 0.4,
-          "games": 21,
-          "predicted": 0.3181,
-          "actual": 0.2857
+          "games": 22,
+          "predicted": 0.3137,
+          "actual": 0.2727
         },
         {
           "from": 0.4,
