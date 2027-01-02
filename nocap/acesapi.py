@@ -13,6 +13,7 @@ import urllib.error
 import urllib.request
 
 SITES = {"SPORTSDATAHQ_API_KEY": "https://api.sportsdatahq.com/v1/tennis/", "ACES_API_KEY": "https://mcp.acesapi.com/v1/"}
+LEAGUES = {"atp": "tennis", "wta": "wta"}  # the source's names for the tours
 PAUSE = 1.1  # seconds. The plan allows 60 calls a minute
 PAGE = 500
 
@@ -29,3 +30,31 @@ def _ask_one(site, tool, body):
             if not wait or error.code not in (429, 500, 502, 503):
                 raise
             time.sleep(wait)
+
+
+def ask(tool, body):
+    """One answer, from the first site that gives one."""
+    sites = [site for site in SITES if os.environ.get(site)]
+    for site in sites:
+        try:
+            answer, left = _ask_one(site, tool, body)
+            print(f"{site.removesuffix('_API_KEY')}: {left} credits left this month.", flush=True)
+            return answer
+        except Exception as error:  # name only the kind of error, because this log is public
+            print(f"::warning::{site.removesuffix('_API_KEY')} did not answer: {type(error).__name__} {getattr(error, 'code', '')}", flush=True)
+    raise ValueError("No tennis source answered." if sites else f"Set {' or '.join(SITES)}.")
+
+
+def matches(tour, season, draw):
+    """Every match of one season. `draw` is main, qualifying, or all."""
+    found, offset = {}, 0
+    while offset is not None:
+        page = ask("get_matches", {"league": LEAGUES[tour], "season": season, "draw": draw, "limit": PAGE, "offset": offset})
+        found |= {match["match_id"]: match for match in page["matches"]}
+        offset = page["next_offset"]
+    return list(found.values())
+
+
+def schedule(tour, first, last):
+    """Every match from one UTC date to another, at most 30 days later, played or not."""
+    return ask("get_schedule", {"league": LEAGUES[tour], "from": first, "to": last})["matches"]
