@@ -28,14 +28,27 @@ Each needs a run on `main` that AWS started (`workflow_dispatch`), not one start
 
 1. Just after one minute past the hour, a run of `pregame.yml` titled "Server check": `server` passed, and `predict` was skipped.
 2. At the next :08, :23, :38, or :53 in playing hours, a run titled "NBA pregame": `predict` passed, and `server` was skipped.
-3. In CloudWatch, for the rules `nocap-server` and `nocap-pregame`, `Invocations` in `AWS/Events` rose and `FailedInvocations` did not. AWS shows no data for it until something fails.
+3. In CloudWatch (region us-east-1), for the rules `nocap-server` and `nocap-pregame`, `Invocations` in `AWS/Events` rose and `FailedInvocations` did not. AWS shows no data for it until something fails.
 
 ### If the timers stop
 
-**Who is told:** if the token expires or GitHub refuses a call, no job starts, so none can fail. `scripts/check_timer.py` covers that. It fails, and GitHub emails whoever last changed the schedule in `server.yml`, if AWS has started no passing server check for 130 minutes, which is two missed. It runs on GitHub's own schedule, which can be hours late (over 7 on 2027-01-02), so the warning can be too. A faster one needs an AWS alarm, which an administrator would have to allow.
+**Who is told.** If the token expires or GitHub refuses a call, no job starts, so none can fail. Two things notice:
+
+- **AWS alarms,** within minutes ([infra/alerts.yml](../infra/alerts.yml), stack `nocap-alerts`). `nocap-pregame-failed` goes to the topic `nocap-critical`. `nocap-server-failed`, and `nocap-server-missing` after two silent hours, go to `nocap-warning`. Each sends one message when it starts and one when it ends. The hours with no games never set one off.
+- **GitHub, as a fallback:** `scripts/check_timer.py` fails, and GitHub emails whoever last changed the schedule in `server.yml`, if no server check passed for 130 minutes. It runs on GitHub's own schedule, which can be hours late (over 7 on 2027-01-02).
+
+**What a passing run does not prove.** A run started by hand looks the same as one from AWS, so a recent "Server check" does not show that AWS is well. And when AWS counts a start as successful, GitHub has only accepted the request.
 
 1. Open the last "Server check" run. If it failed, the server is the problem, not the timer.
 2. In CloudWatch, look at `FailedInvocations` for both rules. If `Invocations` stopped too, check that the rules are enabled.
 3. Look at the connection: `aws events describe-connection --name nocap-pregame`. It should say `AUTHORIZED`. That does not prove that GitHub still takes the token.
 4. If the token expired, an administrator updates `nocap-access` with a new one.
 5. Check both timers again, as above.
+
+### Who gets the AWS alerts
+
+Addresses and phone numbers go on the topics by hand, never in this repo or a log.
+
+- **Email:** subscribe each address to both topics. Each person must click the link AWS sends.
+- **Text messages:** only for `nocap-critical`. A US number can get them only from a sender number that we rent and register with the carriers, and a new account can text only numbers it has verified. AWS caps spending on texts at $1 a month until we ask for more.
+- **Test:** make an alarm named `nocap-test` that sends to one topic, set its state to `ALARM` and then `OK`, check that both messages arrived, and delete it.

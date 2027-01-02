@@ -23,15 +23,15 @@ def runs():
 
 
 def problem(found, now):
-    """What is wrong, or None. Only the timer's server checks count, by the title that pregame.yml gives them."""
+    """What is wrong, or None. Only server checks count, by the title that pregame.yml gives them. One started by hand looks the same as one from AWS."""
     passed = [run["created_at"] for run in found if run["display_title"] == "Server check" and run["conclusion"] == "success"]
     if passed and now - datetime.fromisoformat(max(passed)) < LATE:
         return None
-    return (f"AWS last started a server check that passed at {max(passed, default='no time we can see')}. Either the server is down, "
+    return (f"The last server check that passed began at {max(passed, default='no time we can see')}. Either the server is down, "
             "or the timer has stopped, which stops the NBA pregame updates too. See \"If the timers stop\" in docs/pregame.md.")
 
 
 if __name__ == "__main__":
     if found := problem(runs(), datetime.now(timezone.utc)):
         sys.exit(found)
-    print("The AWS timer is working.")
+    print("A server check passed lately. AWS probably started it, but one started by hand looks the same.")
