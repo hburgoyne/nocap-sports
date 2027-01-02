@@ -5,6 +5,7 @@
     python scripts/archive.py restore nfl --as-of 2027-01-10T12:00Z # as it stood then
     python scripts/archive.py fill nfl                              # download today's files, and use our copy of any that fail
     python scripts/archive.py fill nhl                              # the same, and final scores from a backup source
+    python scripts/archive.py fill cfb                              # past seasons only
     python scripts/archive.py fetch mlb                             # download what the daily job does not
 
 Needs SUPABASE_SECRET_KEY. The files go to the private `inputs` bucket, named
@@ -180,6 +181,27 @@ def fill_nhl(now):
             print(f"::warning::{name} has a different final score or shots for {differ} games.")
 
 
+def fill_cfb(now):
+    """Bring back past college football seasons, because downloading them all again could be refused.
+
+    Never this season's: that must be fresh. Each August, last season is downloaded
+    again too, in case our copy was saved before the final.
+    """
+    from nocap.catalog import current_season
+    from nocap.cfb import data
+    from nocap.cfb.models import OFF_SEASON
+
+    if now.month in OFF_SEASON:
+        return print("No games this month.")
+    copies, past = saved("cfb"), range(data.FIRST_SEASON, current_season("cfb", now) - (now.month == 8))
+    names = [name for season in past if (name := f"{season}.json") in copies]
+    data.RAW.mkdir(parents=True, exist_ok=True)
+    for name in names:
+        _, digest, _, full = copies[name][-1]
+        (data.RAW / name).write_bytes(unpack(full, digest))
+    print(f"Brought back {len(names)} past seasons.")
+
+
 def unpack(full, digest):
     """One saved file, checked against its hash."""
     content = lzma.decompress(call(f"authenticated/{BUCKET}/{urllib.parse.quote(full)}", None, method="GET"))
@@ -191,7 +213,9 @@ def unpack(full, digest):
 def fetch(league):
     """Download what our tests have used and the daily job does not: box scores, odds, and recruiting ratings."""
     import odds
+    from nocap.catalog import current_season
     from nocap.cbb import data as cbb
+    from nocap.cfb import data as cfb
     from nocap.mlb import data as mlb
     from nocap.nhl import data as nhl
 
@@ -201,6 +225,11 @@ def fetch(league):
         odds.closing_file(league)
     if league == "nhl":
         nhl.download_everything()
+    if league == "cfb":  # four calls a season for odds years, and two for the rest
+        season = current_season("cfb", datetime.now(timezone.utc))
+        cfb.download(range(cfb.FIRST_SEASON, season + 1))
+        for past in range(odds.FIRST_CFB_ODDS, season):
+            odds.cfb_lines_file(past)
     if league == "cbb":  # about 65 calls of the 1,000 a month
         for season in range(2019, 2027):
             odds.lines_file(season)
@@ -213,7 +242,7 @@ def fetch(league):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("action", choices=["save", "restore", "fetch", "fill"])
-    parser.add_argument("league", choices=["cbb", "mlb", "nba", "nfl", "nhl"])
+    parser.add_argument("league", choices=["cbb", "cfb", "mlb", "nba", "nfl", "nhl"])
     parser.add_argument("--as-of", type=datetime.fromisoformat, default=datetime.now(timezone.utc))
     parser.add_argument("--to", type=Path, default=RAW)
     args = parser.parse_args()
@@ -222,9 +251,10 @@ if __name__ == "__main__":
     elif not os.environ.get("SUPABASE_SECRET_KEY"):
         sys.exit("Set SUPABASE_SECRET_KEY first.")
     elif args.action == "fill":
-        if args.league not in ("nfl", "nhl"):
-            parser.error("Only the NFL and NHL have files to fill in.")
-        {"nfl": fill, "nhl": fill_nhl}[args.league](datetime.now(timezone.utc))
+        fills = {"cfb": fill_cfb, "nfl": fill, "nhl": fill_nhl}
+        if args.league not in fills:
+            parser.error(f"Only these have files to fill in: {', '.join(fills)}.")
+        fills[args.league](datetime.now(timezone.utc))
     else:
         for folder in FOLDERS.get(args.league, [args.league]):
             if args.action == "save":

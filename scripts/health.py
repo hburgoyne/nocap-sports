@@ -20,7 +20,7 @@ from nocap.engine.predictor import STALE
 from nocap.engine.record import LEAD
 
 # The months when each league plays all month, every year.
-PLAYING = {"cbb": {11, 12, 1, 2, 3}, "mlb": {5, 6, 7, 8, 9}, "nba": {11, 12, 1, 2, 3, 4, 5},
+PLAYING = {"cbb": {11, 12, 1, 2, 3}, "cfb": {9, 10, 11, 12}, "mlb": {5, 6, 7, 8, 9}, "nba": {11, 12, 1, 2, 3, 4, 5},
            "nfl": {10, 11, 12, 1}, "nhl": {11, 12, 1, 2, 3, 4, 5}}
 
 

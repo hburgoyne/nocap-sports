@@ -1,0 +1,71 @@
+{
+  "schema_version": "0.1",
+  "id": "cfb-team-ratings",
+  "version": "0.1.0",
+  "author": {
+    "name": "No Cap",
+    "url": "https://github.com/hburgoyne/nocap-sports"
+  },
+  "summary": "Rates every team in the top division (FBS) in points from scores, updated daily. Knows who each team played and where.",
+  "sport": "football",
+  "league": "NCAA Division I FBS",
+  "question_types": [
+    "winner"
+  ],
+  "inputs": [
+    {
+      "name": "home",
+      "description": "Home team name, or either team at a neutral site",
+      "required": true
+    },
+    {
+      "name": "away",
+      "description": "Away team name",
+      "required": true
+    },
+    {
+      "name": "neutral_site",
+      "description": "True if neither team is at home",
+      "required": false
+    }
+  ],
+  "training_period": {
+    "start": "2016-08-26",
+    "end": "2026-01-19"
+  },
+  "data_sources": [
+    {
+      "name": "CollegeFootballData.com game results",
+      "license": "Allows published models and predictions, but not republishing the data. See docs/data-sources.md.",
+      "url": "https://collegefootballdata.com/"
+    }
+  ],
+  "evaluation": {
+    "method": "walk_forward",
+    "test_period": {
+      "start": "2010-09-02",
+      "end": "2026-01-19"
+    },
+    "sample_size": 11987,
+    "metric": "log_loss",
+    "score": 0.52361,
+    "baseline": {
+      "name": "cfb-home-rate",
+      "score": 0.6803
+    },
+    "reproduce": "python scripts/league.py cfb",
+    "details": "nocap/models/cfb-results.json"
+  },
+  "uncertainty": {
+    "scale": "variance in points squared, for every pair of teams, in the daily ratings file"
+  },
+  "known_weaknesses": [
+    "Does not know about players: injuries, transfers, recruits, or a new quarterback.",
+    "Bowls and playoffs can surprise it. Players sit out or transfer, and coaches leave, after the regular season.",
+    "Starts each season from last season's ratings, so it is least sure in September.",
+    "Does not know about weather, travel, or rest.",
+    "Covers games between two FBS teams only, and ignores their games against smaller divisions."
+  ],
+  "experiments": "https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/cfb.md",
+  "license": "MIT"
+}

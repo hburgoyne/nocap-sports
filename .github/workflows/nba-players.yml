@@ -7,7 +7,7 @@ on:
     inputs:
       league:
         type: choice
-        options: [nba, nhl]
+        options: [cfb, nba, nhl]
       what:
         type: choice
         description: Try ideas, run the full test and print the files it writes, compare with betting odds, print today's ratings, or print the NHL's as if BALLDONTLIE, or every source of shots, were down
@@ -76,5 +76,11 @@ jobs:
           same = (after.loc[hidden, ["homePoints", "awayPoints"]] == before.loc[hidden, ["homePoints", "awayPoints"]]).all(axis=1)
           print(f"Hid {len(hidden)} results. The backup filled {after.loc[hidden, 'backup'].sum()}, {same.sum()} with the same score.")
           EOF
+      - if: inputs.league == 'cfb' && inputs.what == 'ratings' # as the daily job does
+        run: rm data/raw/cfb/* && python scripts/archive.py fill cfb
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       - if: inputs.what == 'ratings' || startsWith(inputs.what, 'no-')
         run: python scripts/league.py "$LEAGUE" --ratings ratings/ && cat ratings/*.json
+        env:
+          CBBD_API_KEY: ${{ inputs.league == 'cfb' && secrets.CBBD_API_KEY || '' }}

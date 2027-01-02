@@ -2,7 +2,7 @@
 
 Record every source here before using it: what it is, its license, and any credit it requires.
 
-We keep a private copy of every file our models have read ([why](../HANDOFF.md#the-archive-of-inputs)). The terms of both private sources, BALLDONTLIE and CollegeBasketballData.com, allow this, even after a plan ends (read 2026-12-30).
+We keep a private copy of every file our models have read ([why](../HANDOFF.md#the-archive-of-inputs)). The terms of our main private sources, BALLDONTLIE, CollegeBasketballData.com, and CollegeFootballData.com, allow this, even after a plan ends (read 2026-12-30).
 
 ## In use
 
@@ -71,11 +71,23 @@ We keep a private copy of every file our models have read ([why](../HANDOFF.md#t
 - **Contents:** men's college basketball scores, rosters, player season totals, and betting odds, which only `scripts/odds.py` reads
 - **Terms:** commercial use, model training, and publishing model weights and predictions are allowed. Republishing the data in bulk, or offering a substitute data service, is not ([terms](https://collegebasketballdata.com/terms), read 2026-12-25). Credit is optional
 - **Used for:** the college basketball models, seasons 2005-2027
-- **Where we get it:** its API, with a free key limited to 1,000 calls a month. A full history costs about 180 calls, and a daily update costs seven
+- **Where we get it:** its API, with a free key limited to 1,000 calls a month, which it shares with CollegeFootballData.com. A full history costs about 180 calls, and a daily update costs seven
 - **Unknown:** we found no statement of where it gets its data
 - **Derived files:** `nocap/models/cbb-*`, and `cbb-ratings.json` on the `ratings` branch, which also lists the coming week's games
 
 > Data provided by CollegeBasketballData.com.
+
+### CollegeFootballData.com
+
+- **Contents:** college football schedules and scores, and betting odds, which only `scripts/odds.py` reads. From the makers of CollegeBasketballData.com
+- **Terms:** commercial use, model training, private storage, and publishing model weights and predictions are allowed. What we stored may be kept after access ends. Republishing the data in bulk is not allowed ([terms](https://collegefootballdata.com/terms), read 2027-01-01). Credit is optional
+- **Used for:** the college football models, seasons 2001-2026
+- **Where we get it:** its API. One key and one limit of 1,000 free calls a month cover both college sites ([tiers](https://collegefootballdata.com/api-tiers)). A daily update costs two calls, about 60 a month beside basketball's 220. A full history costs 52. It refuses long bursts of calls, so `nocap/cfb/data.py` waits and tries again
+- **Limits:** it does not say when a game is called off. The game only never finishes. It does not list a playoff game until both teams are known
+- **Unknown:** we found no statement of where it gets its data
+- **Derived files:** `nocap/models/cfb-*`, and `cfb-ratings.json` on the `ratings` branch, which also lists the coming week's games
+
+> Data provided by CollegeFootballData.com.
 
 ### Closing odds vs results across 14 sports leagues
 

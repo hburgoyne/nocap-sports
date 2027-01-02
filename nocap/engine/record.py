@@ -161,7 +161,7 @@ def page(summaries):
         "- [How models become primary, and when they retire](https://github.com/hburgoyne/nocap-sports/blob/main/docs/model-status.md).",
         "- With many models, one will look best by luck. Check the margin of error before you believe a ranking.",
         "- Anyone can [add a college model](https://github.com/hburgoyne/nocap-sports/blob/main/docs/add-a-model.md).",
-        "- Only college games between two Division I teams count.",
+        "- College basketball games count only between two Division I teams, and college football games only between two FBS teams.",
         "- NBA version 0.2.0 counts who is out, by our injury list that day. Version 0.1.0 does not, and runs beside it to show what that is worth.",
         "- Baseball predictions are saved without the starting pitchers, because we have no source that names them in time.", "",
         "Code: [nocap-sports](https://github.com/hburgoyne/nocap-sports). "

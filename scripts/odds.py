@@ -1,6 +1,6 @@
 """Compare our models with closing betting odds, as an outside yardstick. No model uses odds.
 
-    python scripts/odds.py nfl     # or cbb, mlb, nba, nhl
+    python scripts/odds.py nfl     # or cbb, cfb, mlb, nba, nhl
 
 Prints totals only. The odds for the NFL and college come from the same source as
 our games, and the rest from a public study. The bookmaker's margin is removed by
@@ -48,11 +48,32 @@ def lines_file(season):
     return path
 
 
+FIRST_CFB_ODDS = 2018  # five seasons before the ones we compare, to fit the blend
+
+
+def cfb_lines_file(season):
+    from nocap.cfb import data
+
+    path = data.RAW / f"{season}-lines.json"
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data.fetch_season(season, "lines")))
+    return path
+
+
+def cfb(data, seasons):
+    return average_lines(map(cfb_lines_file, seasons))
+
+
 def cbb(data, seasons):
+    return average_lines(map(lines_file, seasons))
+
+
+def average_lines(paths):
     """The average over every bookmaker listed for a game."""
     rows = []
-    for season in seasons:
-        for game in json.loads(lines_file(season).read_text()):
+    for path in paths:
+        for game in json.loads(path.read_text()):
             rows += [{"startDate": game["startDate"], "home": game["homeTeamId"], "away": game["awayTeamId"],
                       "h": line.get("homeMoneyline"), "a": line.get("awayMoneyline")} for line in game["lines"] or ()]
     lines = pd.DataFrame(rows)
@@ -114,7 +135,7 @@ def by_ratings(league):
             home_team=table["home"].map(names), away_team=table["away"].map(names),
             home_score=table["home_points"], away_score=table["away_points"]))
     else:
-        odds = {"cbb": cbb, "nfl": nfl}[league](data, everything)
+        odds = {"cbb": cbb, "cfb": cfb, "nfl": nfl}[league](data, everything)
         table = table.reset_index().merge(odds, on=["date", "home", "away"], how="left")
     return table, seasons
 
@@ -172,5 +193,5 @@ def main(league):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("league", choices=["cbb", "mlb", "nba", "nfl", "nhl"])
+    parser.add_argument("league", choices=["cbb", "cfb", "mlb", "nba", "nfl", "nhl"])
     main(parser.parse_args().league)

@@ -19,10 +19,10 @@ LIVE = os.environ.get("VERCEL_ENV") == "production" and os.environ.get("VERCEL_P
 waiting = ContextVar("waiting", default=None)  # the counts that this request will save
 
 # What an agent can ask list_models about. Each sport we cover maps to the start of its models' ids.
-COVERED = {"nfl": "nfl-", "nba": "nba-", "nhl": "nhl-", "mlb": "mlb-", "mens_college_basketball": "cbb-"}
+COVERED = {"nfl": "nfl-", "nba": "nba-", "nhl": "nhl-", "mlb": "mlb-", "mens_college_basketball": "cbb-", "college_football": "cfb-"}
 Sport = Literal[
-    "nfl", "nba", "nhl", "mlb", "mens_college_basketball",
-    "college_football", "wnba", "womens_college_basketball", "tennis", "soccer", "mma", "boxing", "golf",
+    "nfl", "nba", "nhl", "mlb", "mens_college_basketball", "college_football",
+    "wnba", "womens_college_basketball", "tennis", "soccer", "mma", "boxing", "golf",
     "cricket", "esports", "motorsports", "other_sport", "not_sports",
 ]
 Question = Literal["winner", "spread", "total", "player_stats", "live_game", "season_or_title", "other"]

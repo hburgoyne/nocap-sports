@@ -6,7 +6,7 @@ Where the project stands and why, for whoever picks it up next. [AGENTS.md](AGEN
 
 ## Where things stand
 
-**Works today:** win probability for the NFL, the NBA, the NHL, college basketball, and MLB, a tested range around every probability, ratings that update each morning in season, reproducible tests, an MCP server that runs hosted or locally, and a static website in `public/`.
+**Works today:** win probability for the NFL, college football, the NBA, the NHL, college basketball, and MLB, a tested range around every probability, ratings that update each morning in season, reproducible tests, an MCP server that runs hosted or locally, and a static website in `public/`.
 
 **Not built:** accounts.
 
@@ -28,7 +28,7 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 | `nocap/mlb/predictor.py` | Predicts one game |
 | `nocap/balldontlie.py` | Downloads NBA, NHL, and MLB scores |
 | `nocap/engine/` | What every league with daily ratings shares: ratings with their uncertainty, predictions, testing, and the live record |
-| `nocap/cbb/`, `nocap/nba/`, `nocap/nfl/`, `nocap/nhl/` | One league each: `data.py` gets its games, `models.py` holds its settings and card text, `predictor.py` its team names |
+| `nocap/cbb/`, `nocap/cfb/`, `nocap/nba/`, `nocap/nfl/`, `nocap/nhl/` | One league each: `data.py` gets its games, `models.py` holds its settings and card text, `predictor.py` its team names |
 | `nocap/stats.py`, `scoring.py`, `catalog.py` | Shared by every sport: probability math, test scores, and model files |
 | `.github/workflows/daily.yml` | Each morning in season, for each league: rebuilds the ratings, updates the `ratings` branch, and adds to the `record` branch |
 | `scripts/record.py` | Saves predictions before games and scores them after |
@@ -127,6 +127,16 @@ Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in
 - **The reserve list is each team's own latest.** A team has no roster in its week off, so one latest week for the whole league would lose its list.
 - **Final injury reports come out two days before most games.** Until then, `missing_inputs` says so and only the reserve list counts. The report covers one game: for later ones, predictions use `later` in the ratings file, which leaves it out.
 
+### College football
+
+- **The model knows only final scores,** with the NFL's approach and its own settings. Each team starts a season partway to its conference's average. Independents stand alone (`load` in `nocap/cfb/data.py`).
+- **A season is named for the year it starts,** as in the NFL, so January's playoff is in the same file as September. `NAMED_FOR_START` in `nocap/catalog.py` decides this for every league.
+- **Bowls and playoffs are its weak spot.** It barely beat the baseline on the 134 unseen ones ([log](experiments/cfb.md#the-final-check)). Fix this before August 2027 if you can.
+- **It shares a key and 1,000 free calls a month with college basketball.** Two calls a day here, and seven there. If one runs out, both stop.
+- **Past seasons come from our archive, not a cache** (`fill_cfb` in `scripts/archive.py`). The source refuses long bursts of calls. The current season always comes fresh, and so does last season each August, in case our copy was saved before the final.
+- **There is no backup source.** If it fails, the job fails, and predictions warn after 40 hours.
+- **The daily job runs from August to January.** In 2026-27 the final is on January 25.
+
 ### NBA
 
 - **Fitted on five seasons, not ten,** because home advantage has been shrinking.
@@ -181,7 +191,7 @@ Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in
 ## Traps
 
 - **The hosted server has no pandas.** It gets only the `dependencies` in `pyproject.toml`, so nothing that `nocap/server.py` imports may load pandas at the top. From 2026-12-31 to the fix on 2027-01-01, one such import kept it from starting, and every call failed. A test now checks this.
-- **Raw basketball and baseball data must not leave the job.** Others can read the logs, caches, and artifacts of a public repo, so the job prints only totals and encrypts its cache. The NFL's data is open.
+- **Raw basketball and baseball data must not leave the job.** Others can read the logs, caches, and artifacts of a public repo, so the job prints only totals and encrypts its cache. College football's stay in the job and our private archive. The NFL's data is open.
 - **GitHub pauses scheduled jobs after 60 days without repo activity.** Check the daily job each September, and run it by hand once.
 - **The 2027 MLB season may start late.** Owners locked out the players on 2026-12-02. Opening Day was set for late March. The baseball job runs from March to October, and starts publishing once the source lists that year's schedule. It listed no 2027 games on 2026-12-28. Until then, predictions use the files in this repo.
 - **Every test season is now used up, in every sport.** Choosing new ideas by those scores will make results look better than they are. The live record is the next clean test.

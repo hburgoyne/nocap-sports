@@ -4,7 +4,7 @@
     python experiments/run.py nba league rest           # only ideas whose names start with these words
     python experiments/run.py cbb --on cbb-team-ratings # start from an older model
 
-cbb.md, nba.md, nfl.md, and nhl.md say what each idea found. To try your own, add a line to
+cbb.md, cfb.md, nba.md, nfl.md, and nhl.md say what each idea found. To try your own, add a line to
 `ideas`, run it, and log the row it prints, whether or not it helped.
 
 Predicts each league's practice seasons walk-forward. Later seasons are never
@@ -141,6 +141,18 @@ def ideas(league, settings):
         "blowouts-14": ({"learn": halve_beyond(14)}, {}),
         "blowouts-21": ({"learn": halve_beyond(21)}, {}),
         "blowouts-21-fit-5": ({"learn": halve_beyond(21)}, {"window": 5}),
+    }, "cfb": {
+        "blowouts-14": ({"learn": halve_beyond(14)}, {}),
+        "blowouts-21": ({"learn": halve_beyond(21)}, {}),
+        "blowouts-28": ({"learn": halve_beyond(28)}, {}),
+        "blowouts-35": ({"learn": halve_beyond(35)}, {}),
+        "blowouts-cap-28": ({"learn": lambda g: g["margin"].clip(-28, 28)}, {}),
+        "independents-together": ({"conferences": lambda team, own: "Independents" if own == team else own}, {}),
+        "no-conferences": ({"conferences": lambda team, own: "all"}, {}),
+        "home-in-league": ({}, {"extra": lambda g, r: g["at_home"] * (g["home_conference"] == g["away_conference"])}),
+        "bye": ({}, {"extra": lambda g, r: (lambda h, a: h - a)(*bye(g))}),
+        "football-less-noise": s(noise=settings.noise * 0.85), "football-more-noise": s(noise=settings.noise * 1.15),
+        "newcomer-less": s(newcomer=settings.newcomer / 2), "newcomer-more": s(newcomer=settings.newcomer * 2),
     }, "nhl": {
         # What to learn from a result: goals, shots on goal, or a blend
         **{f"shots-{name}": ({"learn": lambda g, size=size: W["data"].learned(g, size)}, {}) for name, size in
@@ -164,6 +176,8 @@ def ideas(league, settings):
     if league == "nhl":  # too big, or no use, when a game is worth two or three goals
         skip = {"less-noise", "more-noise", "less-home", "more-home", "recent-noise-and-blowouts", "noise-recent",
                  "blowouts-12", "blowouts-18", "blowouts-25", "margin-per-point", "league-shock", "same-home-edge"}
+    if league == "cfb":  # its noise is set by how wide the ranges should be, not by how far results land
+        skip = {"noise-recent", "recent-noise-and-blowouts", "less-noise", "more-noise"}
     shared = {
         "recent-noise-and-blowouts": ({"noise": recent_noise, "learn": halve_beyond(25)}, {}),
         # How sure we are
@@ -200,7 +214,7 @@ def ideas(league, settings):
     return only | {name: idea for name, idea in shared.items() if name not in skip}
 
 
-def rate(settings=None, rosters=None, points=None, learn=None, noise=None, early=1, league=0, deadline=0, news=None):
+def rate(settings=None, rosters=None, points=None, learn=None, noise=None, early=1, league=0, deadline=0, news=None, conferences=None):
     """Expected margin, its variance, and the noise for every game, from earlier results.
 
     rosters: another measure of a player's quality. points: more preseason points
@@ -208,7 +222,8 @@ def rate(settings=None, rosters=None, points=None, learn=None, noise=None, early
     early: how much faster teams change in the first 45 days. league: variance a
     conference shares each summer. deadline: variance each team gains in
     mid-February, when trades stop. news: other options for the NFL's Players, or
-    a function that returns each side's news.
+    a function that returns each side's news. conferences: a team's conference,
+    from the team and the one we use.
     """
     settings = settings or W["settings"]
     games, ratings, rows = W["games"], Ratings(settings), []
@@ -223,7 +238,10 @@ def rate(settings=None, rosters=None, points=None, learn=None, noise=None, early
     for (season, day), today in games.groupby(["season", "day"], sort=True):
         if season != ratings.season:
             known = set(ratings.index)
-            ratings.start_season(season, W["conferences"][season], facts.get(season, {}))
+            listed = W["conferences"][season]
+            if conferences:
+                listed = {team: conferences(team, own) for team, own in listed.items()}
+            ratings.start_season(season, listed, facts.get(season, {}))
             opening, traded = day, False
             if points and known:
                 for team, more in points(season, known).items():
@@ -355,6 +373,13 @@ def busy(games):
     return tuple(third[sides["side"] == s].loc[games.index] for s in ("home", "away"))
 
 
+def bye(games):
+    """Whether each side had last week off."""
+    sides = _sides(games, 0)
+    off = sides.groupby(["season", "team"])["day"].diff().between(12, 20).astype(float)
+    return tuple(off[sides["side"] == s].loc[games.index] for s in ("home", "away"))
+
+
 def pace(games):
     """Points in the two teams' earlier games this season, against a usual game."""
     total = games["home_points"] + games["away_points"]
@@ -391,7 +416,7 @@ def run(name):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("league", choices=["cbb", "nba", "nfl", "nhl"])
+    parser.add_argument("league", choices=["cbb", "cfb", "nba", "nfl", "nhl"])
     parser.add_argument("names", nargs="*")
     parser.add_argument("--on", help="the model to start from. The primary one if you leave this out")
     args = parser.parse_args()

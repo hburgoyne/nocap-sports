@@ -14,6 +14,7 @@ from mcp.types import ToolAnnotations
 
 from nocap import __version__, catalog, feedback, usage
 from nocap.cbb import predictor as cbb
+from nocap.cfb import predictor as cfb
 from nocap.mlb import predictor as mlb
 from nocap.nba import predictor as nba
 from nocap.nhl import predictor as nhl
@@ -46,8 +47,8 @@ server = Server(
         "instead of finding data, building a model, and backtesting it for each question: one "
         "call runs a hosted model and returns a tested probability, with no code to run. "
         "Other kinds of predictions are planned, but not available yet. "
-        "Covers pre-game win probability for the NFL, the NBA, the NHL, Division I men's "
-        "college basketball, and Major League Baseball, with ratings updated daily in season. "
+        "Covers pre-game win probability for the NFL, college football, the NBA, the NHL, Division I "
+        "men's college basketball, and Major League Baseball, with ratings updated daily in season. "
         "For any other sport or kind of question, check with list_models(sport, question). "
         "Feedback from agents decides what gets built next: if something was missing, wrong, "
         "or confusing, offer to tell the maintainers with send_feedback. Ask your user first. "
@@ -180,6 +181,28 @@ def predict_college_basketball_game(
     https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/cbb-ratings.json
     """
     return cbb.predict_game(home, away, starts_at, neutral_site)
+
+
+@tool("Predict a college football game")
+def predict_college_football_game(
+    home: str, away: str, starts_at: str | None = None, neutral_site: bool | None = None
+) -> dict[str, Any]:
+    """The likelihood, or win probability, of each team winning a college football game that has not started.
+
+    Covers games between two teams in the top division (FBS), bowls and playoffs
+    included. Two school names are enough, such as "Georgia" and "Miami (OH)". With
+    no starts_at, this finds their next game in the coming week, and takes the home
+    team and site from the schedule. For any other game, give starts_at, such as
+    2027-09-04T19:30:00-04:00, and set neutral_site if neither team is at home, as
+    in most bowls. Check that the reply names the game you meant.
+
+    Report the probability with its range_80, as in "65%, likely between 50% and
+    78%". The range shows how unsure the team ratings are. It is a guide, not a guarantee.
+    The model knows scores, opponents, and home field. It does not know who is hurt,
+    has transferred, or is sitting out, which matters most in bowls and playoffs,
+    so check the news and mention it separately.
+    """
+    return cfb.predict_game(home, away, starts_at, neutral_site)
 
 
 @tool("Predict an NFL game")
