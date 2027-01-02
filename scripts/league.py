@@ -197,6 +197,7 @@ def test(league):
             "drift": settings.drift,
             **({"tired": settings.tired} if settings.tired else {}),
             **({"news": settings.news} if settings.news else {}),
+            **({"bowls": about.BOWL_DOUBT} if hasattr(about, "BOWL_DOUBT") else {}),
         })
     write(MODELS_DIR / baseline / "weights.json", {"home_win_rate": round(float(backtest.home_rate(games, upcoming, about.FIT_SEASONS)), 5)})
 

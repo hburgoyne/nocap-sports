@@ -128,7 +128,9 @@ def by_ratings(league):
     results, weights = backtest.walk_forward(games, rated, everything, settings.noise, about.FIT_SEASONS)
     table = results.assign(ours=results["p"], baseline=backtest.baseline(games, about.FIT_SEASONS))
     slopes = results["season"].map({s: model.slope(w, settings.noise) for s, w in weights.items()})
-    table["low"], table["high"] = range80(results["p"], results["variance"] * slopes**2)
+    table["slope"] = slopes
+    table["variance"] += getattr(about, "BOWL_DOUBT", 0) * table["postseason"]
+    table["low"], table["high"] = range80(results["p"], table["variance"] * slopes**2)
     if league in STUDY_FILES:
         names = {t: x["name"] for s in everything for t, x in schedule.teams(data.read_schedule(s)).items()}
         table["closing"] = study(league, table.assign(

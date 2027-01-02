@@ -30,9 +30,9 @@ jobs:
         with:
           python-version: "3.13"
       - run: pip install -e ".[dev]"
-      # The NHL's box scores take hours, and college football shares a small monthly
+      # The NHL's box scores take hours, and both college sports share a small monthly
       # limit, so start from what is already saved.
-      - if: inputs.league == 'nhl' || inputs.league == 'cfb'
+      - if: inputs.league == 'nhl' || inputs.league == 'cfb' || inputs.league == 'cbb'
         run: |
           python scripts/archive.py restore "$LEAGUE"
           season=$(python -c "from datetime import date; from nocap.catalog import current_season; print(current_season('$LEAGUE', date.today()))")

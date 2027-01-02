@@ -196,8 +196,9 @@ def predict_college_football_game(
     2027-09-04T19:30:00-04:00, and set neutral_site if neither team is at home, as
     in most bowls. Check that the reply names the game you meant.
 
-    Report the probability with its range_80, as in "65%, likely between 50% and
-    78%". The range shows how unsure the team ratings are. It is a guide, not a guarantee.
+    Report the probability with its range_80, as in "65%, likely between 36% and
+    86%". The range shows how unsure the team ratings are. It is a guide, not a guarantee.
+    It is wide because teams play few games and change a lot each year, and widest in bowls.
     The model knows scores, opponents, and home field. It does not know who is hurt,
     has transferred, or is sitting out, which matters most in bowls and playoffs,
     so check the news and mention it separately.
@@ -228,8 +229,7 @@ def predict_nfl_game(
 
     Report the probability with its range_80, as in "65%, likely between 56% and
     73%". The range shows how unsure the team ratings are. It is a guide, not a guarantee.
-    NFL ranges are probably wider than they need to be. They leave out news from
-    after the daily update.
+    It leaves out news from after the daily update.
     """
     return nfl.predict_game(home, away, starts_at, neutral_site, home_quarterback, away_quarterback)
 

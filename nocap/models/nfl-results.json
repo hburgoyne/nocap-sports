@@ -503,14 +503,14 @@
         {
           "days_into_season": 0,
           "win_totals": 544,
-          "inside_80_luck_only": 0.6066,
-          "inside_80_with_uncertainty": 0.7776
+          "inside_80_luck_only": 0.6048,
+          "inside_80_with_uncertainty": 0.7426
         },
         {
           "days_into_season": 70,
           "win_totals": 544,
-          "inside_80_luck_only": 0.7261,
-          "inside_80_with_uncertainty": 0.8015
+          "inside_80_luck_only": 0.7279,
+          "inside_80_with_uncertainty": 0.7831
         }
       ]
     },
@@ -811,13 +811,13 @@
           "days_into_season": 0,
           "win_totals": 544,
           "inside_80_luck_only": 0.5901,
-          "inside_80_with_uncertainty": 0.8125
+          "inside_80_with_uncertainty": 0.7665
         },
         {
           "days_into_season": 70,
           "win_totals": 544,
           "inside_80_luck_only": 0.7316,
-          "inside_80_with_uncertainty": 0.829
+          "inside_80_with_uncertainty": 0.796
         }
       ]
     }

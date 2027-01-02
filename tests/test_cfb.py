@@ -14,9 +14,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import archive  # noqa: E402
 import league  # noqa: E402
 
-from nocap.catalog import NotCovered, current_season, season_name, slug  # noqa: E402
+from nocap.catalog import MODELS_DIR, NotCovered, current_season, load, season_name, slug  # noqa: E402
 from nocap.cfb import data, models, predictor  # noqa: E402
 from nocap.engine import record, schedule  # noqa: E402
+from nocap.engine.predictor import matchup  # noqa: E402
 
 MODEL = "cfb-team-ratings"
 NOW = datetime(2027, 1, 2, 9, tzinfo=timezone.utc)
@@ -96,6 +97,20 @@ def test_predicts_a_january_bowl_and_the_record_agrees(publish, monkeypatch):
     assert saved.loc[models.BASELINE, "home_win_probability"] == 0.5
     with pytest.raises(NotCovered):
         predictor.predict_game("Georgia", "Texas", "2027-09-04T19:30:00-04:00", now=NOW, ratings=ratings)
+
+
+def test_a_bowl_gets_a_wider_range_and_the_same_chance(publish):
+    ratings = publish([*PLAYED, BOWL])
+    weights = load(MODELS_DIR / MODEL / "weights.json")
+    assert weights["bowls"] == models.BOWL_DOUBT
+
+    def error(day):  # without the days since the last result, which also add doubt
+        p, _, details = matchup("georgia", "notre-dame", day, True, {**ratings, "uncertain_from": day.isoformat()})
+        return p, details["typical_rating_error"] ** 2
+
+    (regular, before), (bowl, after) = error(date(2026, 12, 13)), error(date(2026, 12, 14))
+    assert bowl == regular and after - before == pytest.approx(models.BOWL_DOUBT, abs=2)
+    assert error(date(2027, 1, 25)) == (bowl, after)
 
 
 def row(**more):

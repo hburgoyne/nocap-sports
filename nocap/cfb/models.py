@@ -5,11 +5,12 @@ from nocap.engine.ratings import Settings
 NAME = "College football"
 SETTINGS = {
     "cfb-team-ratings": Settings(  # noise, drift, summer, and newcomer set how wide the ranges are: see experiments/cfb.md
-        noise=120.0, home=2.5, drift=0.055, keep=0.7, summer=22.0, turnover=0, newcomer=82.0, home_games=float("inf"),
+        noise=218.0, home=2.5, drift=0.1, keep=0.7, summer=40.0, turnover=0, newcomer=149.0, home_games=float("inf"),
     ),
 }
 BASELINE = "cfb-home-rate"
 VERSION = "0.1.0"
+BOWL_DOUBT = 45.0  # extra variance, in points squared, in the range of a bowl or playoff game. It changes no probability
 FIT_SEASONS = 10  # how far back the weights and the baseline look
 PRACTICE_SEASONS = range(2010, 2023)
 TEST_SEASONS = range(2010, 2026)
@@ -26,7 +27,7 @@ SUMMARIES = {
 WEAKNESSES = {
     "cfb-team-ratings": [
         "Does not know about players: injuries, transfers, recruits, or a new quarterback.",
-        "Bowls and playoffs can surprise it. Players sit out or transfer, and coaches leave, after the regular season.",
+        "Bowls and playoffs can surprise it, so their ranges are wider. Players sit out or transfer, and coaches leave, after the regular season.",
         "Starts each season from last season's ratings, so it is least sure in September.",
         "Does not know about weather, travel, or rest.",
         "Covers games between two FBS teams only, and ignores their games against smaller divisions.",

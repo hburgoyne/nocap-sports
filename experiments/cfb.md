@@ -107,19 +107,23 @@ A separate home advantage for playoff games on campus cannot be tested yet: ther
 | `newcomer-less` | Half the doubt about a school new to FBS | -0.12 (-0.33 to +0.09) | +0.05 (-0.55 to +0.62) | 6 of 13 | Null |
 | `newcomer-more` | Twice the doubt | +0.01 (-0.19 to +0.18) | -0.07 (-0.52 to +0.43) | 7 of 13 | Null |
 
-## Narrower ranges
+## How wide the ranges should be
 
-Our first settings matched how far results land from expectations, and gave ranges that held about 86% of season win totals, not 80%. As in the [NHL](nhl.md#narrower-ranges), scaling four variances together (luck, daily drift, summer change, and new teams) narrows every range and changes no probability. Averaged over ranges set 0, 35, and 70 days into each practice season:
+Scaling four variances together (luck, daily drift, summer change, and new teams) changes every range and no probability.
 
-| Scale | Held |
-|---|---|
-| 1 (first settings) | 86% |
-| 0.8 | 84% |
-| 0.6 | 81% |
-| **0.55 (kept)** | **80%** |
-| 0.5 | 79% |
+**We first chose 0.55, by mistake.** Our first settings (1) matched how far results land from expectations, but seemed to hold 86% of season win totals, so we narrowed them until they held 80%. On 2027-01-02 we found that the win total check counted part of our doubt twice. In an invented league where settings like these are exactly right, it gave 85%.
 
-The cost: the model's own idea of a typical miss, 12 to 13 points, is now too small. Real misses average 16. No prediction shows that number.
+**So we went back to 1,** and measured our error directly with `scripts/ranges.py` ([how](../docs/uncertainty.md#how-we-check-the-ranges)). This is the real error over the claimed one, in variance, with 95% intervals:
+
+| Measured on | Scale 0.55, practice | Scale 1, practice | Scale 1, 2023-2025 |
+|---|---|---|---|
+| Final margins | 1.95 (1.76 to 2.12) | **1.07 (0.97 to 1.17)** | 0.98 (0.81 to 1.27) |
+| Who won | 1.69 (1.46 to 1.93) | **0.93 (0.80 to 1.06)** | 1.21 (1.04 to 1.40) |
+
+- **It agrees with other checks.** The corrected win total check holds 79% and 80%. The expected miss is now 16 to 18 points, and real misses average 16. At 0.55 it was 12 to 13.
+- **Width should vary by matchup.** By margins on practice seasons, the real error was about 7 points for the best-known third of games and 9 for the least known.
+
+**Bowls and playoffs:** on 486 practice games, squared misses were 45 points larger than the ratings' own error explains (12 to 83), and 36 larger on the later 134 (-63 to 192). We add 45 to the variance of their range. This assumes that luck is no greater in a bowl. Closing odds agree that something is different: they sit much further from our numbers in bowls (squared distance 45, against 12 in the regular season).
 
 ## Worth trying next
 

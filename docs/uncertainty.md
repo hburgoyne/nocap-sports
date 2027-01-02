@@ -8,7 +8,7 @@ Every outcome comes with a probability and a `range_80`:
 
 Read it as: "Our best estimate is 65%. Given how unsure we are about these teams, it is likely between 56% and 73%."
 
-**How far to trust "80%".** We build each range to hold the true probability about 80% of the time, but nobody ever sees the true probability of one game. What we can check is season win totals, and our ranges held about as many of those as they should. A second check, against closing odds, says the ranges are too wide for single games in the NFL, college football, and the NHL: [see below](#nfl-few-games-so-wider-doubt-about-teams). We have not run that check on the other leagues yet, so treat every range as a guide.
+**How far to trust "80%".** We build each range to hold the true probability about 80% of the time. Nobody ever sees the true probability of one game, but [two checks over many games](#how-we-check-the-ranges) say the basketball and football ranges are about right. The NHL's may be somewhat too wide. Treat every range as a guide.
 
 ## Two kinds of uncertainty
 
@@ -55,12 +55,28 @@ Every team has a rating in points, and the model tracks how much it could be wro
 
 A miss is how far the final margin was from the expected one. Most of it is luck. It grows across the groups as predicted, though every group runs 3% to 5% larger than expected.
 
-Win totals are a stricter check. We set a range for each team's remaining regular-season wins, using the ratings on one day:
+Win totals are a second check. We set a range for each team's remaining regular-season wins, using the ratings on one day:
 
 | 80% ranges for win totals | Set on opening day | Set 10 weeks in |
 |---|---|---|
 | Treating probabilities as exact | held 56% | held 70% |
-| Including our uncertainty | held 85% | held 79% |
+| Including our uncertainty | held 80% | held 78% |
+
+## How we check the ranges
+
+**One game cannot show how wrong we were,** because most of any miss is luck. But if we have a team wrong, its later games miss in the same direction. So we take a game's miss, multiply it by the misses in both teams' games over the next two weeks (four in football), and average over thousands of pairs. Every miss is judged by what we knew before the first game. Luck averages out, and what is left is our real error about teams. We compare that with the error the range claims:
+
+| League | Real error over claimed, practice seasons | Later seasons | Verdict |
+|---|---|---|---|
+| College basketball | 1.09 (1.03 to 1.14) | 1.18 (1.12 to 1.28) | About right |
+| NBA | 1.17 (1.02 to 1.32) | 1.86 (1.38 to 2.34) | About right, perhaps too narrow lately |
+| NFL | 0.91 (0.72 to 1.09) | 0.78 (0.45 to 1.07) | About right |
+| College football | 1.07 (0.97 to 1.17) | 0.98 (0.81 to 1.27) | About right, after we widened it |
+| NHL | 0.56 (0.44 to 0.69) | 0.95 (0.68 to 1.18) | Too wide in older seasons, right in recent ones |
+
+These compare variances, so 1 is right, and 2 means the range should be about 1.4 times as wide. Brackets are 95% intervals. The same test on who won, not by how much, agrees within its wider margins. The seasons are in each league's `models.py`. `python scripts/ranges.py nfl` repeats it, and `tests/test_ranges.py` shows that it finds the right answer in an invented league.
+
+**Closing odds are not the truth.** They fall inside our ranges more than 80% of the time: 95% in college basketball, 97% in the NFL, and 99% in college football and the NHL, but 78% in the NBA. We used to read that as a sign that ranges were too wide. It is not, because the odds do not know how good teams are either. By the same test, they carry about half as much error about teams as we do in the NBA, and about 75% to 85% as much in college basketball and football (too few NHL games to say). Much of it is the same error. So odds should land inside more often than the truth does. No range is set by them.
 
 ## NBA: every team is well known
 
@@ -69,9 +85,9 @@ All 30 teams play each other, so NBA ranges differ less from game to game than c
 | How we counted | Set on opening day | Set 10 weeks in |
 |---|---|---|
 | Probabilities treated as exact | held 44% | held 58% |
-| With our uncertainty | held 81% | held 77% |
+| With our uncertainty | held 78% | held 74% |
 
-These cover 330 win totals, so a few points either side of 80% could be chance. **The range does not include injury news we missed.** If a star is out and `inputs` does not name him, the true probability can fall outside it. If it does, the range does not count our doubt about what he is worth.
+These cover 330 win totals, so a few points either side of 80% could be chance. **The range does not include injury news we missed.** If a star is out and `inputs` does not name him, the true probability can fall outside it. If it does, the range does not count our doubt about what he is worth. That may be why real errors since 2023, tested without injuries, ran larger than claimed. Playoff games also miss by more than the range allows for, and we cannot yet tell how much of that is luck.
 
 ## NFL: few games, so wider doubt about teams
 
@@ -79,27 +95,25 @@ Teams play once a week, so ratings stay uncertain all season. Near 50%, ranges r
 
 | How we counted | Set on opening day | Set 10 weeks in |
 |---|---|---|
-| Probabilities treated as exact | held 61% | held 73% |
-| With our uncertainty | held 78% | held 80% |
+| Probabilities treated as exact | held 60% | held 73% |
+| With our uncertainty | held 74% | held 78% |
 
 These cover 544 win totals.
-
-**For single games, the range is probably too wide.** Closing betting odds, which are more accurate than our model, fell inside it in 97.7% of 1,374 games from 2022 to 2026, and in 97.5% of 4,587 games since 2010. If the range were right, and the odds close to the truth, that would be near 80%. The odds could share some of our mistakes, so this is strong evidence and not proof. We have not narrowed the range yet, because it held the right share of win totals. `python scripts/odds.py nfl` repeats the check.
 
 **The range does not include doubt about the players:** how good a new quarterback is, or whether a listed player will play.
 
 ## College football: few games, and a big change each summer
 
-Teams change a lot between seasons and play about 12 games, so ratings stay uncertain. Ranges depend on the matchup, as in college basketball: wider in September and between conferences.
+Teams change a lot between seasons and play about 12 games, so these are our widest ranges. Near 50%, they reach about 23 points each way for the best-known matchups and 32 for the least known: wider in September and between conferences.
 
 | How we counted | Set on opening day | Set 10 weeks in |
 |---|---|---|
 | Probabilities treated as exact | held 59% | held 76% |
-| With our uncertainty | held 80% | held 81% |
+| With our uncertainty | held 79% | held 80% |
 
-These cover 2,054 win totals. We set the width on 2010-2022, which are most of these seasons, so this is not a fully clean test.
+These cover 2,054 win totals. On 2027-01-02 we made the ranges about a third wider, because the real error was nearly twice what they claimed (in variance). No probability changed. [The log](../experiments/cfb.md#how-wide-the-ranges-should-be) has the details.
 
-**For single games, the range is probably too wide.** Closing odds fell inside it in 96% of 2,342 games. **It does not cover who plays in a bowl,** so trust it less there.
+**Bowls and playoffs get wider ranges still,** about 31 points each way near 50%. We miss them by more than the ratings explain, and the model does not know who plays. Any game from December 14 through January counts as one.
 
 ## NHL: every team is well known
 
@@ -108,11 +122,11 @@ Ratings are in goals. Near 50%, ranges reach about 8 points each way.
 | How we counted | Set on opening day | Set 10 weeks in |
 |---|---|---|
 | Probabilities treated as exact | held 56% | held 68% |
-| With our uncertainty | held 79% | held 80% |
+| With our uncertainty | held 78% | held 79% |
 
-These cover 404 win totals. We set the width on 2014-2022, where it held 80% of them on average over four dates. On 2023-2026, the same four dates averaged 80% too, from 75% to 84%. We had already seen on all these seasons that wider ranges held too much, so this is not a fully clean test.
+These cover 404 win totals.
 
-**For single games, the range may still be too wide.** Closing odds fell inside it in 132 of 133 games, as in the NFL. That is a small sample, and the odds could share some of our mistakes. It does not include doubt about goalies or injuries.
+**The range may be too wide.** In 2014-2022, the real error was about half of what it claims, in variance. In 2023-2026, it was about what it claims. Narrowing it would have made recent ranges too narrow, so we left it. It does not include doubt about goalies or injuries.
 
 ## Baseball: ranges depend on the date
 

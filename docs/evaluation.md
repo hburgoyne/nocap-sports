@@ -35,7 +35,7 @@ The method is the same as for college basketball, with these differences:
 
 - **Settings** were chosen on 2008-2022. The clean test is 2023-2026, scored once.
 - **Weights and the baseline** look back five seasons, not ten.
-- **One correction after the final check:** the test of ranges held teams fixed on the day the range was set, though our published ranges widen as a game gets further away. We fixed the test for both leagues. It changed no prediction. The NBA's result ten weeks into a season went from 72% to 77%.
+- **One correction after the final check:** the test of ranges held teams fixed on the day the range was set, though our published ranges widen as a game gets further away. We fixed the test for both leagues. It changed no prediction. The NBA's result ten weeks into a season went from 72% to 77%. A second fix, on 2027-01-02, stopped the test from counting part of our doubt twice, which brought it to 74%.
 - **These scores are without players.** Rosters, injuries, and trades are not used, so there is no hindsight about them.
 - **Knowing who is out helps.** The live model reads each morning's injury list. With every missing regular named, log loss on 2023-2026 fell by 0.0067 (0.0038 to 0.0094), and the model got 85% of the way to betting odds, not 77%. That is a best case: it used who actually missed each game, and up-to-date player stats. See [the log](../experiments/nba.md#telling-the-model-who-is-out).
 

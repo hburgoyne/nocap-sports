@@ -494,13 +494,13 @@
           "days_into_season": 0,
           "win_totals": 404,
           "inside_80_luck_only": 0.5594,
-          "inside_80_with_uncertainty": 0.7896
+          "inside_80_with_uncertainty": 0.7797
         },
         {
           "days_into_season": 70,
           "win_totals": 404,
           "inside_80_luck_only": 0.6832,
-          "inside_80_with_uncertainty": 0.797
+          "inside_80_with_uncertainty": 0.7871
         }
       ]
     }

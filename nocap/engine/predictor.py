@@ -43,6 +43,8 @@ def matchup(home, away, day, neutral_site, ratings):
 
     coefficients, noise = (weights["home"], weights["gap"]), weights["noise"]
     p = float(model.probability(coefficients, 0 if neutral_site else 1, gap, variance, noise)[0])
+    if (day.month, day.day) >= (12, 14) or day.month == 1:  # who plays in a bowl is anyone's guess, which widens only the range
+        variance += weights.get("bowls", 0)
     at_home = 0 if neutral_site else weights["home"] / weights["gap"]
     digits = weights.get("digits", 1)  # goals need more than points
     return p, range80(p, variance * model.slope(coefficients, noise) ** 2), {

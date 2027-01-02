@@ -2,7 +2,7 @@
 
 Where the project stands and why, for whoever picks it up next. [AGENTS.md](AGENTS.md) covers setup and rules. Update this file whenever something here stops being true.
 
-**Last updated:** 2027-01-01
+**Last updated:** 2027-01-02
 
 ## Where things stand
 
@@ -48,6 +48,7 @@ data source -> <league>/data.py -> ratings -> daily.yml -> ratings branch -> pre
 | `scripts/backtest.py` | Runs the test and writes `nocap/models/` |
 | `scripts/league.py` | Tests a football or basketball league, and writes its daily ratings |
 | `scripts/odds.py` | Compares each league's model with betting odds |
+| `scripts/ranges.py` | Measures how wide each league's ranges should be |
 | `experiments/` | The log of every idea tried for each sport, and `run.py`, which reruns the football and basketball ones |
 
 ## Decisions and why
@@ -185,7 +186,9 @@ Add `nocap/<league>/` with the same three files, a row in `daily.yml`, a tool in
 
 ### Betting odds
 
-- **The NFL's range looks too wide for single games.** Closing odds fall inside it 98% of the time. We say so, and have not narrowed it, because season win totals disagree. `scripts/odds.py` prints the same check for the NBA and college, which need data keys and have not been run. Do that before changing any range.
+- **Odds do not show how wide a range should be.** They share much of our error about teams, so most of them land inside a correct range. `scripts/ranges.py` measures the error itself, from games alone. Run it before changing any range, and choose on practice seasons. [How it works](docs/uncertainty.md#how-we-check-the-ranges).
+- **The win total check was wrong until 2027-01-02.** It counted our doubt about each single game twice, so right ranges seemed to hold 85%, not 80%. That had led us to narrow college football's ranges by mistake. The NHL's were narrowed by the same check, but its seasons are long enough for the error to matter little.
+- **College football's bowl range is set by date** (`BOWL_DOUBT` in `nocap/cfb/models.py`), and changes no probability.
 - **Odds are a yardstick, never an input.** `scripts/odds.py` compares every league with them. Rerun it when a primary model changes, and update the table in `docs/evaluation.md` and on the Receipts page.
 
 ## Traps

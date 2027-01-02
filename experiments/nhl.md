@@ -118,10 +118,12 @@ Share of win totals inside the 80% range, averaged over ranges set 0, 35, 70, an
 | 0.4 | 78% | 78% |
 | 0.3 | 75% | 74% |
 
-We chose by the practice column.
+We chose by the practice column. The check behind this table slightly overstated coverage until 2027-01-02. Corrected, the kept scale holds 78% on opening day and 79% ten weeks in.
+
+**Narrower still? Not for now.** Measured directly with `scripts/ranges.py` ([how](../docs/uncertainty.md#how-we-check-the-ranges)), the real error was 0.56 of the claimed variance on practice seasons (0.44 to 0.69), but 0.95 on 2023-2026 (0.68 to 1.18). A range set on practice seasons would have been too narrow since, so we kept this one.
 
 ## Worth trying next
 
 - **Shot quality,** such as expected goals, in place of plain shots. It needs play-by-play.
 - **Who is out.** It helped most in the NBA. Our archive has each player's box scores.
-- **Single-game ranges.** Betting odds almost always fall inside ours, so they may still be too wide. See [uncertainty.md](../docs/uncertainty.md).
+- **Single-game ranges.** Find out why our error about teams grew after 2022, before changing the width.
