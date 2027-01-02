@@ -1,40 +1,12 @@
-name: Try the backup
+name: Are the backup secrets set
 on: { push: { branches: [claude/backup-try] } }
-permissions: { contents: read }
+permissions: {}
 jobs:
-  try:
+  look:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    env: { AWS_ENDPOINT_URL: "http://127.0.0.1:5555", AWS_ACCESS_KEY_ID: x, AWS_SECRET_ACCESS_KEY: x, AWS_DEFAULT_REGION: us-east-1, BACKUP_BUCKET: try }
-    services:
-      postgres:
-        image: postgres:17
-        env: { POSTGRES_PASSWORD: drill }
-        ports: ["5432:5432"]
-        options: --health-cmd pg_isready --health-interval 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-        with: { persist-credentials: false, fetch-depth: 0 }
-      - run: git fetch -q origin +refs/heads/main:refs/heads/main +refs/heads/record:refs/heads/record +refs/heads/ratings:refs/heads/ratings
-      - uses: actions/setup-python@v5
-        with: { python-version: "3.13" }
-      - run: pip install -q -e . "pandas>=2.2" boto3 "moto[s3,server]"
       - run: |
-          (moto_server -p 5555 > /dev/null 2>&1 &) ; sleep 5
-          python -c "import boto3; boto3.client('s3').create_bucket(Bucket='try')"
-          # The live database has no export function yet, so stand-in rows take its place.
-          cat > scripts/try_save.py <<'END'
-          import sys; from datetime import datetime, timezone; import archive, backup
-          ask = archive.ask
-          archive.ask = lambda url, body, *rest: b'{"public.feedback": [], "private.usage": [{"day": "2027-01-01", "tool": "predict", "outcome": "ok", "game": "", "own_news": false, "sport": "", "question": "", "calls": 3}]}' if url == backup.TABLES else ask(url, body, *rest)
-          backup.save(datetime.now(timezone.utc))
-          END
-          time python scripts/try_save.py
-          time python scripts/try_save.py
-        env: { SUPABASE_SECRET_KEY: "${{ secrets.SUPABASE_SECRET_KEY }}" }
-      - run: |
-          time python scripts/backup.py restore backup/
-          python scripts/drill.py tables backup/
-          sed -i 's/^OLD = .*/OLD = timedelta(hours=20)/; s/^LEAGUES = .*/LEAGUES = ("nhl", "cfb", "atp", "wta", "nfl", "cbb")/' scripts/drill.py
-          time python scripts/drill.py replay backup/
-        env: { DATABASE_URL: "postgresql://postgres:drill@localhost:5432/postgres" }
+          for n in ROLE BUCKET; do eval v=\$$n; [ -n "$v" ] && echo "$n set" || echo "$n missing"; done
+          case "$ROLE" in arn:aws:iam::*:role/nocap-backup) echo "ROLE looks right";; *) echo "ROLE looks wrong";; esac
+          case "$BUCKET" in nocap-backups-*) echo "BUCKET looks right";; *) echo "BUCKET looks wrong";; esac
+        env: { ROLE: "${{ secrets.AWS_BACKUP_ROLE }}", BUCKET: "${{ secrets.AWS_BACKUP_BUCKET }}" }
