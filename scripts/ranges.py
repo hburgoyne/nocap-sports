@@ -25,7 +25,7 @@ from league import parts
 import odds
 
 from nocap.catalog import primary
-from nocap.engine import backtest
+from nocap.engine import backtest, model
 from nocap.engine.ratings import Ratings
 from nocap.stats import logit
 
@@ -33,12 +33,14 @@ AHEAD = {"nfl": 28, "cfb": 28}  # days of later games to compare with. Football 
 DEFAULT_AHEAD = 14
 
 
-def products(history, settings, seasons, ahead, other=None):
+def products(history, settings, seasons, ahead, weights, other=None):
     """For each game: the sums of (miss x later miss x claimed) and (claimed x claimed) over later games.
 
     Their ratio, over many games, is `share`. `claimed` is the covariance that the
-    model gives the two errors, so pairs that say more about it count more.
-    `other` holds someone else's expected margins. Their misses then replace ours in
+    model gives the two errors, so pairs that say more about it count more. It is
+    measured twice: on final margins (top, bottom), and on who won against the
+    probability (win_top, win_bottom), which is noisier but is what the range is for.
+    `other` holds someone else's probabilities. Their misses then replace ours in
     the first game of each pair, which measures their error instead.
     """
     games, conferences, rosters = history
@@ -51,28 +53,36 @@ def products(history, settings, seasons, ahead, other=None):
         opened = part["day"].min()
         h, a = (part[side].map(ratings.index).to_numpy() for side in ("home", "away"))
         day, at_home, margin = part["day"].to_numpy(), part["at_home"].to_numpy(), played[part.index].to_numpy()
-        tired = legs(part) * settings.tired
-        for today in np.unique(day):
+        won, known, tired = part["home_win"].to_numpy(), news[part.index].to_numpy(), legs(part) * settings.tired
+        for today in np.unique(day).tolist():
             ratings.move_to(today)
             now, later = np.flatnonzero(day == today), np.flatnonzero((day > today) & (day <= today + ahead))
             if season in seasons and len(later):
+                fitted, spread = weights[season], ratings.spread
                 edge = np.array([ratings.home_edge(t) for t in ratings.index])
 
-                def miss(i):
-                    expected = ratings.rating[h[i]] - ratings.rating[a[i]] + at_home[i] * (settings.home + edge[h[i]]) + tired[i]
-                    return margin[i] - expected
+                def misses(i):
+                    gap = ratings.rating[h[i]] - ratings.rating[a[i]] + at_home[i] * edge[h[i]] + tired[i]
+                    variance = spread[h[i], h[i]] + spread[a[i], a[i]] - 2 * spread[h[i], a[i]] + 2 * settings.drift * (day[i] - today)
+                    p = model.probability(fitted, at_home[i], gap + known[i], variance, settings.noise)
+                    return margin[i] - gap - at_home[i] * fitted[0] / fitted[1], won[i] - p, p * (1 - p) * model.slope(fitted, settings.noise + variance), variance
 
-                pull = ratings.spread[:, h[now]] - ratings.spread[:, a[now]]  # teams x games today
+                points, wins, push, variance = misses(now)
+                later_points, later_wins, later_push, _ = misses(later)
+                if other is not None:
+                    wins = won[now] - other.reindex(part.index[now]).to_numpy()
+                pull = spread[:, h[now]] - spread[:, a[now]]  # teams x games today
                 claimed = pull[h[later]] - pull[a[later]]  # later games x games today
-                variance = pull[h[now], range(len(now))] - pull[a[now], range(len(now))]
-                first = miss(now) if other is None else margin[now] - other.reindex(part.index[now]).to_numpy()
-                real = np.outer(miss(later), first)
-                for j, i in enumerate(now):
-                    rows.append((part.index[i], season, today - opened, variance[j], first[j] ** 2,
-                                 real[:, j] @ claimed[:, j], claimed[:, j] @ claimed[:, j]))
+                in_wins = claimed * np.outer(later_push, push)
+                rows.append(pd.DataFrame({
+                    "game": part.index[now], "season": season, "days_in": today - opened, "variance": variance, "miss2": points**2,
+                    "top": points * (later_points @ claimed), "bottom": (claimed**2).sum(axis=0),
+                    # Weighted so that, as with margins, a lopsided game says less
+                    "win_top": wins * (later_wins @ in_wins), "win_bottom": (in_wins**2).sum(axis=0),
+                }))
             for i in now:
                 ratings.update(part["home"].iat[i], part["away"].iat[i], at_home[i], margin[i])
-    return pd.DataFrame(rows, columns=["game", "season", "days_in", "variance", "miss2", "top", "bottom"]).set_index("game").dropna()
+    return pd.concat(rows).set_index("game").dropna()
 
 
 def legs(games):
@@ -82,20 +92,18 @@ def legs(games):
     return np.array(before[1], int) - np.array(before[0], int)
 
 
-def share(rows, draws=2000):
+def share(rows, kind="", draws=2000):
     """The ratio, with a 95% interval from redrawing whole seasons."""
-    by = rows.groupby("season")[["top", "bottom"]].sum().to_numpy()
+    by = rows.groupby("season")[[f"{kind}top", f"{kind}bottom"]].sum().to_numpy()
     picks = np.random.default_rng(0).integers(len(by), size=(draws, len(by)))
     tops, bottoms = by[picks].sum(axis=1).T
     low, high = np.quantile(tops / bottoms, [0.025, 0.975])
     return by[:, 0].sum() / by[:, 1].sum(), low, high
 
 
-def line(name, part):
-    found, low, high = share(part)
-    claimed = part["variance"].mean()
-    print(f"{name:34} {len(part):6,} games  share {found:5.2f} ({low:.2f} to {high:.2f})  "
-          f"claimed error {claimed**0.5:.2f}, real {(max(found, 0) * claimed)**0.5:.2f}, typical miss {part['miss2'].mean()**0.5:.2f}")
+def line(name, part, kinds=(("margins", ""), ("wins", "win_"))):
+    found = ",  ".join("{} {:.2f} ({:.2f} to {:.2f})".format(kind, *share(part, prefix)) for kind, prefix in kinds)
+    print(f"{name:36} {len(part):6,} games  share by {found}  claimed error {part['variance'].mean()**0.5:.2f}, typical miss {part['miss2'].mean()**0.5:.2f}", flush=True)
 
 
 def report(rows):
@@ -127,8 +135,8 @@ def main(league):
     learn = games.get("learn", games["margin"])
     for name, seasons in (("Practice", about.PRACTICE_SEASONS), ("Later", about.UNSEEN_SEASONS)):
         print(f"{name} seasons, {min(seasons)}-{max(seasons)}")
-        report(products(history, settings, seasons, ahead))
         results, weights = backtest.walk_forward(games, rated, seasons, settings.noise, about.FIT_SEASONS)
+        report(products(history, settings, seasons, ahead, weights))
         home = results["season"].map(lambda s: weights[s][0] / weights[s][1])
         miss = learn[results.index] - home * results["at_home"] - results["gap"]
         postseason(results.assign(miss2=miss**2))
@@ -137,6 +145,7 @@ def main(league):
     table = table[table["closing"].between(0.001, 0.999)]
     seasons = sorted(table["season"].unique())
     history = games, _, _ = data.load(range(data.FIRST_SEASON, max(seasons) + 1))
+    rated, _ = backtest.rate(*history, settings)
     table["key"] = table["index"] if "index" in table else table.index
     table = table.set_index("key")
     apart = (logit(table["closing"]) - logit(table["p"])) / table["slope"]  # in points
@@ -146,9 +155,10 @@ def main(league):
         print(f"  {name:32} {len(part):6,} games  {inside:.1%} inside our range, squared distance from ours {(apart[part.index] ** 2).mean():.2f}, "
               f"claimed error squared {part['variance'].mean():.2f}")
     if len(seasons) > 1:
-        expected = logit(table["closing"]) / table["slope"]
-        line("  Error of our ratings, same games", products(history, settings, seasons, ahead).reindex(table.index).dropna())
-        line("  Error of closing odds", products(history, settings, seasons, ahead, expected))
+        _, weights = backtest.walk_forward(games, rated, seasons, settings.noise, about.FIT_SEASONS)
+        wins = (("wins", "win_"),)
+        line("  Error of our ratings, same games", products(history, settings, seasons, ahead, weights).reindex(table.index).dropna(), wins)
+        line("  Error of closing odds", products(history, settings, seasons, ahead, weights, table["closing"]), wins)
 
 
 if __name__ == "__main__":
