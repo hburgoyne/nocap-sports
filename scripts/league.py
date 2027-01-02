@@ -66,8 +66,7 @@ def publish_ratings(league, folder):
     checks = {"missing_results": schedule.missing_results(listed, now),
               "old_inputs": data.old_inputs(season, now) if hasattr(data, "old_inputs") else {}}
     if league == "nba":
-        who_is_out, lists = nba_players_out(games, names, now)
-        checks |= lists
+        checks["old_inputs"] |= nba_players_out(games, names, through, now)
     schedule.report(checks)
     folder.mkdir(exist_ok=True)
     digits = getattr(about, "DIGITS", 2)
@@ -90,8 +89,7 @@ def publish_ratings(league, folder):
             "teams": [{"id": slug(names[t]["name"]), **names[t], "rating": round(float(ratings.rating[i]), digits),
                        "home_edge": round(float(ratings.home_edge(t)), digits),
                        "last_played": day_iso(ratings.last_played.get(t)),
-                       **(facts.get(t, {}) if settings.news else {}),
-                       **(who_is_out.get(t, {}) if league == "nba" else {})} for t, i in ratings.index.items()],
+                       **(facts.get(t, {}) if settings.news else {})} for t, i in ratings.index.items()],
             # Row i holds the covariance of team i with teams 0 to i.
             "covariance": [[round(float(v), digits) for v in row[: i + 1]] for i, row in enumerate(ratings.spread)],
         }, separators=(",", ":")))
@@ -104,19 +102,24 @@ def first_day(listed):
     return iso(int(schedule.describe(playing, None)["date"].min())) if len(playing) else None
 
 
-def nba_players_out(games, names, now):
-    """Who is out of each team, and when we looked. Without the list, predictions say that they do not know."""
-    try:
-        before = nba.LEAGUE.current_ratings()  # yesterday's, which count how long each player has been out
+def nba_players_out(games, names, through, now):
+    """Write down who is out of each team, in a file that we do not publish. Returns what is out of date.
+
+    Without the list, predictions say that they do not know.
+    """
+    try:  # the last list, which counts how long each player has been out
+        before = injuries.join(nba.LEAGUE.current_ratings(), injuries.read_current())
     except ValueError:
         before = {}
     rows, source = injuries.download(now, names)
     if rows is None:
-        return {}, {"old_inputs": {"injury list": before.get("injuries_checked", "never")[:10]}}
+        injuries.write_current(injuries.listing(None, None, now))
+        return {"injury list": before.get("injuries_checked", "never")[:10]}
     players = load(MODELS_DIR / nba.LEAGUE.model / "players.json")
     found = injuries.team_facts(rows, players, games, names, before, now)
     print(f"{sum(p['sure'] for team in found.values() for p in team['out'])} regulars are out, by {source}.")
-    return found, {"injuries_checked": now.isoformat(timespec="seconds")}
+    injuries.write_current(injuries.listing({slug(names[t]["name"]): about["out"] for t, about in found.items()}, through, now))
+    return {}
 
 
 def day_iso(day):

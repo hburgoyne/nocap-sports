@@ -1,19 +1,71 @@
 """Who is out of each NBA team's next games, from a current injury list.
 
-The daily job adds this to the published ratings. A prediction then uses it unless
-the caller says who is out.
+The daily and pregame jobs save this privately, apart from the published ratings. A
+prediction on the live server uses it unless the caller says who is out. Anyone else's
+copy of this code has no list, and says so.
 """
 
 import json
 import os
+import sys
+import time
 import urllib.request
 from datetime import date, timedelta
 
-from nocap import balldontlie
+from nocap import balldontlie, feedback
 from nocap.catalog import EASTERN, slug
 
 OUT = {"out", "doubtful"}
 UNSURE = {"day-to-day", "questionable"}  # may play, so named but not counted
+NAME = "nba-injuries"  # of our list, in the table that supabase/migrations describes
+READ = feedback.URL.replace("feedback", "rpc/read_live_input")
+_saved = {"list": {}, "until": 0.0}
+
+
+def current():
+    """Our list, for the live server, downloaded at most once an hour. Without NOCAP_LIVE_KEY there is none."""
+    if (key := os.environ.get("NOCAP_LIVE_KEY")) and time.monotonic() >= _saved["until"]:
+        request = urllib.request.Request(READ, data=json.dumps({"name": NAME, "key": key}).encode(),
+                                         headers={"apikey": feedback.KEY, "Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(request, timeout=5) as response:
+                _saved.update(list=json.load(response) or {}, until=time.monotonic() + 3600)
+        except Exception as error:  # a prediction without it still helps. Keep the last one, and ask again in a minute
+            print(f"no injury list: {type(error).__name__} {getattr(error, 'code', '')}", file=sys.stderr)
+            _saved["until"] = time.monotonic() + 60
+    return _saved["list"]
+
+
+def listing(out, through, now):
+    """Our list as we save it. out: each team's players, by the team's name as an id, or None if no source answered.
+
+    through: the last day whose games are in each player's `missed`.
+    """
+    return {"checked_at": now.isoformat(timespec="seconds"), **({} if out is None else {"through": through, "out": out})}
+
+
+def join(ratings, listed):
+    """The ratings with our list in them, as predictions and the next list need it."""
+    if "out" not in listed:
+        return ratings
+    return {**ratings, "injuries_checked": listed["checked_at"], "injuries_through": listed["through"],
+            "teams": [{**team, "out": listed["out"].get(team["id"], [])} for team in ratings["teams"]]}
+
+
+def current_file():
+    """Where the jobs keep our list while they run. The archive saves it too."""
+    from nocap.nba import data  # it needs pandas, which the hosted server does not have
+
+    return data.RAW / "injuries-current.json"
+
+
+def read_current():
+    path = current_file()
+    return json.loads(path.read_text()) if path.exists() else {}
+
+
+def write_current(listed):
+    _save("injuries-current.json", listed)
 
 
 def from_balldontlie(day, names):
@@ -125,14 +177,15 @@ def team_facts(rows, players, games, teams, before, now):
     """Each team's regulars who are out or may be, by the source's team id.
 
     rows: from `download`. players: our file of what each player is worth.
-    games: finished games. teams: each team's name, by id. before: yesterday's published
-    ratings, which say how many games in a row each player had missed by then.
+    games: finished games. teams: each team's name, by id. before: the ratings joined
+    with our last list, which says how many games in a row each player had missed by then.
     """
     today = now.astimezone(EASTERN).date()
     known = {(slug(p["name"]), p["team"]): p for p in players["players"] if p["points"] > 0}
     earlier = {(slug(p["name"]), team["id"]): p["missed"] for team in before.get("teams", ()) for p in team.get("out", ())}
     # Yesterday's count is newer than our player stats, but only if yesterday had a list.
-    use_earlier = "injuries_checked" in before and before["results_through"] > players["through"]
+    counted = before.get("injuries_through", before.get("results_through"))
+    use_earlier = "injuries_checked" in before and counted > players["through"]
     facts = {team: {"out": []} for team in teams}
     ids = {slug(about["name"]): team for team, about in teams.items()}
     for name, us, status, back in rows:
@@ -142,7 +195,7 @@ def team_facts(rows, players, games, teams, before, now):
         # Someone who has never played for this team is not in its rating, so his absence changes nothing.
         if not (p := known.get((slug(name), us))):
             continue
-        since = before["results_through"] if use_earlier else players["through"]
+        since = counted if use_earlier else players["through"]
         later = _played(games, team, since) if status in OUT else 0
         if use_earlier:
             missed = earlier[slug(name), us] + later if (slug(name), us) in earlier else 0
@@ -163,6 +216,6 @@ def _played(games, team, after):
 
 
 def on(team, day, adjusted):
-    """The players in one team's published `out` who should miss a game on this day, and those who might."""
+    """The players in one team's `out` who should miss a game on this day, and those who might."""
     away = [p for p in team.get("out", ()) if day < date.fromisoformat(p["until"]) and p["missed"] < adjusted]
     return [p for p in away if p["sure"]], [p for p in away if not p["sure"]]

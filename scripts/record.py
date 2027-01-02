@@ -17,7 +17,7 @@ from league import parts
 from nocap.catalog import TENNIS
 from nocap.engine import record
 from nocap.mlb import daily, predictor as mlb
-from nocap.nba import predictor as nba
+from nocap.nba import injuries, predictor as nba
 from nocap.tennis import predictor as tennis_predictor
 
 
@@ -27,6 +27,8 @@ def main(league, ratings_folder, folder):
                if (path := Path(ratings_folder) / f"{name}.json").exists()}
     if not ratings:
         return print("No ratings today, so nothing to predict.")
+    if league == "nba":  # who is out is not in the published file
+        ratings = {name: injuries.join(rated, injuries.read_current()) for name, rated in ratings.items()}
     lead, zone = record.LEAD, record.EASTERN
     if league in TENNIS:
         import tennis

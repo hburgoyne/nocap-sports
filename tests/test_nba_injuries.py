@@ -2,10 +2,16 @@
 
 import io
 import json
+import sys
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
 import pandas as pd
 import pytest
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
+import injury_list  # noqa: E402
+import league  # noqa: E402
 
 from nocap.engine import record
 from nocap.nba import data, injuries, predictor
@@ -148,3 +154,70 @@ def test_reads_lineups(monkeypatch, tmp_path):
     monkeypatch.setattr(injuries.urllib.request, "urlopen", lambda *_, **__: io.StringIO(json.dumps({"data": answer})))
     found = injuries.lineups(NOW.date(), NAMES)
     assert found == {"boston-celtics": (["Starter"], ["Sitter"]), "brooklyn-nets": ([], ["Sitter"])}
+
+
+def test_the_live_server_joins_its_private_list(monkeypatch):
+    listed = injuries.listing({"boston-celtics": facts(STAR)[1]["out"]}, "2026-12-27", NOW)
+    asked = []
+
+    def answer(request, timeout):
+        asked.append(json.loads(request.data))
+        if len(asked) == 2:
+            raise OSError
+        return io.BytesIO(json.dumps(listed).encode())
+
+    clock = [1000.0]
+    monkeypatch.setattr(injuries, "_saved", {"list": {}, "until": 0.0})
+    monkeypatch.setattr(injuries.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(injuries.urllib.request, "urlopen", answer)
+    monkeypatch.setattr(predictor.LEAGUE, "current_ratings", published)
+
+    def live():
+        return predictor.predict_game("Celtics", "Nets", SOON, now=NOW, players=PLAYERS)
+
+    monkeypatch.delenv("NOCAP_LIVE_KEY", raising=False)
+    assert live()["missing_inputs"] == ["home_out", "away_out"] and not asked  # anyone's own copy
+    monkeypatch.setenv("NOCAP_LIVE_KEY", "secret")
+    assert live()["inputs"]["home_out"] == ["Big Star"] and live()["inputs"]["away_out"] == []
+    assert asked == [{"name": "nba-injuries", "key": "secret"}]
+    clock[0] += 3601  # this time it fails, so the last list stays, and we wait a minute to ask again
+    assert live()["inputs"]["home_out"] == live()["inputs"]["home_out"] == ["Big Star"] and len(asked) == 2
+    clock[0] += 61
+    assert live() and len(asked) == 3
+
+
+def test_a_list_counts_from_its_own_day_not_from_the_ratings():
+    listed = {"checked_at": NOW.isoformat(), "through": "2026-12-27", "out": {"boston-celtics": [{"name": "Big Star", "missed": 9}]}}
+    before = injuries.join({**published(), "results_through": "2026-12-28"}, listed)
+    later = pd.concat([GAMES, pd.DataFrame({"date": [20261228], "home": [1], "away": [2]})])
+    assert injuries.team_facts([STAR], PLAYERS, later, NAMES, before, NOW)[1]["out"][0]["missed"] == 10
+    assert injuries.join(published(), injuries.listing(None, None, NOW)) == published()  # no source answered
+
+
+def test_the_daily_job_keeps_the_list_out_of_what_it_publishes(monkeypatch, tmp_path):
+    monkeypatch.setattr(data, "RAW", tmp_path)
+    monkeypatch.setattr(league, "load", lambda path: PLAYERS)
+    monkeypatch.setattr(predictor.LEAGUE, "current_ratings", published)
+    monkeypatch.setattr(injuries, "download", lambda now, names: ([STAR], "test"))
+    assert league.nba_players_out(GAMES, NAMES, "2026-12-27", NOW) == {}
+    listed = injuries.read_current()
+    assert [p["name"] for p in listed["out"]["boston-celtics"]] == ["Big Star"] and listed["through"] == "2026-12-27"
+    monkeypatch.setattr(injuries, "download", lambda now, names: (None, None))
+    assert league.nba_players_out(GAMES, NAMES, "2026-12-27", NOW) == {"injury list": "2026-12-28"}
+    assert injuries.read_current() == {"checked_at": NOW.isoformat()}  # so the live server does not use yesterday's
+
+
+def test_the_jobs_fetch_and_save_the_list(monkeypatch, tmp_path):
+    saved, sent = [], []
+
+    def ask(url, body, method="POST"):
+        sent.append((url.split("/v1/")[1], body and json.loads(body)))
+        return json.dumps(saved).encode()
+
+    monkeypatch.setattr(data, "RAW", tmp_path)
+    monkeypatch.setattr(injury_list.archive, "ask", ask)
+    assert injury_list.fetch() == {} and injury_list.save() is None and len(sent) == 1  # nothing yet, so nothing to save
+    saved.append({"content": injuries.listing({}, "2026-12-27", NOW)})
+    assert injury_list.fetch() == injuries.read_current() == saved[0]["content"]
+    injury_list.save()
+    assert sent[-1] == ("rpc/save_live_input", {"name": "nba-injuries", "checked_at": NOW.isoformat(), "content": saved[0]["content"]})

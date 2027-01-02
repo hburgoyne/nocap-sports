@@ -3,9 +3,9 @@
     python scripts/pregame.py ratings/ record/
 
 Both folders are copies of the branches with those names. It adds one file of
-predictions to the record, and puts the new list of who is out in the published
-ratings. It does nothing if no game is about to start. A timer runs it every 15
-minutes: see docs/pregame.md.
+predictions to the record, and replaces the list of who is out that injury_list.py
+fetched, for injury_list.py to save. It does nothing if no game is about to start.
+A timer runs it every 15 minutes: see docs/pregame.md.
 """
 
 import json
@@ -29,13 +29,12 @@ def main(ratings_folder, folder, clock=lambda: datetime.now(timezone.utc)):
     path = Path(ratings_folder) / "nba-ratings.json"
     if now.month in models.OFF_SEASON or not path.exists():
         return print("No games this month.")
-    ratings, day = json.loads(path.read_text()), now.astimezone(EASTERN).date()
+    ratings, day = injuries.join(json.loads(path.read_text()), injuries.read_current()), now.astimezone(EASTERN).date()
     games = data.read_days([day], ratings["season"])
     due = about_to_start(games, now)
     if due.empty:
         return print("No game is about to start.")
     ratings = refresh(ratings, now, day)
-    path.write_text(json.dumps(ratings, separators=(",", ":")))
     # Asking every source can take minutes, so look at the clock again. A game that is now too close keeps its earlier prediction.
     done = clock()
     rows = record.predict_upcoming(due, {ratings["model"]: ratings}, models.BASELINE, done,
@@ -73,10 +72,12 @@ def refresh(ratings, now, day):
     nothing_new = pd.DataFrame({"date": [], "home": [], "away": []})  # no game has finished since this morning's ratings
     players = load(MODELS_DIR / ratings["model"] / "players.json")
     found = injuries.team_facts(rows, players, nothing_new, names, ratings, now)
-    by_team = {slug(names[i]["name"]): facts for i, facts in found.items()}
+    # No game was counted here. With no earlier list, the counts are as old as our player stats.
+    through = ratings.get("injuries_through", ratings["results_through"]) if "injuries_checked" in ratings else players["through"]
+    listed = injuries.listing({slug(names[i]["name"]): about["out"] for i, about in found.items()}, through, now)
+    injuries.write_current(listed)
     print(f"Injuries by {source}. Starters are confirmed for {sum(bool(starters) for starters, _ in announced.values())} teams today.")
-    return {**ratings, "injuries_checked": now.isoformat(timespec="seconds"),
-            "teams": [{**team, **by_team[team["id"]]} for team in ratings["teams"]]}
+    return injuries.join(ratings, listed)
 
 
 if __name__ == "__main__":

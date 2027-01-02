@@ -30,7 +30,7 @@ We keep a private copy of every file our models have read ([why](../HANDOFF.md#t
 - **Contents:** NBA, NHL, and MLB schedules and scores, and NHL shots on goal. NHL games need a paid plan. NBA player box scores too, which need a paid plan. They decide what each player is worth. The current injury list, which needs the same plan, says who is out
 - **Terms:** commercial use, model training, and derived products are allowed ([terms](https://www.balldontlie.io/terms.html), read 2026-12-27). It says it cannot grant rights on behalf of leagues or teams.
 - **Used for:** the NBA model, seasons 2003-2027, the NHL model, seasons 2010-2027 (ours starts in 2010, and the archive in 2001), and baseball scores during a season, from 2027
-- **What we publish:** ratings, predictions, and totals, plus the names of regulars who are out, with what each is worth. The terms allow showing data beside our own predictions. Raw files stay out of this repo.
+- **What we publish:** ratings, predictions, and totals, plus, in each prediction, the names of the two teams' regulars who are out, with what each is worth. The whole injury list stays private. The terms allow showing data beside our own predictions. Raw files stay out of this repo.
 - **Limits:** the free plan allows five requests a minute, so the first NBA download takes over an hour, and a baseball season takes about six minutes. It does not name probable pitchers or mark neutral sites
 - **Derived files:** `nocap/models/nba-*` and `nhl-*`, and `nba-ratings.json`, `nhl-ratings.json`, and `mlb-ratings.json` on the `ratings` branch
 
@@ -40,7 +40,7 @@ We keep a private copy of every file our models have read ([why](../HANDOFF.md#t
 - **Terms:** commercial use, storage, model training, and selling predictions are allowed. Passing the data on as a dataset or feed is not ([terms](https://dunkapi.com/docs/usage-rights), read 2026-12-31). It says it is not affiliated with the NBA and names no source for each dataset
 - **Used for:** the list of who is out, when BALLDONTLIE's fails
 - **Limits:** the free plan has 500 credits a month, and a list costs two
-- **Derived files:** `nba-ratings.json` on the `ratings` branch
+- **Derived files:** none that we publish. The list it gives is private
 
 ### Puck API
 
@@ -74,7 +74,7 @@ We keep a private copy of every file our models have read ([why](../HANDOFF.md#t
 - **Terms:** its FAQ allows commercial use, storage, model training, and selling predictions. Reselling the feed is not allowed ([terms](https://www.realtimesportsapi.com/terms), read 2026-12-31). It says it gathers public sources and has no league license. Its fields look like ESPN's, and ESPN's own terms do not allow our use, so this is a last resort
 - **Used for:** the list of who is out, when BALLDONTLIE's and DunkAPI's both fail
 - **Limits:** the free plan has 125 calls a month, and a list costs one
-- **Derived files:** `nba-ratings.json` on the `ratings` branch
+- **Derived files:** none that we publish. The list it gives is private
 
 ### CollegeBasketballData.com
 
