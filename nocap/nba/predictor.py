@@ -35,7 +35,7 @@ def predict_game(home, away, starts_at=None, neutral_site=None, home_out=None, a
     `home_out` and `away_out` are lists of names, which replace our own list for that
     team. An empty list means nobody is out. `players` replaces our file of what each is worth.
     """
-    ratings = ratings or LEAGUE.current_ratings()
+    ratings = ratings or injuries.join(LEAGUE.current_ratings(), injuries.current())
     players = players or load(MODELS_DIR / LEAGUE.model / "players.json")
     now = now or datetime.now(timezone.utc)
     names = {team["id"]: team["name"] for team in ratings["teams"]}

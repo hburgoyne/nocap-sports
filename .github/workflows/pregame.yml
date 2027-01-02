@@ -49,6 +49,10 @@ jobs:
           sh scripts/get_branch.sh record record
         env:
           REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+      - run: python scripts/injury_list.py fetch
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        continue-on-error: true # the predictions matter more
       - run: python scripts/pregame.py ratings/ record/
         env:
           BALLDONTLIE_API_KEY: ${{ secrets.BALLDONTLIE_API_KEY }}
@@ -63,16 +67,16 @@ jobs:
             for try in 1 2 3; do git push -q "$REMOTE" record && break; git pull -q --rebase "$REMOTE" record; done
             git fetch -q "$REMOTE" record && git merge-base --is-ancestor HEAD FETCH_HEAD
           fi
-          # If the daily job published new ratings meanwhile, they win.
-          cd ../ratings && old=$(git rev-parse HEAD) && git add .
-          if git diff --cached --quiet; then exit 0; fi
-          git commit -q --amend -m "Pregame injuries"
-          git push -q --force-with-lease=ratings:"$old" "$REMOTE" HEAD:ratings || echo "Newer ratings are already out."
         env:
           REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+      # For the live server. The list is not public, so it does not go on the ratings branch.
+      - if: hashFiles('data/raw/nba/injuries-used.json') != ''
+        run: python scripts/injury_list.py save
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       # Whichever source answered. A run with no game about to start has none of these.
       # Everything public is already out, so a failure here only tells us that a list was lost.
-      - if: hashFiles('data/raw/nba/injuries-*.json', 'data/raw/nba/lineups-today.json') != ''
+      - if: ${{ !cancelled() && hashFiles('data/raw/nba/injuries-*.json', 'data/raw/nba/lineups-today.json', '!data/raw/nba/injuries-current.json') != '' }}
         run: python scripts/archive.py save nba
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}

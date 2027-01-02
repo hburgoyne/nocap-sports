@@ -171,8 +171,12 @@ def test_an_injury_list_that_was_not_kept(monkeypatch, tmp_path, kept, bad):
             (to / folder / "injuries-used.json").write_text(json.dumps({"checked": (checked + timedelta(minutes=kept)).isoformat()}))
 
     monkeypatch.setattr(health.archive, "restore", restore)
-    assert bool(health.injuries_not_kept({"injuries_checked": checked.isoformat()}, NOW)) == bad
-    assert health.injuries_not_kept({"injuries_checked": (NOW - timedelta(minutes=5)).isoformat()}, NOW) == []  # still being saved
+    ratings = {"updated_at": checked.isoformat()}
+    assert bool(health.injuries_not_kept(ratings, {"checked_at": checked.isoformat(), "out": {}}, NOW)) == bad
+    assert health.injuries_not_kept(ratings, {"checked_at": (NOW - timedelta(minutes=5)).isoformat(), "out": {}}, NOW) == []  # still being saved
+    assert health.injuries_not_kept(ratings, {"checked_at": checked.isoformat()}, NOW) == []  # no source answered, and the daily job said so
+    for old in ({}, {"checked_at": (checked - timedelta(days=1)).isoformat(), "out": {}}):
+        assert "older than the ratings" in health.injuries_not_kept(ratings, old, NOW)[0]
 
 
 def test_a_nearly_full_archive(monkeypatch):

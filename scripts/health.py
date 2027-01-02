@@ -17,6 +17,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import archive
+import injury_list
 import pandas as pd
 import tennis
 from league import parts
@@ -126,10 +127,12 @@ def archive_problems(league, ratings, folder, schedule):
         f"the archive's files give {ours[0]} games scored and {ours[1]} missed, but the record says {theirs[0]} and {theirs[1]}, so the archive may lack today's files"]
 
 
-def injuries_not_kept(ratings, now):
-    """Whether the archive lacks the NBA injury list that the ratings now use. Pregame runs save theirs too."""
-    checked = ratings.get("injuries_checked")
-    if not checked or now - datetime.fromisoformat(checked) < RUNNING:
+def injuries_not_kept(ratings, listed, now):
+    """Whether the live server's NBA injury list is older than the ratings, or is not in the archive. Pregame runs save theirs too."""
+    checked = listed.get("checked_at")
+    if not checked or datetime.fromisoformat(checked) < datetime.fromisoformat(ratings["updated_at"]):
+        return [f"the live server's injury list is from {checked or 'never'}, older than the ratings"]
+    if "out" not in listed or now - datetime.fromisoformat(checked) < RUNNING:
         return []
     archive.restore("nba", archive.RAW, now, lambda name: name == "injuries-used.json")
     path = archive.RAW / "nba" / "injuries-used.json"
@@ -151,7 +154,7 @@ def check_league(league, ratings, folder, now):
     read = daily.read_schedule if league == "mlb" else parts(league)[0].read_schedule
     schedule = read(season)
     return record_problems(league, ratings, folder, schedule) + archive_problems(league, ratings, folder, schedule) + (
-        injuries_not_kept(ratings, now) if league == "nba" else [])
+        injuries_not_kept(ratings, injury_list.fetch(), now) if league == "nba" else [])
 
 
 def record_and_archive(ratings_folder, folder, now):
