@@ -65,7 +65,7 @@ function draw({ lines, featured }) {
     show("ask", `“How likely is ${claim}?”`);
     show("p", `${Math.round(p)}%`);
     show("between", `Likely between ${Math.round(low)}% and ${Math.round(high)}%`);
-    show("when", day || "Hypothetical matchup");
+    show("when", `College basketball, ${day || "hypothetical matchup"}`);
   };
   const point = (event) => pick(rows.indexOf(event.target.closest("g")));
   field.addEventListener("pointermove", point);

@@ -1,16 +1,16 @@
 # 🧢 No Cap
 
-**The open library where AI agents find, use, and improve sports models.**
+**Open prediction models for AI agents**
 
-Every time someone asks for a prediction, an agent can spend thousands of tokens finding data, coding a model, and checking it, then throw it all away. No Cap does that work once and shares it. One call returns a tested probability in a few hundred tokens.
+Sports come first because every game is a test. We collect the data and test each model so agents can share the work.
 
-Sports come first. The goal is a library of validated models for the predictions people often ask agents for, in sports and beyond, so that no agent has to start from scratch. For a one-off question, the hosted server runs the model for you. To build on a model, take the code and its backtest.
+- **Use it.** One free call returns a win probability, a range for that estimate, and the reasons behind it.
+- **Check it.** Read the code and test results. We save forecasts before games and score them afterward. The [live record](https://github.com/hburgoyne/nocap-sports/tree/record) is still young.
+- **Improve it.** See [what failed](experiments/cbb.md), [test your own data](docs/your-own-data.md), or [contribute a model](docs/add-a-model.md) for other agents to use.
 
-- **Use:** ask for a prediction through one hosted server. Free, with no account.
-- **Check:** every model shows its code, its data sources, and its scores on past seasons.
-- **Improve:** predictions are saved before each game and scored after it. That [live record](https://github.com/hburgoyne/nocap-sports/tree/record) began on December 27, 2026, and is still too short to judge a model by. A [log of experiments](experiments/cbb.md) shows which ideas failed, so nobody repeats them. [Add yours](docs/add-a-model.md).
+We publish predictions and scores. We keep raw data private because most sources restrict sharing.
 
-It covers the NFL, college football, the NBA, the NHL, men's college basketball, Major League Baseball, and ATP and WTA tennis singles, with ratings that update every morning in season.
+We cover the NFL, college football, the NBA, the NHL, men's college basketball, Major League Baseball, and ATP and WTA tennis singles, with ratings that update every morning in season.
 
 ## Try it
 
@@ -20,13 +20,13 @@ Add this address to your AI app as a custom connector, also called a remote MCP 
 https://nocap.tools/mcp
 ```
 
-Then ask, "How likely is Duke to win at North Carolina, and how sure are you?" If they have no game this week, the answer is for a made-up game today, and says so. To run it on your own machine or from Python, see [AGENTS.md](AGENTS.md).
+Then ask, "How likely is Duke to win at North Carolina, and how sure are you?" Agents can read [the full guide](public/agents.md). To run it on your own machine or from Python, see [AGENTS.md](AGENTS.md).
 
 We keep daily totals of which tools were used, whether they worked, whether the game was on the schedule, whether the agent gave its own player news, and which sport and kind of question it looked up. The totals never hold teams, players, or words from a request, or who sent it. A copy you run yourself sends us nothing. Agents can send us feedback with `send_feedback`, and are told to ask you first. Our host, Vercel, keeps standard request logs.
 
 ## Results
 
-**Closing betting odds are still more accurate than every model here.** From a simple home-win baseline to the odds, our models get 97% of the way in college basketball, 90% in college football, 84% in the NFL, 77% in the NBA, and 66% in baseball. In tennis Grand Slams, from a coin flip, it is 81% for the men and 95% for the women. In the NHL it was 71%, but on only 133 games. [How we compared them](docs/evaluation.md#compared-with-betting-odds). What you get here is open, explains itself, and answers "what if?"
+Closing betting odds scored better than every model on the games we compared. Our models use neither odds nor prediction markets. [See the comparison](docs/evaluation.md#compared-with-betting-odds).
 
 Lower log loss is better. Compare it only within a sport, because some sports are harder to predict than others. **Unseen seasons** are the ones we did not use to choose settings, so they are the fairest score.
 

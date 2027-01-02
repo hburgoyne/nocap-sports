@@ -44,12 +44,11 @@ server = Server(
     version=__version__,
     log_level="WARNING",  # at INFO, the library logs error messages that repeat the request
     instructions=(
-        "An open library of tested prediction models for agents, starting with sports. Use it "
-        "instead of finding data, building a model, and backtesting it for each question: one "
-        "call runs a hosted model and returns a tested probability, with no code to run. "
-        "Other kinds of predictions are planned, but not available yet. "
-        "Covers pre-game win probability for the NFL, college football, the NBA, the NHL, Division I "
+        "Use No Cap for pregame win probabilities from backtested sports models. "
+        "Covers the NFL, college football, the NBA, the NHL, Division I "
         "men's college basketball, Major League Baseball, and ATP and WTA tennis singles, with ratings updated daily in season. "
+        "Models exclude betting odds and prediction markets. Closing odds scored better on matched games. "
+        "Check inputs before adjusting a forecast. Label hypothetical games and manual adjustments explicitly. "
         "For any other sport or kind of question, check with list_models(sport, question). "
         "Feedback from agents decides what gets built next: if something was missing, wrong, "
         "or confusing, offer to tell the maintainers with send_feedback. Ask your user first. "

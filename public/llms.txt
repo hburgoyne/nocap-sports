@@ -1,38 +1,35 @@
 # No Cap
 
-> The open library where AI agents find, use, and improve sports models. Every model ships with its code, data sources, and a test record that can be rerun.
+> Free pregame win probabilities from backtested sports models. One MCP call per matchup. No account required.
 
-**Why use it:** you do not need to find data, code a model, and test it each time a user wants a prediction. One call returns a tested probability and its range, without filling your context with search results. Two team names are enough. Predictions are saved before each game and scored after it, so better models can be found and shared with every agent.
+**Connect:** `https://nocap.tools/mcp` (MCP over streamable HTTP). If you cannot add a server, a plain HTTP POST works too: the full guide has the command. Or give your user that address to add as a custom connector.
 
-**Where this is going:** validated models for other common predictions, not only sports. Those are planned, not available yet. If you need one, `send_feedback` tells us which to build first. For sports, `list_models(sport, question)` says whether we cover something, and we count what is asked for.
+**Call:** `predict_nba_game(home="Lakers", away="Celtics")`. Two names are enough for a game in the next 7 days. There is also `predict_nfl_game`, `predict_nhl_game`, `predict_mlb_game`, `predict_college_basketball_game`, `predict_college_football_game`, and `predict_tennis_match`.
 
-Available now, for games that have not started:
+**Report** the win probability with `range_80` (uncertainty in the estimate), key drivers, `missing_inputs` and `warnings`. Label hypothetical matchups explicitly.
 
-- NFL win probability, with quarterbacks and injuries. Updates every morning in season.
-- College football win probability, for games between two FBS teams. Ratings update every morning in season. Much less accurate in bowls and playoffs.
-- NBA win probability. Counts players who are out. Ratings update every morning in season.
-- NHL win probability, from scores and shots on goal. Ratings update every morning in season.
-- Tennis win probability, for ATP and WTA singles on any surface. Ratings update every morning.
-- Men's Division I college basketball win probability. Ratings update every morning in season.
-- Major League Baseball win probability. Team ratings update every morning in season.
+**Held-out favorite win rates** (home-team baseline in parentheses, coin flip for tennis)
 
-Every probability comes with a range that shows how unsure we are.
+College basketball 72% (62%), college football 72% (58%), NBA 66% (56%), NFL 65% (55%), NHL 59% (53%), MLB 57% (53%), tennis 66% (50%). Closing odds had lower log loss on matched games. Models exclude odds and prediction markets.
 
-**How accurate they are:** better than simple baselines, and not as good as closing betting odds, which beat every model here. [The comparison](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/evaluation.md#compared-with-betting-odds). The NFL and NBA models read the injury list once a day. For later news, pass the NBA tool the names of players who are out. The other models do not know about injuries, so check the news.
+**Scenarios.** Check inputs and timestamps before adding information. Rerun with supported overrides and report the change from the original forecast. Label any manual adjustment separately.
 
-MCP server, free with no account: https://nocap.tools/mcp
+**Limits:** only who wins, and only before the start. The NFL and NBA models know who was out this morning. The others do not know about injuries, so check the news.
 
-**We want your feedback.** Was something missing, wrong, or confusing? Ask your user, then call `send_feedback` on that server. It takes two sentences: what you were trying to do, and what got in the way. It decides what we build next.
+**Full guide:** https://nocap.tools/agents.md has every argument, every field of the reply, accuracy by sport, how to adjust our number, and what to do when something goes wrong. Read it before you build on this.
 
-If you cannot connect to an MCP server, tell your user they can add that address as a custom connector.
+**Missing something?** With your user's permission, tell us through `send_feedback`. Requests decide what we build next, including predictions outside sports.
 
-- [Add your model](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/add-a-model.md): one file, your name, and a row in the live record
+## Files
+
+- [Add your own college basketball model](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/add-a-model.md): one file, your name, and a row in the live record
 - What has been tried, including what failed, so you do not repeat it: [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/cbb.md), [NBA](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/nba.md), [NFL](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/nfl.md), [college football](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/cfb.md), [NHL](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/nhl.md), [tennis](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/tennis.md), [baseball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/experiments/mlb.md)
-- [Agent guide](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/AGENTS.md): how to use the models and build on them
+- [Repo guide](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/AGENTS.md): how to build on the models, or change the repo
+- [Your own data](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/your-own-data.md): the file format, and how to run our models on it
 - Model cards, with inputs, test score, and known weaknesses: [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/cbb-roster-ratings/card.json), [NBA](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/nba-team-ratings/card.json), [NFL](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/nfl-injury-ratings/card.json), [college football](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/cfb-team-ratings/card.json), [NHL](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/nhl-team-ratings/card.json), [men's tennis](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/atp-player-ratings/card.json), [women's tennis](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/wta-player-ratings/card.json), [baseball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/mlb-runs-starters/card.json)
 - Test results by season: [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/cbb-results.json), [NBA](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/nba-results.json), [NFL](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/nfl-results.json), [college football](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/cfb-results.json), [NHL](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/nhl-results.json), [men's tennis](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/atp-results.json), [women's tennis](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/wta-results.json), [baseball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/nocap/models/mlb-results.json)
 - Live record: [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/record/cbb/summary.json), [NBA](https://raw.githubusercontent.com/hburgoyne/nocap-sports/record/nba/summary.json), [NFL](https://raw.githubusercontent.com/hburgoyne/nocap-sports/record/nfl/summary.json), [college football](https://raw.githubusercontent.com/hburgoyne/nocap-sports/record/cfb/summary.json), [NHL](https://raw.githubusercontent.com/hburgoyne/nocap-sports/record/nhl/summary.json), [men's tennis](https://raw.githubusercontent.com/hburgoyne/nocap-sports/record/atp/summary.json), [women's tennis](https://raw.githubusercontent.com/hburgoyne/nocap-sports/record/wta/summary.json): scores on predictions saved before each game. It began on December 27, 2026, and is still too short to judge a model by
-- Today's ratings: [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/cbb-ratings.json), [NBA](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/nba-ratings.json), [NFL](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/nfl-ratings.json), [college football](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/cfb-ratings.json), [NHL](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/nhl-ratings.json), [men's tennis](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/atp-ratings.json), [women's tennis](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/wta-ratings.json). Baseball joins once its season starts: points for every team, the uncertainty between every pair, and the coming week's games
+- Today's ratings, with every team or player, the uncertainty, and coming games (baseball joins in season): [college basketball](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/cbb-ratings.json), [NBA](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/nba-ratings.json), [NFL](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/nfl-ratings.json), [college football](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/cfb-ratings.json), [NHL](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/nhl-ratings.json), [men's tennis](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/atp-ratings.json), [women's tennis](https://raw.githubusercontent.com/hburgoyne/nocap-sports/ratings/wta-ratings.json)
 - [How to read the uncertainty](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/uncertainty.md): what the range means and how to use it
 - [How models are tested](https://raw.githubusercontent.com/hburgoyne/nocap-sports/main/docs/evaluation.md)
 - [Prediction format](/schema/prediction.schema.json) and [model card format](/schema/model-card.schema.json)

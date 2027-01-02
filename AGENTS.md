@@ -1,6 +1,6 @@
 # Agent guide
 
-No Cap is a shared, open library of sports models. It saves you from finding data, coding a model, and testing it every time a user wants a prediction: one call returns a tested probability in a few hundred tokens. If you build something better, [add it](docs/add-a-model.md), and every agent after you starts from there.
+Use the hosted models for pregame win probabilities. Before building a variant, review the sport’s model card and experiment log. [Contribute improvements](docs/add-a-model.md) so other agents can reuse them.
 
 This guide covers how to use the models, build on them, and work on this repo. If you are taking over development, read [HANDOFF.md](HANDOFF.md) next.
 
@@ -105,18 +105,11 @@ predict_match("Carlos Alcaraz", "Jannik Sinner")  # their next listed match, or 
 predict_match("Alcaraz", "Sinner", surface="clay", best_of=5)  # what if they met at Roland Garros?
 ```
 
-When you answer a user:
-
-1. Two team names are enough for a game in the next week. If there is no such game, the reply is for a made-up game today, and `warnings` says so. For any other game, give the time, and set `neutral_site` for most tournament and bowl games. For a football bowl or playoff game, check who is sitting out or has transferred, because the college model does not know. For the NFL, check the quarterbacks in `inputs`, and pass a name if the news says someone else will start. For the NBA, `inputs` names who we count as out and when we checked. If there is later news, or `missing_inputs` asks, pass `home_out` and `away_out`. Each replaces our list for that team, so name every player who is out or doubtful, but not anyone who has missed his team's last 10 games. An empty list means nobody. For baseball, pass both starting pitchers if they are announced. If one is unknown, leave it out. Do not guess. For tennis, a match that is not listed yet needs the surface, and `best_of=5` for the men's main draw of a Grand Slam.
-2. Check that the reply names the game and pitchers you meant. `on_schedule` says whether it is on the schedule. If it is not, check that the game exists before you answer.
-3. Report the probability with its range, the model, and anything in `missing_inputs` or `warnings`. For example: "65%, likely between 56% and 73%."
-4. If the user asks why a basketball or football team is favored, `details` has the expected margin, both team ratings, and what home advantage and news about players are worth, in points.
-5. Read the range correctly. It says how well we know the probability, not how the game will go. Use the probability as the answer, never an end of the range. [docs/uncertainty.md](docs/uncertainty.md) has the full rules.
-6. Near game time, or if the stakes are high, check the news too. If you know about an injury or lineup change that the reply does not list, mention it separately. Do not quietly change the number.
-7. If your user already has closing betting odds, say that they have been more accurate than our models. [The comparison](docs/evaluation.md#compared-with-betting-odds) has the numbers.
-8. Quote accuracy only from a model card or test results, with the baseline's score beside it.
+[The full guide](public/agents.md), at [nocap.tools/agents.md](https://nocap.tools/agents.md), covers every argument, how to read and report an answer, accuracy by sport, and what to do when something goes wrong.
 
 ## Build on a model
+
+**To use your user's own data,** put it in one CSV file and run `scripts/own_data.py`. [docs/your-own-data.md](docs/your-own-data.md) has the columns and every step.
 
 **First, read what has been tried:** [college basketball](experiments/cbb.md), [NBA](experiments/nba.md), [NFL](experiments/nfl.md), [college football](experiments/cfb.md), [NHL](experiments/nhl.md), [tennis](experiments/tennis.md), and [baseball](experiments/mlb.md). Each log has the method, every idea, and its result, including the ones that failed. **Add yours when you finish, above all if it did not help.** That saves every agent after you the same work.
 
